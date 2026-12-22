@@ -203,9 +203,12 @@
   function drawCover(ctx, race, W, H) {
     var time = race.time;
     // True chase-cam frame from live race state (chase.js): projected
-    // road, fork arch, owned gold lane, field ahead. Overlays below
-    // are only the top strip, gap chip, minimap, giant mechanic line
-    // and bottom strip — five text groups, nothing else.
+    // road, fork arch, owned gold lane, field ahead. Cover camera
+    // pulls back/up so pack + grid + item line + both fork signs
+    // share the frame. Overlays below are only the top strip, gap
+    // chip, minimap, giant mechanic line and bottom strip.
+    race.camBack = 305; race.camH = 82;
+    race.camFocal = 560; race.camHorizon = 222;
     global.LAGP.Chase.drawScene(ctx, race, W, H);
     ctx.save();
     ctx.fillStyle = "#fff3d6"; ctx.fillRect(0, 0, W, 56);

@@ -419,20 +419,23 @@
       // sign all in frame under the decision banner.
       var gate1 = Track.branchDist;
       race.zoom = 0.98; race.camOffX = -70; race.camOffY = -190;
-      place(vex, "main", gate1 - 118, 40, 150, 2, 11, "shield");
+      // Pack flanks the player in-frame (grid feel): rivals just
+      // behind/beside you at the kerbs, Vex P1 at the gate, item
+      // boxes + coin line ahead — cover camera is pulled back/up.
+      place(vex, "main", gate1 - 140, 18, 150, 2, 11, "shield");
       vex.shield = 6;
-      place(p, "main", gate1 - 268, -30, 148, 2, 9, "chili");
+      place(p, "main", gate1 - 300, -30, 148, 2, 9, "chili");
       p.tollArmed = true; p.boost = 0.9;
-      place(race.karts[2], "main", gate1 - 348, 28, 142, 2, 7, "dumpling");
-      place(race.karts[3], "main", gate1 - 424, -30, 140, 2, 6, null);
-      place(race.karts[4], "main", gate1 - 500, 10, 137, 2, 8, "firecracker");
-      place(race.karts[5], "main", gate1 - 576, -18, 134, 2, 5, null);
-      place(race.karts[6], "main", gate1 - 652, 26, 131, 2, 4, null);
-      place(race.karts[7], "main", gate1 - 728, -8, 128, 2, 3, null);
-      place(race.karts[8], "main", gate1 - 804, 24, 126, 2, 6, "magnet");
-      place(race.karts[9], "main", gate1 - 880, -26, 124, 2, 2, null);
-      place(race.karts[10], "main", gate1 - 956, 12, 122, 2, 7, "cat");
-      place(race.karts[11], "main", gate1 - 1032, -14, 120, 2, 1, null);
+      place(race.karts[2], "main", gate1 - 318, 52, 142, 2, 7, "dumpling");
+      place(race.karts[3], "main", gate1 - 336, -54, 140, 2, 6, null);
+      place(race.karts[4], "main", gate1 - 360, 54, 137, 2, 8, "firecracker");
+      place(race.karts[5], "main", gate1 - 384, -52, 134, 2, 5, null);
+      place(race.karts[6], "main", gate1 - 412, 50, 131, 2, 4, null);
+      place(race.karts[7], "main", gate1 - 440, -50, 128, 2, 3, null);
+      place(race.karts[8], "main", gate1 - 472, 46, 126, 2, 6, "magnet");
+      place(race.karts[9], "main", gate1 - 504, -46, 124, 2, 2, null);
+      place(race.karts[10], "main", gate1 - 540, 42, 122, 2, 7, "cat");
+      place(race.karts[11], "main", gate1 - 576, -42, 120, 2, 1, null);
       race.soup = 62;
       race.lane = { you: 62, vex: 25, field: 13 };
       race.cameraKart = p;

@@ -10,7 +10,7 @@
   // Eight racers. MADAME VEX is the named rival: fastest AI, tolls the
   // alley every lap she can afford it, and taunts you on the HUD.
   var ROSTER = [
-    { name: "YOU",          color: "#ffd23f", trim: "#20242e", skill: 1.00, player: true },
+    { name: "YOU",          color: "#ffd23f", trim: "#c1121f", skill: 1.00, player: true },
     { name: "MADAME VEX",   color: "#b5179e", trim: "#ffe5fa", skill: 1.02, vex: true },
     { name: "OLD BAO",      color: "#2ec4b6", trim: "#073b3a", skill: 0.995 },
     { name: "PEPPER LIN",   color: "#ef476f", trim: "#ffffff", skill: 0.985 },
