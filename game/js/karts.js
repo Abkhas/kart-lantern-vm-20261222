@@ -9,19 +9,21 @@
 
   // Eight racers. MADAME VEX is the named rival: fastest AI, tolls the
   // alley every lap she can afford it, and taunts you on the HUD.
+  // Distinct drivers: body colour, trim, skin, hair/hat style per racer
+  // (hat: cap|bun|mohawk|band|chef|ears|crown|hood) — no kart blobs.
   var ROSTER = [
-    { name: "YOU",          color: "#ffd23f", trim: "#c1121f", skill: 1.00, player: true },
-    { name: "MADAME VEX",   color: "#b5179e", trim: "#ffe5fa", skill: 1.02, vex: true },
-    { name: "OLD BAO",      color: "#2ec4b6", trim: "#073b3a", skill: 0.995 },
-    { name: "PEPPER LIN",   color: "#ef476f", trim: "#ffffff", skill: 0.985 },
-    { name: "UNCLE MOCHI",  color: "#f4a261", trim: "#5f370e", skill: 0.975 },
-    { name: "SISTER TEA",   color: "#90e0a8", trim: "#14532d", skill: 0.965 },
-    { name: "CAPTAIN SKEWER", color: "#4cc9f0", trim: "#0b2a4a", skill: 0.955 },
-    { name: "LITTLE PLUM",  color: "#c77dff", trim: "#2d0a4e", skill: 0.945 },
-    { name: "GINGER FOX",   color: "#ff7b00", trim: "#3d1c00", skill: 0.940 },
-    { name: "MINT BANDIT",  color: "#06d6a0", trim: "#04382a", skill: 0.935 },
-    { name: "BARON BROTH",  color: "#118ab2", trim: "#06283d", skill: 0.930 },
-    { name: "PEACH PIRATE", color: "#ffafcc", trim: "#5c1031", skill: 0.925 }
+    { name: "YOU",          color: "#e63946", trim: "#ffffff", skin: "#f2c49b", hair: "#2b2118", hat: "cap",    skill: 1.00, player: true },
+    { name: "MADAME VEX",   color: "#b5179e", trim: "#ffe5fa", skin: "#ffe8c9", hair: "#3a0a52", hat: "crown",  skill: 1.02, vex: true },
+    { name: "OLD BAO",      color: "#2ec4b6", trim: "#073b3a", skin: "#e8b08a", hair: "#e8e8e8", hat: "bun",    skill: 0.995 },
+    { name: "PEPPER LIN",   color: "#ff8fab", trim: "#7f1d3d", skin: "#ffd9b3", hair: "#c1121f", hat: "mohawk", skill: 0.985 },
+    { name: "UNCLE MOCHI",  color: "#f4a261", trim: "#5f370e", skin: "#d99a68", hair: "#4a2c14", hat: "chef",   skill: 0.975 },
+    { name: "SISTER TEA",   color: "#90e0a8", trim: "#14532d", skin: "#f7d7b0", hair: "#14532d", hat: "band",   skill: 0.965 },
+    { name: "CAPTAIN SKEWER", color: "#4cc9f0", trim: "#0b2a4a", skin: "#c68642", hair: "#10121c", hat: "cap",  skill: 0.955 },
+    { name: "LITTLE PLUM",  color: "#c77dff", trim: "#2d0a4e", skin: "#ffe0bd", hair: "#5c0a52", hat: "bun",    skill: 0.945 },
+    { name: "GINGER FOX",   color: "#ff7b00", trim: "#3d1c00", skin: "#ffd9b3", hair: "#e85d04", hat: "ears",   skill: 0.940 },
+    { name: "MINT BANDIT",  color: "#06d6a0", trim: "#04382a", skin: "#a9714b", hair: "#04382a", hat: "hood",   skill: 0.935 },
+    { name: "BARON BROTH",  color: "#118ab2", trim: "#06283d", skin: "#f2c49b", hair: "#6b4d16", hat: "chef",   skill: 0.930 },
+    { name: "PEACH PIRATE", color: "#ffb703", trim: "#5c1031", skin: "#8d5524", hair: "#10121c", hat: "band",   skill: 0.925 }
   ];
 
   var BASE_TOP = 150;      // units/s on a straight (~24s main-route lap)
@@ -34,6 +36,7 @@
       var row = Math.floor(i / 2), col = i % 2;
       return {
         idx: i, name: r.name, color: r.color, trim: r.trim,
+        skin: r.skin, hair: r.hair, hat: r.hat, slickCd: 0,
         skill: r.skill, isPlayer: !!r.player, isVex: !!r.vex,
         route: "main",
         d: -30 - row * 46,            // arc distance along current route

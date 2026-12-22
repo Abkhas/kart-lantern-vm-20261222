@@ -1,5 +1,5 @@
 // LANTERN ALLEY GP — track geometry, stalls, coins, item boxes.
-// The circuit is a closed loop through a night market. One sector offers a
+// The circuit is a closed loop through a bright daylight market. One sector offers a
 // choice: pay the 8-coin toll and cut through Lantern Alley, or take the
 // free hairpin around the lantern tower and lose about six seconds.
 (function (global) {
@@ -9,26 +9,42 @@
   var TOTAL_LAPS = 3;
   var KART_COUNT = 12;
 
-  // --- Scale: 4 cups x 3 circuits = 12 circuits, 3 priced shortcuts
-  // each = 36 shortcuts. Every circuit is playable: C cycles circuits
-  // on the cover, 1-4 jump cups; geometry, stall palette, shortcut
-  // names/prices and lap count change per circuit. Circuit 1 is the
-  // hero frame: PAY 8 COINS toll alley -6s vs FREE HAIRPIN +6s.
+  // --- Scale: 4 cups x 4 circuits = 16 circuits, 3 priced shortcuts
+  // each = 48 shortcuts, 12 named corners each = 192 corners. Every
+  // circuit is playable: C cycles circuits on the cover, 1-4 jump
+  // cups; geometry, stall palette, shortcut/corner names and prices
+  // change per circuit. Circuit 1 is the hero frame: PAY 8 COINS
+  // toll alley -6s vs FREE HAIRPIN +6s.
   var CUPS = ["LANTERN CUP", "MARKET CUP", "RIVER CUP", "MOON CUP"];
+  var CORNER_A = ["DUMPLING", "TEA", "SKEWER", "MOCHI", "LANTERN",
+    "SPICE", "MELON", "TOFU", "PASTRY", "HERB", "SILK", "BAMBOO",
+    "PEPPER", "HONEY", "PLUM", "GINGER"];
+  var CORNER_B = ["BEND", "HAIRPIN", "SWEEP", "KINK", "ELBOW",
+    "LOOP", "CHICANE", "CURL", "DIP", "RISE", "HOOK", "ARC"];
+  var SHORT_A = ["STALL LANE", "AWNING CUT", "CRATE ALLEY", "BASKET LANE"];
+  var SHORT_C = ["ROOFTOP RAMP", "BUNTING BRIDGE", "KITE RAMP", "CANOPY CUT"];
   var CIRCUITS = [
     ["LANTERN ALLEY", 1.00, 0, 3], ["DUMPLING DOCKS", 1.06, 18, 3],
     ["TEA TERRACE", 0.94, -24, 3], ["SKEWER SQUARE", 1.10, 40, 3],
     ["MOCHI MEADOWS", 0.92, 65, 3], ["SILK SERPENT", 1.12, -52, 3],
     ["RIVER LANTERNS", 1.04, 88, 3], ["BAMBOO BRIDGE", 0.96, 120, 3],
     ["PEPPER PORT", 1.08, -96, 3], ["MOONCAKE MILE", 0.98, 150, 3],
-    ["FIREWORK FALLS", 1.14, -140, 3], ["VEX'S VAULT", 1.02, 175, 3]
+    ["FIREWORK FALLS", 1.14, -140, 3], ["VEX'S VAULT", 1.02, 175, 3],
+    ["CITRUS CIRCUIT", 0.90, -70, 3], ["SOUP BOWL", 1.08, 96, 3],
+    ["KITE HARBOUR", 0.97, -158, 3], ["GOLDEN GALLERY", 1.05, 132, 3]
   ].map(function (c, i) {
-    return { idx: i, name: c[0], cup: CUPS[Math.floor(i / 3)],
+    var corners = [];
+    for (var j = 0; j < 12; j++) {
+      corners.push({ name: CORNER_A[(i + j) % 16] + " " + CORNER_B[j],
+        frac: (j + 0.5) / 12 });
+    }
+    return { idx: i, name: c[0], cup: CUPS[Math.floor(i / 4)],
       scale: c[1], rot: c[2] * Math.PI / 180, laps: c[3],
+      corners: corners,
       shortcuts: [
-        { name: "STALL LANE", price: 4 + (i % 3), frac: 0.20, save: 240 },
+        { name: SHORT_A[i % 4], price: 4 + (i % 3), frac: 0.20, save: 240 },
         { name: "TOLL ALLEY", price: 8, frac: -1, save: 0 },
-        { name: "ROOFTOP RAMP", price: 6 + (i % 4), frac: 0.78, save: 320 }
+        { name: SHORT_C[i % 4], price: 6 + (i % 4), frac: 0.78, save: 320 }
       ] };
   });
   var circuitIdx = 0;
@@ -173,7 +189,7 @@
     };
   }
 
-  // --- 36 night-market stalls -------------------------------------------
+  // --- 36 daylight-market stalls ----------------------------------------
   // Each stall sits just off the street, facing it, with a striped awning,
   // a name board and a string of lanterns. Names make them countable.
   var STALL_NAMES = [
@@ -272,7 +288,7 @@
   })();
 
   // Base geometry snapshot; setCircuit re-derives the live world from
-  // it with the circuit's scale/rotation so all 12 circuits are real,
+  // it with the circuit's scale/rotation so all 16 circuits are real,
   // drivable layouts (not title-only), while coins/boxes keep their
   // arc-distance slots on the transformed routes.
   var BASE = {
@@ -313,13 +329,29 @@
       return { name: s.name, price: s.price, save: s.save * c.scale,
         d: s.frac < 0 ? branchDist : s.frac * mainRoute.length };
     });
+    Track.corners = c.corners.map(function (cn) {
+      return { name: cn.name, d: cn.frac * mainRoute.length };
+    });
     return c;
+  }
+
+  // Nearest named corner within 110 units of arc distance d, else null.
+  // The HUD names the corner as you pass it — 192 real named corners.
+  function cornerAt(d) {
+    var L = mainRoute.length, best = null, bestGap = 111;
+    Track.corners.forEach(function (cn) {
+      var g = Math.abs(((d - cn.d) % L + L * 1.5) % L - L / 2);
+      if (g < bestGap) { bestGap = g; best = cn; }
+    });
+    return best;
   }
 
   var Track = {
     TOLL_COINS: TOLL_COINS, TOTAL_LAPS: TOTAL_LAPS, KART_COUNT: KART_COUNT,
     CUPS: CUPS, CIRCUITS: CIRCUITS, circuit: CIRCUITS[0], circuitIdx: 0,
-    shortcuts: [], setCircuit: setCircuit,
+    shortcuts: [], corners: [], setCircuit: setCircuit, cornerAt: cornerAt,
+    COUNTS: { circuits: 16, cups: 4, shortcuts: 48, corners: 192,
+      karts: 12, items: 12 },
     ROAD_HALF: ROAD_HALF,
     mainRoute: mainRoute, shortRoute: shortRoute,
     branchDist: branchDist, rejoinDistMain: rejoinDistMain,

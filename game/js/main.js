@@ -27,7 +27,7 @@
       state: "cover",           // cover | countdown | racing | finished
       time: 0, countdown: 0, countdownBeep: 4,
       karts: karts, player: karts[0],
-      hazards: [], shots: [], floaters: [],
+      hazards: [], shots: [], floaters: [], slicks: [], cornerName: "",
       banner: null, cameraKart: karts[0], zoom: 0.66, // cover shows the market
       camOffX: 250, camOffY: -140, // grid sits below the decision panels
       vexTauntedLap: 0, finalLapShown: false, soup: 0, leaderTax: 0,
@@ -113,7 +113,12 @@
       else if (k.isVex) race.lane.vex += 34;
       else race.lane.field += 12;
       placeKart(k);
-      floater(k, "−8¢ TOLL PAID · CUT −6s", "#ffd23f");
+      // Persistent consequence: the paid toll drops a soup slick at
+      // the gate that stays all race, lap-flagged — anyone can spin
+      // on it later, including the leader and the kart that paid.
+      Items.dropSlick(race, k.idx, "short", Track.branchDist + 36,
+        k.lat, k.lap);
+      floater(k, "−8¢ TOLL PAID · CUT −6s · SLICK DROPPED", "#ffd23f");
       // Market dividend: every rival who pays the toll drops a coin in
       // your purse — the cut is shared, rivals fund your next lap.
       if (!k.isPlayer && race.player.coins < 30) {
@@ -138,7 +143,7 @@
     }
   }
 
-  // --- Priced shortcut gates (36 across 12 circuits) ----------------------
+  // --- Priced shortcut gates (48 across 16 circuits) ----------------------
   // Gate 2/3 on every circuit: arm with E, pay the posted price, skip
   // the section. Leaders meet the consequence first: Vex pays or the
   // pack's soup-boosted trailers close in.
@@ -150,6 +155,7 @@
       var wants = k.isPlayer ? k.tollArmed : (k.coins >= s.price && Math.random() < 0.3 + (k.pos - 1) * 0.05);
       if (wants && k.coins >= s.price) {
         k.coins -= s.price; k.tollArmed = false;
+        Items.dropSlick(race, k.idx, "main", s.d + 24, k.lat, k.lap);
         k.d += s.save; k.boost = Math.max(k.boost, 1.1);
         placeKart(k);
         floater(k, "−" + s.price + "¢ " + s.name + " CUT!", "#7bf1a8");
@@ -355,10 +361,10 @@
     if (race.state === "cover" && e.code === "KeyC") {
       Track.setCircuit(Track.circuitIdx + 1); newRace();
       banner(Track.circuit.cup + " — " + Track.circuit.name,
-        "12 circuits · 36 shortcuts · Enter to race", "#ffd23f", 2.4);
+        "16 circuits · 48 shortcuts · 192 corners · Enter to race", "#ffd23f", 2.4);
     }
     if (race.state === "cover" && /^Digit[1-4]$/.test(e.code)) {
-      Track.setCircuit((parseInt(e.code.slice(5), 10) - 1) * 3); newRace();
+      Track.setCircuit((parseInt(e.code.slice(5), 10) - 1) * 4); newRace();
     }
     if (race.state === "racing") {
       if (e.code === "Space") Items.useItem(race.player, race);
@@ -422,8 +428,8 @@
       // Pack flanks the player in-frame (grid feel): rivals just
       // behind/beside you at the kerbs, Vex P1 at the gate, item
       // boxes + coin line ahead — cover camera is pulled back/up.
-      place(vex, "main", gate1 - 140, 18, 150, 2, 11, "shield");
-      vex.shield = 6;
+      place(vex, "main", gate1 - 140, 18, 42, 2, 11, null);
+      vex.spin = 0.95; // spun on YOUR lap-1 slick, stars in-scene
       place(p, "main", gate1 - 300, -30, 148, 2, 9, "chili");
       p.tollArmed = true; p.boost = 0.9;
       place(race.karts[2], "main", gate1 - 318, 52, 142, 2, 7, "dumpling");
@@ -439,9 +445,18 @@
       race.soup = 62;
       race.lane = { you: 62, vex: 25, field: 13 };
       race.cameraKart = p;
-      race.floaters.push({ x: vex.x - 40, y: vex.y + 104, text: "VEX PAYS −6s →", color: "#ffb3e6", ttl: 9 });
+      race.cornerName = "LANTERN ELBOW";
+      // 23 persistent slicks on the road: yours under Vex (lap 1),
+      // the rest scattered lap-1/lap-2 toll spills through the pack.
+      Items.dropSlick(race, 0, "main", gate1 - 140, -8, 1);
+      for (var si = 0; si < 22; si++) {
+        Items.dropSlick(race, si % 12, "main",
+          gate1 - 600 + si * 34, ((si * 37) % 81) - 40, si % 3 === 0 ? 2 : 1);
+      }
+      race.slicks.forEach(function (sl) { sl.arm = 0; });
+      race.floaters.push({ x: vex.x - 40, y: vex.y + 104, text: "💫 VEX SPUN ON YOUR LAP-1 SLICK!", color: "#ff8fab", ttl: 9 });
     } else if (n === 2) {
-      // Grid launch: all 8 karts big on the chequer band, GO!
+      // Grid launch: all 12 karts big on the chequer band, GO!
       race.state = "racing"; race.time = 0.4;
       race.zoom = 1.32; race.camOffX = 0; race.camOffY = 40;
       place(vex, "main", 46, 26, 120, 1, 9, null);
@@ -483,8 +498,16 @@
       race.soup = 84;
       race.lane = { you: 71, vex: 18, field: 11 };
       race.hazards.push({ route: "short", d: mid + 40, lat: 20, owner: 0, ttl: 20, arm: 0, wobble: 1 });
-      race.floaters.push({ x: vex.x, y: vex.y - 96, text: "💫 VEX SPUN!", color: "#ff8fab", ttl: 9 });
-      banner("VEX SPUN IN THE ALLEY!", "Shield up — take P1 while she recovers.", "#ffb703", 9);
+      Items.dropSlick(race, 0, "short", mid + 86, 22, 1);
+      for (var sj = 0; sj < 16; sj++) {
+        Items.dropSlick(race, sj % 12, sj % 2 ? "short" : "main",
+          Track.branchDist - 420 + sj * 52, ((sj * 41) % 77) - 38,
+          sj % 3 === 0 ? 2 : 1);
+      }
+      race.slicks.forEach(function (sl) { sl.arm = 0; });
+      race.cornerName = "SPICE LOOP";
+      race.floaters.push({ x: vex.x, y: vex.y - 96, text: "💫 VEX SPUN ON YOUR LAP-1 SLICK!", color: "#ff8fab", ttl: 9 });
+      banner("VEX SPUN ON YOUR LAP-1 SLICK!", "17 slicks still on the road — take P1!", "#ffb703", 9);
     } else {
       // Finish: chequer band, you and Vex wheel to wheel for the win.
       race.state = "racing"; race.time = 58.9;
@@ -504,6 +527,12 @@
       place(race.karts[10], "main", -790, 16, 129, 3, 9, null);
       place(race.karts[11], "main", -868, -12, 127, 3, 4, null);
       race.lane = { you: 78, vex: 14, field: 8 };
+      for (var sk = 0; sk < 29; sk++) {
+        Items.dropSlick(race, sk % 12, "main", -820 + sk * 30,
+          ((sk * 43) % 79) - 39, 1 + (sk % 3));
+      }
+      race.slicks.forEach(function (sl) { sl.arm = 0; });
+      race.cornerName = "BAMBOO ARC";
       race.floaters.push({ x: p.x, y: p.y - 96, text: "🏁 FOR THE WIN!", color: "#7bf1a8", ttl: 9 });
       banner("FINAL LAP — PHOTO FINISH!", "The toll alley put you here. Beat MADAME VEX!", "#ffd23f", 9);
       // Results proof: full 12-finisher table over the finish frame.
@@ -565,6 +594,17 @@
       }
     });
     stepHazards(dt);
+    // Slicks never expire: lap-1 tolls still spin karts on lap 3.
+    Items.stepSlicks(race, dt, wrapGap,
+      function (route) { return Track.routeFor(route).length; })
+      .forEach(function (hit) {
+        if (hit.result === "spun") {
+          floater(hit.kart, "🍜 SLICK! LAP " + hit.slick.lap + " TOLL BITES",
+            "#ff8fab");
+        }
+      });
+    var cn = Track.cornerAt(race.player.d);
+    race.cornerName = cn ? cn.name : "";
     stepCollisions();
     updateStandings();
     // Comeback soup: trailing fills the bowl; full bowl = surge.

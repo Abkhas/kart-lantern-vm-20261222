@@ -1,7 +1,7 @@
 /* LANTERN ALLEY GP — page shell. The game itself is one 1024×640 canvas;
    this file only frames it, scales it, and shows touch controls. */
 :root {
-  --night: #0b0f22;
+  --night: #bfe8f7;
   --gold: #ffb703;
   --ink: #fff3d6;
 }
@@ -13,7 +13,7 @@ html, body {
   padding: 0;
   min-height: 100%;
   background:
-    radial-gradient(1100px 620px at 50% 18%, #232b52 0%, var(--night) 62%),
+    radial-gradient(1100px 620px at 50% 18%, #fff3d6 0%, var(--night) 62%),
     var(--night);
   color: var(--ink);
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;

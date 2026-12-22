@@ -120,10 +120,46 @@
     return "spun";
   }
 
+  // --- Persistent toll slicks -------------------------------------------
+  // Every toll paid paints the gold lane AND drops a soup slick /
+  // coin spill that STAYS on the road all race, flagged with the lap
+  // it was dropped. Any kart — leader, owner, anyone — who hits an
+  // armed slick spins; the slick itself is never consumed, so lap 1
+  // decisions keep biting on lap 3. Per-kart cooldown stops a kart
+  // re-triggering the same slick while recovering on top of it.
+  var slickSeq = 0;
+  function dropSlick(race, owner, route, d, lat, lap) {
+    var slick = { id: ++slickSeq, owner: owner, route: route,
+      d: d, lat: lat, lap: lap, arm: 2.5, wobble: (slickSeq * 1.7) % 6.28 };
+    race.slicks.push(slick);
+    return slick;
+  }
+  function stepSlicks(race, dt, wrapGap, routeLen) {
+    var hits = [];
+    race.slicks.forEach(function (sl) { if (sl.arm > 0) sl.arm -= dt; });
+    race.karts.forEach(function (k) {
+      if (k.slickCd > 0) k.slickCd -= dt;
+      if (k.finished || k.spin > 0 || k.slickCd > 0) return;
+      for (var i = 0; i < race.slicks.length; i++) {
+        var sl = race.slicks[i];
+        if (sl.arm > 0 || sl.route !== k.route) continue;
+        if (Math.abs(wrapGap(k.d, sl.d, routeLen(k.route))) < 28 &&
+            Math.abs(k.lat - sl.lat) < 32) {
+          k.slickCd = 3;
+          hits.push({ kart: k, slick: sl,
+            result: applyHit(k, race, "soup slick") });
+          break;
+        }
+      }
+    });
+    return hits;
+  }
+
   global.LAGP = global.LAGP || {};
   global.LAGP.Items = {
     ITEMS: ITEMS, KEYS: KEYS, drawItem: drawItem,
-    useItem: useItem, applyHit: applyHit
+    useItem: useItem, applyHit: applyHit,
+    dropSlick: dropSlick, stepSlicks: stepSlicks
   };
   if (typeof module !== "undefined" && module.exports) {
     module.exports = global.LAGP.Items;

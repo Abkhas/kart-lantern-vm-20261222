@@ -5,17 +5,20 @@
 [![reward](https://make.fun/badge/best-kart-racer-game-20261222-1600/Abkhas/kart-lantern-vm-20261222/reward.svg)](https://make.fun/bounty/best-kart-racer-game-20261222-1600?utm_source=github&utm_medium=readme&utm_campaign=best-kart-racer-game-20261222-1600)
 
 **Pay 8 coins for the toll-alley cut or lose 6s to Madame Vex on the hairpin** —
-12 circuits in 4 cups, 36 priced shortcuts, 12 karts, 12 comeback items,
-3 laps, 24 item boxes, 72 coins, 36 night-market stalls and drift boost.
-Press `C` on the cover to cycle circuits, `1`–`4` to jump cups. Trailing
-fills your comeback-soup bowl; the leader pays a coin tax — P1 meets every
-consequence first.
+16 circuits in 4 cups, 48 priced shortcuts, 192 named corners, 12 karts,
+12 comeback items, 3 laps, 24 item boxes, 72 coins, 36 daylight-market
+stalls and drift boost. Press `C` on the cover to cycle circuits, `1`–`4`
+to jump cups. Trailing fills your comeback-soup bowl; the leader pays a
+coin tax — P1 meets every consequence first.
 
-A night-market street-circuit kart racer in plain HTML/CSS/JavaScript canvas,
-rendered in a true perspective chase-cam: road, kerbs, stalls and karts are
-projected from live race state. Every toll anyone pays paints more of the
-golden lane in their colour — lane ownership persists all race and is shown
-in-scene. No build step, no dependencies: open `game/index.html` and race.
+A bright daylight market street-circuit kart racer in plain
+HTML/CSS/JavaScript canvas, rendered in a true perspective chase-cam:
+road, kerbs, stalls, crowd and distinct driver karts are projected from
+live race state. Every toll anyone pays paints more of the golden lane in
+their colour AND drops a soup slick / coin spill that stays on the road
+all race, lap-flagged — any kart, leader included, can spin on a lap-1
+toll on lap 3. Lane ownership and the slick counter persist in-scene.
+No build step, no dependencies: open `game/index.html` and race.
 
 ## The decision
 
@@ -48,9 +51,12 @@ Touch buttons appear automatically on phones and tablets.
 
 ## What's in the race
 
-- **12 circuits / 4 cups / 36 priced shortcuts** — every circuit has a
-  stall-lane cut, the 8-coin toll alley and a rooftop ramp, each with a
-  posted coin price; arm with `E` and pay to skip the section.
+- **16 circuits / 4 cups / 48 priced shortcuts / 192 named corners** —
+  every circuit has a stall-lane cut, the 8-coin toll alley and a rooftop
+  ramp, each with a posted coin price; arm with `E` and pay to skip the
+  section. The HUD names each corner as you pass it.
+- **Persistent toll slicks** — every toll paid drops a lap-flagged soup
+  slick that never expires; anyone hitting it spins, leader included.
 - **12 karts** — you plus 11 AI rivals led by Madame Vex. AI follows a
   racing line, avoids traffic, drifts the hairpin, uses items, and decides
   on the toll by purse and position (trailing karts gamble on the cut).
@@ -64,7 +70,7 @@ Touch buttons appear automatically on phones and tablets.
   - 🏮 **Lantern shield** — absorbs one hit, then pops
   - 🥟 **Dumpling bomb** — dropped behind you; spins whoever eats it
   - 🧨 **Firecracker** — homing shot fired forward; spins the kart it catches
-- **36 named night-market stalls** (Dumpling, Noodle, Tea … Charm) with
+- **36 named daylight-market stalls** (Dumpling, Noodle, Tea … Charm) with
   striped awnings and swinging lanterns, plus lantern strings and a bobbing
   crowd around the whole circuit.
 - **Drift boost** with charge meter, kart-to-kart bumping, off-street
@@ -80,7 +86,7 @@ game/js/track.js  circuit, toll alley vs hairpin, 36 stalls, 72 coins, 24 boxes
 game/js/karts.js  roster (Madame Vex), physics, corner caps, AI drivers
 game/js/items.js  comeback-weighted item draw and hit resolution
 game/js/audio.js  WebAudio sound effects, no audio files
-game/js/render.js night-market scene, karts, pickups, minimap
+game/js/render.js daylight scene helpers, karts, pickups, minimap
 game/js/hud.js    cover decision scene, HUD, standings, results
 game/js/main.js   race state, toll/lap/pickup logic, input, main loop
 main.ts           dossier entrypoint — summary + embedded screenshots

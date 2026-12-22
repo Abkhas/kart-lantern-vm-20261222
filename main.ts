@@ -1,6 +1,9 @@
 // LANTERN ALLEY GP — pay 8 coins for the toll-alley cut or lose 6s to
-// Madame Vex on the hairpin: 8 karts, 3 laps, 24 item boxes, 72 coins,
-// 36 night-market stalls, drift boost and comeback items.
+// Madame Vex on the hairpin: 16 circuits, 4 cups, 48 priced shortcuts,
+// 192 named corners, 12 karts, 12 items, 3 laps, 24 item boxes, 72
+// coins, 36 daylight-market stalls, drift boost and comeback items.
+// Every toll paid paints the gold lane and drops a persistent,
+// lap-flagged soup slick that stays all race and can spin anyone.
 //
 // The game is the static game/ folder beside this file (game/index.html,
 // plain canvas JavaScript, no network). This entrypoint hands it in the
@@ -14,7 +17,7 @@
 // through Lantern Alley, saving about six seconds; or take the free
 // hairpin around the lantern tower, lose about six seconds, and scoop
 // the rich coin seam inside it to fund next lap's toll. Madame Vex, the
-// fastest of the seven AI karts, pays the toll every lap she can afford
+// fastest of the eleven AI karts, pays the toll every lap she can afford
 // it, so going free is a real, visible loss against a named rival.
 // Comeback items (chili boost, lantern shield, dumpling bomb, homing
 // firecracker) are weighted by position, drifting charges a boost, and
