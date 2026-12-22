@@ -31,6 +31,7 @@
       banner: null, cameraKart: karts[0], zoom: 0.66, // cover shows the market
       camOffX: 250, camOffY: -140, // grid sits below the decision panels
       vexTauntedLap: 0, finalLapShown: false, soup: 0, leaderTax: 0,
+      lane: { you: 0, vex: 0, field: 0 }, // persistent gold-lane ownership
       onItemUsed: onItemUsed, onShieldPop: onShieldPop,
       onSpin: onSpin, onDriftBoost: onDriftBoost,
       rubberBand: rubberBand
@@ -107,6 +108,10 @@
       k.coins -= Track.TOLL_COINS;
       k.route = "short";
       k.usedAlleyLap = k.lap;
+      // Paying paints more of the gold lane in your colour, all race.
+      if (k.isPlayer) race.lane.you += 34;
+      else if (k.isVex) race.lane.vex += 34;
+      else race.lane.field += 12;
       placeKart(k);
       floater(k, "−8¢ TOLL PAID · CUT −6s", "#ffd23f");
       // Market dividend: every rival who pays the toll drops a coin in
@@ -414,21 +419,22 @@
       // sign all in frame under the decision banner.
       var gate1 = Track.branchDist;
       race.zoom = 0.98; race.camOffX = -70; race.camOffY = -190;
-      place(vex, "main", gate1 - 46, 24, 150, 2, 11, "shield");
+      place(vex, "main", gate1 - 118, 40, 150, 2, 11, "shield");
       vex.shield = 6;
-      place(p, "main", gate1 - 150, -22, 148, 2, 9, "chili");
+      place(p, "main", gate1 - 268, -30, 148, 2, 9, "chili");
       p.tollArmed = true; p.boost = 0.9;
-      place(race.karts[2], "main", gate1 - 232, 28, 142, 2, 7, "dumpling");
-      place(race.karts[3], "main", gate1 - 300, -30, 140, 2, 6, null);
-      place(race.karts[4], "main", gate1 - 372, 10, 137, 2, 8, "firecracker");
-      place(race.karts[5], "main", gate1 - 448, -18, 134, 2, 5, null);
-      place(race.karts[6], "main", gate1 - 524, 26, 131, 2, 4, null);
-      place(race.karts[7], "main", gate1 - 600, -8, 128, 2, 3, null);
-      place(race.karts[8], "main", gate1 - 676, 24, 126, 2, 6, "magnet");
-      place(race.karts[9], "main", gate1 - 752, -26, 124, 2, 2, null);
-      place(race.karts[10], "main", gate1 - 828, 12, 122, 2, 7, "cat");
-      place(race.karts[11], "main", gate1 - 904, -14, 120, 2, 1, null);
+      place(race.karts[2], "main", gate1 - 348, 28, 142, 2, 7, "dumpling");
+      place(race.karts[3], "main", gate1 - 424, -30, 140, 2, 6, null);
+      place(race.karts[4], "main", gate1 - 500, 10, 137, 2, 8, "firecracker");
+      place(race.karts[5], "main", gate1 - 576, -18, 134, 2, 5, null);
+      place(race.karts[6], "main", gate1 - 652, 26, 131, 2, 4, null);
+      place(race.karts[7], "main", gate1 - 728, -8, 128, 2, 3, null);
+      place(race.karts[8], "main", gate1 - 804, 24, 126, 2, 6, "magnet");
+      place(race.karts[9], "main", gate1 - 880, -26, 124, 2, 2, null);
+      place(race.karts[10], "main", gate1 - 956, 12, 122, 2, 7, "cat");
+      place(race.karts[11], "main", gate1 - 1032, -14, 120, 2, 1, null);
       race.soup = 62;
+      race.lane = { you: 62, vex: 25, field: 13 };
       race.cameraKart = p;
       race.floaters.push({ x: vex.x - 40, y: vex.y + 104, text: "VEX PAYS −6s →", color: "#ffb3e6", ttl: 9 });
     } else if (n === 2) {
@@ -448,6 +454,8 @@
       place(race.karts[9], "main", -250, -26, 98, 1, 5, null);
       place(race.karts[10], "main", -304, 26, 96, 1, 5, null);
       place(race.karts[11], "main", -320, -26, 94, 1, 5, null);
+      race.camD = -210; race.camLat = 0; race.camRoute = "main";
+      race.lane = { you: 0, vex: 0, field: 0 };
       banner("GO! 12 KARTS, 3 LAPS", "Grab 4 coins — Vex starts rich and tolls lap 1.", "#7bf1a8", 9);
     } else if (n === 3) {
       // Consequence in-scene: Vex spun on a dumpling in the alley,
@@ -470,6 +478,7 @@
       place(race.karts[10], "main", Track.branchDist + 700, 14, 84, 2, 11, "ingot");
       place(race.karts[11], "main", Track.branchDist - 700, 24, 130, 2, 3, null);
       race.soup = 84;
+      race.lane = { you: 71, vex: 18, field: 11 };
       race.hazards.push({ route: "short", d: mid + 40, lat: 20, owner: 0, ttl: 20, arm: 0, wobble: 1 });
       race.floaters.push({ x: vex.x, y: vex.y - 96, text: "💫 VEX SPUN!", color: "#ff8fab", ttl: 9 });
       banner("VEX SPUN IN THE ALLEY!", "Shield up — take P1 while she recovers.", "#ffb703", 9);
@@ -491,6 +500,7 @@
       place(race.karts[9], "main", -712, -24, 131, 3, 2, null);
       place(race.karts[10], "main", -790, 16, 129, 3, 9, null);
       place(race.karts[11], "main", -868, -12, 127, 3, 4, null);
+      race.lane = { you: 78, vex: 14, field: 8 };
       race.floaters.push({ x: p.x, y: p.y - 96, text: "🏁 FOR THE WIN!", color: "#7bf1a8", ttl: 9 });
       banner("FINAL LAP — PHOTO FINISH!", "The toll alley put you here. Beat MADAME VEX!", "#ffd23f", 9);
       // Results proof: full 12-finisher table over the finish frame.
@@ -587,7 +597,7 @@
   }
 
   function draw() {
-    Render.drawWorld(ctx, race, W, H);
+    window.LAGP.Chase.drawScene(ctx, race, W, H);
     if (race.state === "cover") Hud.drawCover(ctx, race, W, H);
     else if (race.state === "finished") { Hud.drawHud(ctx, race, W, H); Hud.drawResults(ctx, race, W, H); }
     else {

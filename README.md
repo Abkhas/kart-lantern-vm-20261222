@@ -11,8 +11,11 @@ Press `C` on the cover to cycle circuits, `1`–`4` to jump cups. Trailing
 fills your comeback-soup bowl; the leader pays a coin tax — P1 meets every
 consequence first.
 
-A night-market street-circuit kart racer in plain HTML/CSS/JavaScript canvas.
-No build step, no dependencies: open `game/index.html` and race.
+A night-market street-circuit kart racer in plain HTML/CSS/JavaScript canvas,
+rendered in a true perspective chase-cam: road, kerbs, stalls and karts are
+projected from live race state. Every toll anyone pays paints more of the
+golden lane in their colour — lane ownership persists all race and is shown
+in-scene. No build step, no dependencies: open `game/index.html` and race.
 
 ## The decision
 

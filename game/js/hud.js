@@ -202,6 +202,46 @@
   // --- Cover: chase-cam at the fork, lap 2, Vex paying the toll -------
   function drawCover(ctx, race, W, H) {
     var time = race.time;
+    // True chase-cam frame from live race state (chase.js): projected
+    // road, fork arch, owned gold lane, field ahead. Overlays below
+    // are only the top strip, gap chip, minimap, giant mechanic line
+    // and bottom strip — five text groups, nothing else.
+    global.LAGP.Chase.drawScene(ctx, race, W, H);
+    ctx.save();
+    ctx.fillStyle = "#fff3d6"; ctx.fillRect(0, 0, W, 56);
+    ctx.fillStyle = "#c1121f"; ctx.textAlign = "left";
+    ctx.font = "900 26px system-ui, sans-serif";
+    ctx.fillText("LANTERN ALLEY GP", 14, 38);
+    ctx.fillStyle = "#33240a"; ctx.textAlign = "center";
+    ctx.font = "900 19px system-ui, sans-serif";
+    ctx.fillText(Track.circuit.name + " · " + Track.circuit.cup, 500, 25);
+    ctx.font = "bold 16px system-ui, sans-serif";
+    ctx.fillStyle = "#6b4d16";
+    ctx.fillText("12 circuits · 36 shortcuts · 12 karts · 12 items · 4 cups", 500, 47);
+    ctx.fillStyle = "#14213d"; ctx.fillRect(W - 224, 0, 224, 56);
+    ctx.fillStyle = "#ffd23f"; ctx.textAlign = "center";
+    ctx.font = "900 24px system-ui, sans-serif";
+    ctx.fillText("LAP 2/3 · 0:31.4", W - 112, 38);
+    ctx.fillStyle = "rgba(10,14,34,0.9)";
+    Render.roundRect(ctx, 14, 66, 300, 42, 11); ctx.fill();
+    ctx.strokeStyle = "rgba(255,214,150,0.8)"; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = "#ffffff"; ctx.textAlign = "left";
+    ctx.font = "900 20px system-ui, sans-serif";
+    ctx.fillText("P1 VEX +0.4s · 12 in 2.1s", 28, 94);
+    coverMinimap(ctx, W - 196, 66, 182, 118);
+    ctx.fillStyle = "rgba(12,10,34,0.94)";
+    ctx.fillRect(0, H - 132, W, 54);
+    ctx.fillStyle = "#ffd23f"; ctx.textAlign = "center";
+    ctx.font = "900 33px system-ui, sans-serif";
+    ctx.fillText("Costs 8¢ now · saves 6s a lap · rivals who pay give you +1¢",
+      W / 2, H - 96);
+    drawStrip(ctx, race, W, H, {
+      pos: "2ND", posSub: "OF 12 KARTS",
+      coins: "¢ 9 / 8", coinsSub: "🍜 SOUP 62% · TOLL ARMED",
+      item: "🌶 CHILI BOOST", speed: "98"
+    });
+    ctx.restore();
+    return;
     ctx.save();
     // Bright dusk: peach horizon into violet, sun glow behind tower.
     var sky = ctx.createLinearGradient(0, 0, 0, H);
@@ -423,16 +463,13 @@
     ctx.fillText(fmtTime(race.time) + gapTxt, 28, 65);
     // Minimap top-right with every kart; drift gauge under lap chip.
     Render.drawMinimap(ctx, race, W - 172, 12, 158, 106);
-    panel(ctx, 14, 84, 210, 56);
-    ctx.fillStyle = "#9fb2dd";
-    ctx.font = "900 15px system-ui, sans-serif";
-    ctx.fillText("DRIFT [SHIFT] · BOOST", 28, 106);
-    ctx.fillStyle = "rgba(255,255,255,0.16)";
-    Render.roundRect(ctx, 28, 114, 178, 13, 6); ctx.fill();
+    // Drift charge is one slim bar under the lap chip — no extra panel.
     if (p.driftCharge > 0 || p.boost > 0) {
+      ctx.fillStyle = "rgba(8,11,26,0.85)";
+      Render.roundRect(ctx, 14, 84, 248, 20, 9); ctx.fill();
       ctx.fillStyle = p.boost > 0 ? "#ff8c42" : p.driftCharge > 0.45 ? "#ffd23f" : "#9be7ff";
       var frac = p.boost > 0 ? Math.min(1, p.boost / 2) : Math.min(1, p.driftCharge / 1.2);
-      Render.roundRect(ctx, 28, 114, 178 * frac, 13, 6);
+      Render.roundRect(ctx, 20, 89, 236 * frac, 10, 5);
       ctx.fill();
     }
     // Centre banner: one idea, huge.

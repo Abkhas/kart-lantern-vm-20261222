@@ -1,0 +1,460 @@
+// LANTERN ALLEY GP — true perspective chase-cam renderer.
+// Every road strip, stall, coin and kart is projected from the real
+// race state: camera sits behind the player, world points are rotated
+// into camera space and divided by depth. No flat rear sprites, no
+// staged backdrop — the fork, the golden toll lane you own, and the
+// rival who pays are all geometry in play.
+(function (global) {
+  "use strict";
+  var Track = global.LAGP.Track;
+  var Render = global.LAGP.Render;
+
+  var HORIZON = 238;      // screen y of the vanishing line
+  var FOCAL = 620;        // projection focal length, px
+  var CAM_H = 64;         // camera height above the street, world units
+  var CAM_BACK = 150;     // camera distance behind the player kart
+
+  function quad(ctx, pts, fill) {
+    ctx.fillStyle = fill;
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    for (var i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+    ctx.closePath(); ctx.fill();
+  }
+
+  // Camera frame for this tick: position + heading, from the player
+  // (or a staged override for grid / finish proof shots).
+  function makeCam(race) {
+    var p = race.player;
+    var route = Track.routeFor(race.camRoute || p.route);
+    var d = (race.camD !== undefined ? race.camD : p.d) - CAM_BACK;
+    var lat = race.camLat !== undefined ? race.camLat : p.lat * 0.55;
+    var c = Track.kartPos(route, d, lat);
+    return {
+      x: c.x, y: c.y, ang: c.ang,
+      cos: Math.cos(c.ang), sin: Math.sin(c.ang),
+      route: route, d: d, lat: lat
+    };
+  }
+
+  // World point -> screen. Returns null behind the camera.
+  function project(cam, wx, wy, W, clampNear) {
+    var dx = wx - cam.x, dy = wy - cam.y;
+    var fwd = dx * cam.cos + dy * cam.sin;          // depth ahead
+    var side = -dx * cam.sin + dy * cam.cos;        // left positive
+    if (fwd < 24 && !clampNear) return null;
+    var s = FOCAL / Math.max(34, fwd);
+    return {
+      x: W / 2 - side * s,                          // left = screen left
+      y: HORIZON + CAM_H * s,
+      s: s, fwd: fwd, side: side
+    };
+  }
+
+  function skyAndTown(ctx, race, W, H) {
+    var sky = ctx.createLinearGradient(0, 0, 0, HORIZON + 60);
+    sky.addColorStop(0, "#2c1e5c");
+    sky.addColorStop(0.55, "#7c3f7d");
+    sky.addColorStop(0.85, "#e2703a");
+    sky.addColorStop(1, "#f7b267");
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+    var sun = ctx.createRadialGradient(W / 2, HORIZON - 26, 10, W / 2, HORIZON - 26, 420);
+    sun.addColorStop(0, "rgba(255,238,196,0.95)");
+    sun.addColorStop(0.4, "rgba(255,190,110,0.45)");
+    sun.addColorStop(1, "rgba(255,170,90,0)");
+    ctx.fillStyle = sun; ctx.fillRect(0, 0, W, HORIZON + 80);
+    ctx.fillStyle = "#ffe9bd";
+    ctx.beginPath(); ctx.arc(W / 2, HORIZON - 30, 40, 0, 6.29); ctx.fill();
+    // Pagoda + rooftops on the horizon, lit windows, one silhouette row.
+    ctx.fillStyle = "#452257";
+    ctx.fillRect(806, 150, 104, 112); ctx.fillRect(822, 96, 72, 58);
+    ctx.fillRect(838, 52, 40, 48);
+    [[792, 150, 132], [810, 96, 96], [828, 52, 60]].forEach(function (t) {
+      ctx.beginPath();
+      ctx.moveTo(t[0], t[1]); ctx.lineTo(t[0] + t[2] / 2, t[1] - 30);
+      ctx.lineTo(t[0] + t[2], t[1]); ctx.closePath(); ctx.fill();
+    });
+    ctx.fillRect(48, 182, 132, 80); ctx.fillRect(196, 208, 88, 54);
+    ctx.fillStyle = "#ffd98a";
+    for (var wy = 0; wy < 3; wy++)
+      for (var wx = 0; wx < 3; wx++)
+        if ((wx + wy) % 2 === 0) ctx.fillRect(828 + wx * 28, 172 + wy * 30, 14, 17);
+    for (var i = 0; i < 5; i++) ctx.fillRect(70 + i * 26, 204 + (i % 2) * 26, 12, 15);
+    // Ground plane either side of the street: warm market paving.
+    var gnd = ctx.createLinearGradient(0, HORIZON, 0, H);
+    gnd.addColorStop(0, "#8a5a4e"); gnd.addColorStop(0.35, "#6e4a63");
+    gnd.addColorStop(1, "#4c3660");
+    ctx.fillStyle = gnd; ctx.fillRect(0, HORIZON, W, H - HORIZON);
+    // Paving bands rushing under the camera: ground speed, not void.
+    for (var pb = 0; pb < 7; pb++) {
+      var py = HORIZON + 26 + pb * pb * 9 + (race.time * 90 % 34);
+      ctx.fillStyle = pb % 2 ? "rgba(255,214,150,0.10)" : "rgba(40,24,70,0.16)";
+      ctx.fillRect(0, py, W, 7 + pb * 3);
+    }
+    // One lantern string overhead — atmosphere, not clutter.
+    var time = race.time;
+    ctx.strokeStyle = "rgba(255,240,210,0.6)"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(0, 74);
+    ctx.quadraticCurveTo(W / 2, 122, W, 74); ctx.stroke();
+    for (var li = 0; li <= 12; li++) {
+      var lt = li / 12;
+      var sway = Math.sin(time * 2 + li) * 2;
+      ctx.fillStyle = "hsl(" + ((li * 47) % 360) + ",96%,72%)";
+      ctx.beginPath();
+      ctx.ellipse(lt * W + sway, 74 + 96 * lt * (1 - lt) + 13, 8, 11, 0, 0, 6.29);
+      ctx.fill();
+    }
+  }
+
+  // Road strips from the projected centreline, far to near. The golden
+  // toll lane is painted on the left half wherever the alley sector is
+  // ahead (or while you are in it): ownership you can see, sized by
+  // how much of the lane your tolls have bought this race.
+  function drawRoad(ctx, cam, race, W) {
+    var route = cam.route;
+    var STEP = 46, N = 26;
+    var rows = [];
+    for (var i = -3; i <= N; i++) {
+      var d = cam.d + i * STEP;
+      var c = Track.pointAt(route, d);
+      var nx = -Math.sin(c.ang), ny = Math.cos(c.ang);
+      var half = Track.ROAD_HALF;
+      rows.push({
+        d: d,
+        l: project(cam, c.x + nx * half, c.y + ny * half, W, true),
+        r: project(cam, c.x - nx * half, c.y - ny * half, W, true),
+        kl: project(cam, c.x + nx * (half + 17), c.y + ny * (half + 17), W, true),
+        kr: project(cam, c.x - nx * (half + 17), c.y - ny * (half + 17), W, true),
+        lane: project(cam, c.x + nx * half * 0.08, c.y + ny * half * 0.08, W, true)
+      });
+    }
+    var inAlley = race.player.route === "short";
+    for (var j = rows.length - 2; j >= 0; j--) {
+      var a = rows[j], b = rows[j + 1];
+      if (!a.l || !a.r || !b.l || !b.r) continue;
+      var band = Math.floor(a.d / STEP) % 2 === 0;
+      // Kerbs: big red/white blocks hugging both edges.
+      if (a.kl && b.kl) quad(ctx,
+        [[a.kl.x, a.kl.y], [a.l.x, a.l.y], [b.l.x, b.l.y], [b.kl.x, b.kl.y]],
+        band ? "#e63946" : "#f7f3e8");
+      if (a.kr && b.kr) quad(ctx,
+        [[a.r.x, a.r.y], [a.kr.x, a.kr.y], [b.kr.x, b.kr.y], [b.r.x, b.r.y]],
+        band ? "#f7f3e8" : "#e63946");
+      // Asphalt with depth banding so speed reads.
+      quad(ctx, [[a.l.x, a.l.y], [a.r.x, a.r.y], [b.r.x, b.r.y], [b.l.x, b.l.y]],
+        band ? "#4d5478" : "#565e86");
+      // Golden owned lane: left half, from the fork sector onward.
+      var dd = ((a.d % route.length) + route.length) % route.length;
+      var laneHere = inAlley ||
+        (dd > Track.branchDist - 760 && dd < Track.rejoinDistMain + 200);
+      if (laneHere && a.lane && b.lane) {
+        quad(ctx, [[a.l.x, a.l.y], [a.lane.x, a.lane.y],
+                   [b.lane.x, b.lane.y], [b.l.x, b.l.y]],
+          band ? "rgba(255,183,3,0.78)" : "rgba(255,205,60,0.78)");
+      }
+      // Centre dashes.
+      if (band) {
+        var mx1 = (a.l.x + a.r.x) / 2, mx2 = (b.l.x + b.r.x) / 2;
+        var w1 = Math.max(2, 7 * a.l.s), w2 = Math.max(1, 7 * b.l.s);
+        quad(ctx, [[mx1 - w1, a.l.y], [mx1 + w1, a.l.y],
+                   [mx2 + w2, b.l.y], [mx2 - w2, b.l.y]], "#ffe9bd");
+      }
+      // Start/finish chequer band where the lap wraps.
+      if (dd < STEP && a.l.s > 0.4) {
+        for (var sq = 0; sq < 8; sq++) {
+          var t0 = sq / 8, t1 = (sq + 1) / 8;
+          quad(ctx, [
+            [a.l.x + (a.r.x - a.l.x) * t0, a.l.y],
+            [a.l.x + (a.r.x - a.l.x) * t1, a.l.y],
+            [b.l.x + (b.r.x - b.l.x) * t1, b.l.y],
+            [b.l.x + (b.r.x - b.l.x) * t0, b.l.y]],
+            sq % 2 ? "#f8f9fa" : "#14161f");
+        }
+      }
+    }
+    return rows;
+  }
+
+  // Fork arch + signs, projected at the real gate position.
+  function drawFork(ctx, cam, race, W) {
+    var route = Track.mainRoute;
+    var gateD = Track.branchDist;
+    var rel = gateD - ((cam.d % route.length) + route.length) % route.length;
+    if (rel < -80 || rel > 980) return;
+    var g = Track.pointAt(route, gateD);
+    var nx = -Math.sin(g.ang), ny = Math.cos(g.ang);
+    var half = Track.ROAD_HALF;
+    var pl = project(cam, g.x + nx * (half + 26), g.y + ny * (half + 26), W);
+    var pr = project(cam, g.x - nx * (half + 26), g.y - ny * (half + 26), W);
+    var pc = project(cam, g.x, g.y, W);
+    if (!pl || !pr || !pc) return;
+    var postH = 114 * pc.s;
+    ctx.fillStyle = "#7a4d00";
+    ctx.fillRect(pl.x - 7 * pc.s, pl.y - postH, 14 * pc.s, postH);
+    ctx.fillRect(pr.x - 7 * pc.s, pr.y - postH, 14 * pc.s, postH);
+    // Two signs on the arch: pay left (gold), free right (blue).
+    function sign(cx, cy, s, bg, fg, l1, l2) {
+      var w = 212 * s, h = 80 * s;
+      ctx.fillStyle = bg;
+      Render.roundRect(ctx, cx - w / 2, cy - h, w, h, 14 * s); ctx.fill();
+      ctx.strokeStyle = "#ffffff"; ctx.lineWidth = Math.max(2, 4 * s); ctx.stroke();
+      ctx.fillStyle = fg; ctx.textAlign = "center";
+      ctx.font = "900 " + Math.round(42 * s) + "px system-ui, sans-serif";
+      ctx.fillText(l1, cx, cy - h * 0.44);
+      ctx.font = "900 " + Math.round(28 * s) + "px system-ui, sans-serif";
+      ctx.fillText(l2, cx, cy - h * 0.12);
+    }
+    var s = Math.min(0.94, pc.s * 1.1);
+    sign(pl.x - 112 * s, pl.y - postH + 82 * s, s, "#ffb703", "#3a2403",
+      "PAY 8¢", "toll alley −6s");
+    sign(pr.x - 138 * s, pr.y - postH + 82 * s, s, "#123a5c", "#dff3ff",
+      "FREE +6s", "hairpin · coins in");
+  }
+
+  // Rear chase-cam kart at projected position/scale. Shape-distinct:
+  // spoiler variant, helmet stripe, exhaust count, race number.
+  function kart3d(ctx, x, y, s, k, time, label) {
+    ctx.save();
+    ctx.translate(x, y); ctx.scale(s, s);
+    if (k.spin > 0) ctx.rotate(Math.sin((1.35 - k.spin) * 9) * 0.5);
+    else ctx.rotate((k.steerVis || 0) * 0.06);
+    ctx.fillStyle = "rgba(255,226,180,0.35)";
+    [[-56, 40, 24], [56, 40, 24]].forEach(function (d) {
+      ctx.beginPath(); ctx.ellipse(d[0], d[1], d[2], d[2] * 0.4, 0, 0, 6.29); ctx.fill();
+    });
+    ctx.fillStyle = "rgba(20,10,40,0.5)";
+    ctx.beginPath(); ctx.ellipse(0, 38, 76, 13, 0, 0, 6.29); ctx.fill();
+    if (k.boost > 0) {
+      var fg = ctx.createLinearGradient(0, 16, 0, 70);
+      fg.addColorStop(0, "rgba(255,230,120,0.98)");
+      fg.addColorStop(0.55, "rgba(255,140,40,0.9)");
+      fg.addColorStop(1, "rgba(255,60,30,0)");
+      ctx.fillStyle = fg;
+      var pipes = k.idx % 3 === 0 ? [0] : k.idx % 3 === 1 ? [-25, 25] : [-33, 0, 33];
+      pipes.forEach(function (ex) {
+        ctx.beginPath();
+        ctx.moveTo(ex - 9, 18); ctx.lineTo(ex, 68); ctx.lineTo(ex + 9, 18);
+        ctx.closePath(); ctx.fill();
+      });
+    }
+    [[-72, -6], [44, -6], [-62, -34], [36, -34]].forEach(function (w) {
+      ctx.fillStyle = "#10121c";
+      Render.roundRect(ctx, w[0], w[1], 28, 44, 9); ctx.fill();
+      ctx.fillStyle = "#f4f1e6";
+      ctx.beginPath(); ctx.arc(w[0] + 14, w[1] + 22, 10, 0, 6.29); ctx.fill();
+      ctx.fillStyle = "#3a4058";
+      ctx.beginPath(); ctx.arc(w[0] + 14, w[1] + 22, 6, 0, 6.29); ctx.fill();
+    });
+    var taper = 44 + (k.idx % 4) * 4;
+    quad(ctx, [[-64, 30], [64, 30], [taper, -32], [-taper, -32]], k.color);
+    ctx.strokeStyle = "rgba(0,0,0,0.5)"; ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-64, 30); ctx.lineTo(64, 30); ctx.lineTo(taper, -32);
+    ctx.lineTo(-taper, -32); ctx.closePath(); ctx.stroke();
+    quad(ctx, [[-64, 30], [-30, 30], [-taper + 6, -32], [-taper, -32]],
+      "rgba(255,255,255,0.22)");
+    ctx.fillStyle = k.trim;
+    ctx.fillRect(-9, -32, 18, 62);
+    ctx.fillStyle = "#ffffff"; ctx.textAlign = "center";
+    ctx.font = "900 26px system-ui, sans-serif";
+    ctx.fillText(String(k.idx + 1), 0, 18);
+    ctx.fillStyle = k.trim;
+    Render.roundRect(ctx, -30, -56, 60, 32, 12); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#ffe8c9";
+    ctx.beginPath(); ctx.arc(0, -64, 20, 0, 6.29); ctx.fill();
+    ctx.fillStyle = k.color;
+    ctx.beginPath(); ctx.arc(0, -64, 20, Math.PI * 0.92, Math.PI * 2.08); ctx.fill();
+    ctx.fillStyle = k.trim;
+    if (k.idx % 2 === 0) ctx.fillRect(-5, -84, 10, 22);
+    else { ctx.beginPath(); ctx.arc(0, -70, 7, 0, 6.29); ctx.fill(); }
+    ctx.strokeStyle = "rgba(0,0,0,0.4)"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(0, -64, 20, 0, 6.29); ctx.stroke();
+    ctx.fillStyle = k.trim;
+    if (k.isVex) {
+      ctx.strokeStyle = "#ffe5fa"; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(0, -78, 30, Math.PI * 1.08, Math.PI * 1.92); ctx.stroke();
+      for (var ci = 0; ci < 5; ci++) {
+        var ca = Math.PI * (1.14 + ci * 0.18);
+        ctx.fillStyle = ci % 2 ? "#ffd23f" : "#ff9ee7";
+        ctx.beginPath();
+        ctx.ellipse(Math.cos(ca) * 30, -78 + Math.sin(ca) * 30, 6, 8, 0, 0, 6.29);
+        ctx.fill();
+      }
+    } else if (k.idx % 3 === 2) {
+      quad(ctx, [[-58, -58], [-34, -58], [-44, -88]], k.trim);
+      quad(ctx, [[58, -58], [34, -58], [44, -88]], k.trim);
+    } else {
+      Render.roundRect(ctx, -70, -74, 140, 17, 8); ctx.fill(); ctx.stroke();
+      ctx.fillRect(-54, -58, 11, 28); ctx.fillRect(43, -58, 11, 28);
+    }
+    if (k.shield > 0) {
+      ctx.strokeStyle = "rgba(255,183,71,0.95)"; ctx.lineWidth = 4;
+      ctx.fillStyle = "rgba(255,183,71,0.13)";
+      ctx.beginPath(); ctx.arc(0, -26, 86 + Math.sin(time * 6) * 3, 0, 6.29);
+      ctx.fill(); ctx.stroke();
+    }
+    if (label) {
+      ctx.font = "900 21px system-ui, sans-serif";
+      var w = ctx.measureText(label).width + 26;
+      ctx.fillStyle = k.isPlayer ? "rgba(255,210,63,0.97)" : "rgba(181,23,158,0.97)";
+      Render.roundRect(ctx, -w / 2, k.isVex ? -152 : -124, w, 34, 9); ctx.fill();
+      ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2.5; ctx.stroke();
+      ctx.fillStyle = k.isPlayer ? "#2a1e03" : "#ffffff";
+      ctx.fillText(label, 0, k.isVex ? -128 : -100);
+    }
+    ctx.restore();
+  }
+
+  function stall3d(ctx, x, y, s, hue, time, seed) {
+    var w = 96 * s, h = 86 * s;
+    ctx.fillStyle = "rgba(20,10,40,0.45)";
+    ctx.beginPath(); ctx.ellipse(x, y + 4, w * 0.55, 9 * s, 0, 0, 6.29); ctx.fill();
+    ctx.fillStyle = "hsl(" + hue + ",48%,40%)";
+    ctx.fillRect(x - w / 2, y - h, w, h);
+    ctx.fillStyle = "hsl(" + hue + ",48%,28%)";
+    ctx.fillRect(x + w / 2 - 16 * s, y - h, 16 * s, h);
+    for (var i = 0; i < 6; i++) {
+      ctx.fillStyle = i % 2 ? "hsl(" + hue + ",88%,62%)" : "hsl(" + hue + ",85%,92%)";
+      ctx.fillRect(x - w / 2 + i * w / 6, y - h, w / 6, h * 0.27);
+    }
+    ctx.fillStyle = "#3a2410";
+    ctx.fillRect(x - w / 2 + 10 * s, y - h * 0.64, w - 20 * s, h * 0.52);
+    for (var g = 0; g < 6; g++) {
+      ctx.fillStyle = "hsl(" + ((hue + g * 47) % 360) + ",88%,70%)";
+      ctx.beginPath();
+      ctx.arc(x - w / 2 + 20 * s + g * (w - 40 * s) / 5, y - h * 0.36,
+        Math.max(1.6, 6 * s), 0, 6.29);
+      ctx.fill();
+    }
+    var sway = Math.sin(time * 2 + seed * 9) * 3 * s;
+    ctx.fillStyle = "hsl(" + ((hue + 40) % 360) + ",96%,72%)";
+    ctx.beginPath();
+    ctx.ellipse(x + sway, y - h - 15 * s, 10 * s, 14 * s, 0, 0, 6.29);
+    ctx.fill();
+  }
+
+  // Full chase frame: sky, road, fork, then every actor far-to-near.
+  function drawScene(ctx, race, W, H) {
+    var cam = makeCam(race);
+    var time = race.time;
+    skyAndTown(ctx, race, W, H);
+    drawRoad(ctx, cam, race, W);
+    drawFork(ctx, cam, race, W);
+
+    var actors = [];
+    function add(wx, wy, kind, obj) {
+      var pr = project(cam, wx, wy, W);
+      if (!pr) return;
+      // Depth + side culling: stalls on far loop arms must not pile
+      // through the curve into the chase frame (declutter verdict).
+      var maxFwd = kind === "stall" ? 540 : kind === "kart" ? 1050 : 720;
+      var maxSide = kind === "stall" ? 300 : 380;
+      var minFwd = (kind === "coin" || kind === "box") ? 95 : 24;
+      if (pr.fwd > minFwd && pr.fwd < maxFwd && Math.abs(pr.side) < maxSide) {
+        actors.push({ pr: pr, kind: kind, obj: obj });
+      }
+    }
+    Track.stalls.forEach(function (s) { add(s.x, s.y, "stall", s); });
+    Track.coins.forEach(function (c) {
+      if (c.taken > 0) return;
+      var p = Track.kartPos(Track.routeFor(c.route), c.d, c.lat);
+      add(p.x, p.y, "coin", c);
+    });
+    Track.itemBoxes.forEach(function (b) {
+      if (b.cooldown > 0) return;
+      var p = Track.kartPos(Track.routeFor(b.route), b.d, b.lat);
+      add(p.x, p.y, "box", b);
+    });
+    race.hazards.forEach(function (hz) {
+      var p = Track.kartPos(Track.routeFor(hz.route), hz.d, hz.lat);
+      add(p.x, p.y, "hazard", hz);
+    });
+    race.karts.forEach(function (k) {
+      if (!k.isPlayer || race.camD !== undefined) add(k.x, k.y, "kart", k);
+    });
+    actors.sort(function (a, b) { return b.pr.fwd - a.pr.fwd; });
+
+    actors.forEach(function (a) {
+      var pr = a.pr, s = pr.s;
+      if (a.kind === "stall") {
+        if (s > 0.16) stall3d(ctx, pr.x, pr.y, Math.min(0.95, s * 0.72),
+          a.obj.hue, time, a.obj.seed);
+      } else if (a.kind === "coin") {
+        var r = Math.min(27, Math.max(2, 15 * s));
+        var squash = Math.abs(Math.cos(time * 3.4 + a.obj.spin));
+        ctx.fillStyle = "#ffd23f";
+        ctx.strokeStyle = "#a86e00"; ctx.lineWidth = Math.max(1, 2.4 * s);
+        ctx.beginPath();
+        ctx.ellipse(pr.x, pr.y - r, Math.max(1.6, r * squash), r, 0, 0, 6.29);
+        ctx.fill(); ctx.stroke();
+        if (s > 0.55 && squash > 0.45) {
+          ctx.fillStyle = "#8a5a12"; ctx.textAlign = "center";
+          ctx.font = "900 " + Math.round(17 * s) + "px system-ui, sans-serif";
+          ctx.fillText("¢", pr.x, pr.y - r + 6 * s);
+        }
+      } else if (a.kind === "box") {
+        var bs = Math.min(46, Math.max(5, 27 * s));
+        var bob = Math.sin(time * 2.6 + a.obj.bob) * 7 * s;
+        ctx.fillStyle = "#4cc9f0";
+        Render.roundRect(ctx, pr.x - bs / 2, pr.y - bs - bob, bs, bs, bs * 0.24);
+        ctx.fill();
+        ctx.strokeStyle = "#ffffff"; ctx.lineWidth = Math.max(1, 3.4 * s); ctx.stroke();
+        ctx.fillStyle = "#06283d"; ctx.textAlign = "center";
+        ctx.font = "900 " + Math.round(bs * 0.72) + "px system-ui, sans-serif";
+        ctx.fillText("?", pr.x, pr.y - bob - bs * 0.24);
+      } else if (a.kind === "hazard") {
+        var hr = Math.max(3, 19 * s);
+        ctx.fillStyle = "#fff3d6";
+        ctx.strokeStyle = "#a98a4b"; ctx.lineWidth = Math.max(1, 2.4 * s);
+        ctx.beginPath(); ctx.ellipse(pr.x, pr.y - hr * 0.6, hr, hr * 0.72, 0, 0, 6.29);
+        ctx.fill(); ctx.stroke();
+        if (Math.sin(time * 9 + a.obj.wobble) > 0.3) {
+          ctx.fillStyle = "#ff3b30";
+          ctx.beginPath(); ctx.arc(pr.x, pr.y - hr * 1.25, Math.max(1.6, 4 * s), 0, 6.29);
+          ctx.fill();
+        }
+      } else if (a.kind === "kart") {
+        var k = a.obj;
+        var label = k.isVex ? "P" + k.pos + " MADAME VEX"
+          : k.isPlayer ? "P" + k.pos + " YOU" : null;
+        kart3d(ctx, pr.x, pr.y, Math.min(1.02, s * 0.74), k, time,
+          s > 0.42 ? label : null);
+      }
+    });
+
+    // Player kart, big at the bottom of the chase frame.
+    if (race.camD === undefined) {
+      var p = race.player;
+      var steer = (p.steerVis || 0) * 46;
+      kart3d(ctx, W / 2 + steer, H - 192, 0.92, p, time,
+        race.state === "cover" ? null : "P" + p.pos + " YOU");
+    }
+
+    // Persistent lane ownership, painted where the lane is: a giant
+    // road-side board, updated by every toll anyone pays.
+    var lane = race.lane || { you: 0, vex: 0, field: 0 };
+    var total = Math.max(1, lane.you + lane.vex + lane.field);
+    var youPct = Math.round(lane.you / total * 100);
+    var vexPct = Math.round(lane.vex / total * 100);
+    ctx.save();
+    ctx.fillStyle = "rgba(12,10,34,0.92)";
+    Render.roundRect(ctx, 14, H - 196, 348, 62, 12); ctx.fill();
+    ctx.strokeStyle = "#ffb703"; ctx.lineWidth = 3; ctx.stroke();
+    ctx.textAlign = "left";
+    ctx.font = "900 23px system-ui, sans-serif";
+    ctx.fillStyle = "#ffd23f";
+    ctx.fillText("YOUR GOLD LANE " + youPct + "%", 28, H - 168);
+    ctx.fillStyle = "#ff9ee7";
+    ctx.font = "900 19px system-ui, sans-serif";
+    ctx.fillText("VEX " + vexPct + "% · pay 8¢ to claim more", 28, H - 144);
+    // Ownership bar: gold vs violet, consequence at a glance.
+    ctx.fillStyle = "#3a2a5e"; ctx.fillRect(28, H - 140, 320, 6);
+    ctx.fillStyle = "#ffb703"; ctx.fillRect(28, H - 140, 320 * youPct / 100, 6);
+    ctx.fillStyle = "#b5179e";
+    ctx.fillRect(28 + 320 * youPct / 100, H - 140, 320 * vexPct / 100, 6);
+    ctx.restore();
+  }
+
+  global.LAGP = global.LAGP || {};
+  global.LAGP.Chase = { drawScene: drawScene, kart3d: kart3d };
+})(typeof window !== "undefined" ? window : globalThis);
