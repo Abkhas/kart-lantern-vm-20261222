@@ -389,7 +389,7 @@
     } else if (n === 2) {
       // Grid launch: all 8 karts big on the chequer band, GO!
       race.state = "racing"; race.time = 0.4;
-      race.zoom = 1.05; race.camOffX = 0; race.camOffY = 40;
+      race.zoom = 1.32; race.camOffX = 0; race.camOffY = 40;
       place(vex, "main", 46, 26, 120, 1, 9, null);
       place(p, "main", 30, -26, 122, 1, 4, null);
       p.boost = 0.7;
@@ -404,7 +404,7 @@
       // Consequence in-scene: Vex spun on a dumpling in the alley,
       // you shielded and boosting past her.
       race.state = "racing"; race.time = 36.4;
-      race.zoom = 1.05; race.camOffX = 0; race.camOffY = 30;
+      race.zoom = 1.32; race.camOffX = 0; race.camOffY = 30;
       var mid = Track.branchDist + 190; // inside the golden alley
       place(p, "short", mid, -14, 158, 2, 3, "firecracker");
       p.shield = 7; p.boost = 1.1;
@@ -422,7 +422,7 @@
     } else {
       // Finish: chequer band, you and Vex wheel to wheel for the win.
       race.state = "racing"; race.time = 58.9;
-      race.zoom = 1.05; race.camOffX = 0; race.camOffY = 30;
+      race.zoom = 1.32; race.camOffX = 0; race.camOffY = 30;
       place(p, "main", -36, -24, 164, 3, 2, null);
       p.boost = 1.0;
       place(vex, "main", -58, 24, 162, 3, 3, "shield");

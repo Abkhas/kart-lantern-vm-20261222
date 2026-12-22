@@ -202,20 +202,8 @@
       }
       ctx.restore();
     }
-    // Upright numbered name boards — the 36 stalls, countable at a glance.
-    ctx.font = "bold 11px system-ui, sans-serif";
-    ctx.textAlign = "center";
-    for (var j = 0; j < Track.stalls.length; j++) {
-      var st = Track.stalls[j];
-      var label = (j + 1) + " " + st.name;
-      var bw = ctx.measureText(label).width + 12;
-      ctx.fillStyle = "rgba(0,0,0,0.4)";
-      roundRect(ctx, st.x - bw / 2 + 2, st.y - 46 + 3, bw, 17, 5); ctx.fill();
-      ctx.fillStyle = "#fff7e0";
-      roundRect(ctx, st.x - bw / 2, st.y - 46, bw, 17, 5); ctx.fill();
-      ctx.fillStyle = "#33240a";
-      ctx.fillText(label, st.x, st.y - 34);
-    }
+    // No stall name boards: awnings + goods read as the market; boards
+    // were pure clutter at sheet size (gate verdict, 23 Dec).
   }
 
   function drawAmbience(ctx, time) {
@@ -384,11 +372,11 @@
       ctx.fillText("🏮", k.x, k.y - 36);
       ctx.restore();
     }
-    // Name plate + position pip.
+    // Name plate: P1/P2 principals only — six extra tags were a pile.
+    if (!k.isPlayer && !k.isVex) return;
     ctx.save();
-    ctx.font = "900 15px system-ui, sans-serif";
-    var label = k.pos + " " + k.name + (k.isVex ? " ★ RIVAL" : "");
-    if (k.isPlayer) label = k.pos + " YOU";
+    ctx.font = "900 16px system-ui, sans-serif";
+    var label = k.isVex ? "P" + k.pos + " MADAME VEX" : "P" + k.pos + " YOU";
     var w = ctx.measureText(label).width + 16;
     ctx.fillStyle = k.isPlayer ? "rgba(255,210,63,0.97)"
       : k.isVex ? "rgba(181,23,158,0.96)" : "rgba(10,14,30,0.85)";
