@@ -369,57 +369,72 @@
     if (n === 1) {
       race.state = "cover";
       race.time = 12;
-      // Grid scene behind the decision banner, Vex beside you.
-      place(p, "main", -30, -26, 0, 1, 4, null);
-      place(vex, "main", -30, 26, 0, 1, 9, "shield");
-      place(race.karts[2], "main", -76, -26, 0, 1, 6, null);
-      place(race.karts[3], "main", -76, 26, 0, 1, 6, null);
-      place(race.karts[4], "main", -122, -26, 0, 1, 5, null);
-      place(race.karts[5], "main", -122, 26, 0, 1, 5, null);
-      place(race.karts[6], "main", -168, -26, 0, 1, 5, null);
-      place(race.karts[7], "main", -168, 26, 0, 1, 5, null);
-      race.cameraKart = p;
-    } else if (n === 2) {
-      race.state = "racing"; race.time = 33.8;
-      var gate = Track.branchDist;
-      place(p, "main", gate - 330, -14, 146, 2, 9, "chili");
-      p.tollArmed = true; p.boost = 0.8;
-      place(vex, "main", gate - 238, 20, 151, 2, 11, "shield");
+      // The fork itself: Vex P1 at the toll gate, you armed behind her,
+      // six more karts filling the street — gate, alley and hairpin
+      // sign all in frame under the decision banner.
+      var gate1 = Track.branchDist;
+      race.zoom = 0.98; race.camOffX = -70; race.camOffY = -190;
+      place(vex, "main", gate1 - 46, 24, 150, 2, 11, "shield");
       vex.shield = 6;
-      place(race.karts[2], "main", gate - 430, 30, 140, 2, 7, "dumpling");
-      place(race.karts[3], "main", gate - 512, -32, 137, 2, 6, null);
-      place(race.karts[4], "main", gate - 590, 8, 134, 2, 8, "firecracker");
-      place(race.karts[5], "main", gate - 668, -20, 131, 2, 5, null);
-      place(race.karts[6], "main", gate - 745, 26, 128, 2, 4, null);
-      place(race.karts[7], "main", gate - 820, -6, 125, 2, 3, null);
-      banner("CHASE MADAME VEX!", "Toll armed — pay 8 coins at the gate, cut −6s.", "#ffb3e6", 9);
+      place(p, "main", gate1 - 150, -22, 148, 2, 9, "chili");
+      p.tollArmed = true; p.boost = 0.9;
+      place(race.karts[2], "main", gate1 - 232, 28, 142, 2, 7, "dumpling");
+      place(race.karts[3], "main", gate1 - 300, -30, 140, 2, 6, null);
+      place(race.karts[4], "main", gate1 - 372, 10, 137, 2, 8, "firecracker");
+      place(race.karts[5], "main", gate1 - 448, -18, 134, 2, 5, null);
+      place(race.karts[6], "main", gate1 - 524, 26, 131, 2, 4, null);
+      place(race.karts[7], "main", gate1 - 600, -8, 128, 2, 3, null);
+      race.cameraKart = p;
+      race.floaters.push({ x: vex.x - 40, y: vex.y + 104, text: "VEX PAYS −6s →", color: "#ffb3e6", ttl: 9 });
+    } else if (n === 2) {
+      // Grid launch: all 8 karts big on the chequer band, GO!
+      race.state = "racing"; race.time = 0.4;
+      race.zoom = 1.05; race.camOffX = 0; race.camOffY = 40;
+      place(vex, "main", 46, 26, 120, 1, 9, null);
+      place(p, "main", 30, -26, 122, 1, 4, null);
+      p.boost = 0.7;
+      place(race.karts[2], "main", -24, 26, 116, 1, 6, null);
+      place(race.karts[3], "main", -40, -26, 114, 1, 6, null);
+      place(race.karts[4], "main", -94, 26, 110, 1, 5, null);
+      place(race.karts[5], "main", -110, -26, 108, 1, 5, null);
+      place(race.karts[6], "main", -164, 26, 104, 1, 5, null);
+      place(race.karts[7], "main", -180, -26, 102, 1, 5, null);
+      banner("GO! 8 KARTS, 3 LAPS", "Grab 4 coins — Vex starts rich and tolls lap 1.", "#7bf1a8", 9);
     } else if (n === 3) {
+      // Consequence in-scene: Vex spun on a dumpling in the alley,
+      // you shielded and boosting past her.
       race.state = "racing"; race.time = 36.4;
+      race.zoom = 1.05; race.camOffX = 0; race.camOffY = 30;
       var mid = Track.branchDist + 190; // inside the golden alley
-      place(p, "short", mid, -10, 154, 2, 3, "firecracker");
+      place(p, "short", mid, -14, 158, 2, 3, "firecracker");
       p.shield = 7; p.boost = 1.1;
-      place(vex, "short", mid + 118, 18, 152, 2, 5, "dumpling");
-      place(race.karts[2], "main", Track.branchDist + 430, -24, 88, 2, 9, "chili");
-      place(race.karts[3], "short", mid - 150, 24, 144, 2, 2, null);
-      place(race.karts[4], "main", Track.branchDist + 560, 18, 85, 2, 10, "shield");
-      place(race.karts[5], "main", Track.branchDist - 260, -18, 141, 2, 6, null);
-      place(race.karts[6], "main", Track.branchDist - 420, 28, 136, 2, 5, "dumpling");
-      place(race.karts[7], "main", Track.branchDist - 580, -30, 132, 2, 4, null);
-      race.hazards.push({ route: "short", d: mid + 72, lat: 16, owner: 1, ttl: 20, arm: 0, wobble: 1 });
-      banner("LANTERN SHIELD UP!", "Vex dropped a dumpling — eat it safely.", "#ffb703", 9);
+      place(vex, "short", mid + 86, 22, 40, 2, 5, null);
+      vex.spin = 0.9;
+      place(race.karts[2], "short", mid - 120, 26, 146, 2, 2, "chili");
+      place(race.karts[3], "main", Track.branchDist + 430, -24, 88, 2, 9, null);
+      place(race.karts[4], "short", mid - 220, -26, 142, 2, 2, null);
+      place(race.karts[5], "main", Track.branchDist + 560, 18, 85, 2, 10, "shield");
+      place(race.karts[6], "main", Track.branchDist - 260, -18, 141, 2, 6, null);
+      place(race.karts[7], "main", Track.branchDist - 420, 28, 136, 2, 5, "dumpling");
+      race.hazards.push({ route: "short", d: mid + 40, lat: 20, owner: 0, ttl: 20, arm: 0, wobble: 1 });
+      race.floaters.push({ x: vex.x, y: vex.y - 96, text: "💫 VEX SPUN!", color: "#ff8fab", ttl: 9 });
+      banner("VEX SPUN IN THE ALLEY!", "Shield up — take P1 while she recovers.", "#ffb703", 9);
     } else {
-      race.state = "racing"; race.time = 48.9;
-      place(p, "main", 1150, -16, 149, 3, 9, "chili");
-      p.tollArmed = true;
-      place(vex, "main", 1246, 14, 151, 3, 10, "shield");
-      vex.shield = 5;
-      place(race.karts[2], "main", 1020, 28, 142, 3, 7, "firecracker");
-      place(race.karts[3], "main", 940, -30, 139, 3, 6, null);
-      place(race.karts[4], "main", 862, 6, 135, 3, 8, "dumpling");
-      place(race.karts[5], "main", 788, -22, 132, 3, 5, null);
-      place(race.karts[6], "main", 714, 24, 129, 3, 4, null);
-      place(race.karts[7], "main", 642, -8, 126, 3, 3, null);
-      banner("FINAL LAP!", "Pay the toll one last time — beat MADAME VEX!", "#ffd23f", 9);
+      // Finish: chequer band, you and Vex wheel to wheel for the win.
+      race.state = "racing"; race.time = 58.9;
+      race.zoom = 1.05; race.camOffX = 0; race.camOffY = 30;
+      place(p, "main", -36, -24, 164, 3, 2, null);
+      p.boost = 1.0;
+      place(vex, "main", -58, 24, 162, 3, 3, "shield");
+      vex.shield = 4;
+      place(race.karts[2], "main", -170, 28, 150, 3, 7, "firecracker");
+      place(race.karts[3], "main", -246, -30, 147, 3, 6, null);
+      place(race.karts[4], "main", -324, 8, 144, 3, 8, "dumpling");
+      place(race.karts[5], "main", -402, -20, 141, 3, 5, null);
+      place(race.karts[6], "main", -480, 26, 138, 3, 4, null);
+      place(race.karts[7], "main", -556, -8, 135, 3, 3, null);
+      race.floaters.push({ x: p.x, y: p.y - 96, text: "🏁 FOR THE WIN!", color: "#7bf1a8", ttl: 9 });
+      banner("FINAL LAP — PHOTO FINISH!", "The toll alley put you here. Beat MADAME VEX!", "#ffd23f", 9);
     }
     updateStandings();
     race.karts.forEach(function (k) { k.bestLap = 19.8; });

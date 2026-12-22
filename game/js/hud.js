@@ -27,75 +27,70 @@
   function drawCover(ctx, race, W, H) {
     ctx.save();
     var shade = ctx.createLinearGradient(0, 0, 0, H);
-    shade.addColorStop(0, "rgba(6,8,20,0.62)");
-    shade.addColorStop(0.55, "rgba(6,8,20,0.30)");
-    shade.addColorStop(1, "rgba(6,8,20,0.72)");
+    shade.addColorStop(0, "rgba(6,8,20,0.38)");
+    shade.addColorStop(0.5, "rgba(6,8,20,0.05)");
+    shade.addColorStop(1, "rgba(6,8,20,0.42)");
     ctx.fillStyle = shade;
     ctx.fillRect(0, 0, W, H);
 
     ctx.textAlign = "center";
     ctx.fillStyle = "#ffd23f";
     ctx.strokeStyle = "rgba(0,0,0,0.7)"; ctx.lineWidth = 7;
-    ctx.font = "900 64px system-ui, sans-serif";
-    ctx.strokeText("LANTERN ALLEY GP", W / 2, 78);
-    ctx.fillText("LANTERN ALLEY GP", W / 2, 78);
-    ctx.font = "bold 20px system-ui, sans-serif";
-    ctx.fillStyle = "#ffe9bd";
-    ctx.fillText("Night-market street circuit · beat MADAME VEX over 3 laps", W / 2, 108);
+    ctx.font = "900 54px system-ui, sans-serif";
+    ctx.strokeText("LANTERN ALLEY GP", W / 2, 58);
+    ctx.fillText("LANTERN ALLEY GP", W / 2, 58);
 
     // The decision banner: two priced options, side by side.
-    var bw = 400, bh = 104, by = 128;
+    var bw = 400, bh = 86, by = 74;
     // Gold toll option.
     ctx.fillStyle = "#ffb703";
     Render.roundRect(ctx, W / 2 - bw - 12, by, bw, bh, 16); ctx.fill();
     ctx.strokeStyle = "#7a4d00"; ctx.lineWidth = 3; ctx.stroke();
     ctx.fillStyle = "#3a2403";
-    ctx.font = "900 34px system-ui, sans-serif";
-    ctx.fillText("PAY 8 COINS", W / 2 - bw / 2 - 12, by + 42);
-    ctx.font = "bold 24px system-ui, sans-serif";
-    ctx.fillText("toll-alley cut  −6s", W / 2 - bw / 2 - 12, by + 76);
+    ctx.font = "900 36px system-ui, sans-serif";
+    ctx.fillText("PAY 8 COINS", W / 2 - bw / 2 - 12, by + 40);
+    ctx.font = "900 25px system-ui, sans-serif";
+    ctx.fillText("toll-alley cut  −6s", W / 2 - bw / 2 - 12, by + 72);
     // Blue hairpin option.
     ctx.fillStyle = "#123a5c";
     Render.roundRect(ctx, W / 2 + 12, by, bw, bh, 16); ctx.fill();
     ctx.strokeStyle = "#4cc9f0"; ctx.stroke();
     ctx.fillStyle = "#dff3ff";
-    ctx.font = "900 34px system-ui, sans-serif";
-    ctx.fillText("FREE HAIRPIN", W / 2 + bw / 2 + 12, by + 42);
-    ctx.font = "bold 24px system-ui, sans-serif";
-    ctx.fillText("around the tower  +6s", W / 2 + bw / 2 + 12, by + 76);
+    ctx.font = "900 36px system-ui, sans-serif";
+    ctx.fillText("FREE HAIRPIN", W / 2 + bw / 2 + 12, by + 40);
+    ctx.font = "900 25px system-ui, sans-serif";
+    ctx.fillText("around the tower  +6s", W / 2 + bw / 2 + 12, by + 72);
     ctx.fillStyle = "#ffffff";
     ctx.beginPath(); ctx.arc(W / 2, by + bh / 2, 25, 0, 6.29); ctx.fill();
     ctx.fillStyle = "#14161f";
     ctx.font = "900 20px system-ui, sans-serif";
     ctx.fillText("VS", W / 2, by + bh / 2 + 7);
 
-    // Rule panel with the real counts.
-    panel(ctx, W / 2 - 330, by + bh + 16, 660, 58);
+    // Rule counts + consequence, one compact strip — the fork scene
+    // below does the talking.
+    panel(ctx, W / 2 - 400, by + bh + 10, 800, 44);
     ctx.fillStyle = "#fff3d6";
-    ctx.font = "bold 21px system-ui, sans-serif";
-    ctx.fillText("8 karts · 3 laps · 24 item boxes · 72 coins · 36 night-market stalls",
-      W / 2, by + bh + 52);
-    ctx.font = "bold 17px system-ui, sans-serif";
-    ctx.fillStyle = "#ffb3e6";
-    ctx.fillText("MADAME VEX tolls the alley every lap. You start with 4 coins — grab 4 more or eat the hairpin.",
-      W / 2, by + bh + 96);
+    ctx.font = "900 20px system-ui, sans-serif";
+    ctx.fillText("8 karts · 3 laps · 24 item boxes · 72 coins · 36 stalls",
+      W / 2, by + bh + 38);
 
     // Start button (also Enter / click anywhere).
     var pulse = 1 + Math.sin(race.time * 4) * 0.02;
     ctx.save();
-    ctx.translate(W / 2, H - 108); ctx.scale(pulse, pulse);
+    ctx.translate(W - 205, H - 64); ctx.scale(pulse, pulse);
     ctx.fillStyle = "#ef476f";
-    Render.roundRect(ctx, -190, -34, 380, 68, 18); ctx.fill();
+    Render.roundRect(ctx, -170, -28, 340, 56, 16); ctx.fill();
     ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 3; ctx.stroke();
     ctx.fillStyle = "#ffffff";
-    ctx.font = "900 30px system-ui, sans-serif";
-    ctx.fillText("▶  START RACE", 0, 11);
+    ctx.font = "900 27px system-ui, sans-serif";
+    ctx.fillText("▶  START RACE", 0, 10);
     ctx.restore();
 
     ctx.font = "bold 17px system-ui, sans-serif";
     ctx.fillStyle = "#e8ecff";
-    ctx.fillText("Drive ↑↓←→ / WASD · E = arm toll alley · SPACE = item · SHIFT = drift · R = restart",
-      W / 2, H - 28);
+    ctx.textAlign = "left";
+    ctx.fillText("Drive ↑↓←→ / WASD · E = toll · SPACE = item · SHIFT = drift",
+      24, H - 28);
     ctx.restore();
   }
 

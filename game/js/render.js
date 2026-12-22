@@ -37,21 +37,31 @@
   function drawGround(ctx, cam, W, H, time, zoom) {
     zoom = zoom || 1;
     var g = ctx.createRadialGradient(W / 2, H / 2, 80, W / 2, H / 2, W * 0.75);
-    g.addColorStop(0, "#1d2440");
-    g.addColorStop(0.6, "#141a33");
-    g.addColorStop(1, "#0b0f22");
+    g.addColorStop(0, "#39477e");
+    g.addColorStop(0.6, "#2a3563");
+    g.addColorStop(1, "#1c2547");
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, W, H);
     ctx.save();
     ctx.scale(zoom, zoom);
     ctx.translate(-cam.x, -cam.y);
-    // Paving speckle, deterministic grid jitter.
-    ctx.fillStyle = "rgba(255,214,150,0.05)";
+    // Market plaza: warm paving tiles, festival rugs and confetti so no
+    // part of the frame is empty night — the market fills the square.
     var x0 = Math.floor(cam.x / 90) * 90, y0 = Math.floor(cam.y / 90) * 90;
     for (var x = x0; x < cam.x + W / zoom + 90; x += 90) {
       for (var y = y0; y < cam.y + H / zoom + 90; y += 90) {
         var j = ((x * 31 + y * 17) % 23) - 11;
-        ctx.beginPath(); ctx.arc(x + j, y - j, 26, 0, 6.29); ctx.fill();
+        var tile = ((x / 90 + y / 90) % 2 + 2) % 2;
+        ctx.fillStyle = tile ? "rgba(255,183,71,0.08)" : "rgba(76,201,240,0.06)";
+        ctx.fillRect(x + 3, y + 3, 84, 84);
+        ctx.fillStyle = "rgba(255,214,150,0.10)";
+        ctx.beginPath(); ctx.arc(x + 45 + j, y + 45 - j, 15, 0, 6.29); ctx.fill();
+        ctx.fillStyle = "hsla(" + ((x * 7 + y * 13) % 360) + ",90%,72%,0.75)";
+        for (var cf = 0; cf < 5; cf++) {
+          var cx = x + 12 + ((j + 23) * (cf + 3) * 7) % 66;
+          var cy = y + 12 + ((j + 31) * (cf + 2) * 11) % 66;
+          ctx.fillRect(cx, cy, 6, 3);
+        }
       }
     }
     // The lantern tower inside the hairpin — the reason the free route
@@ -130,11 +140,11 @@
     ctx.restore();
     // Sign boards (screen-upright for legibility), offset into the
     // infield so market stalls never cover the decision.
-    signBoard(ctx, gate.x - 118, gate.y - 84, "#ffb703", "#3a2403",
-      "TOLL ALLEY  8 COINS", "cut −6s  ▶ press E");
+    signBoard(ctx, gate.x - 130, gate.y - 96, "#ffb703", "#3a2403",
+      "⬅ TOLL GATE 8¢ −6s", "pay here · press E");
     var hair = Track.pointAt(Track.mainRoute, Track.branchDist + 300);
     signBoard(ctx, hair.x + 96, hair.y - 70, "#4cc9f0", "#06283d",
-      "FREE HAIRPIN", "lose +6s · coins inside");
+      "FREE HAIRPIN +6s", "lose time · coins inside");
   }
 
   function signBoard(ctx, x, y, bg, fg, line1, line2) {
@@ -309,6 +319,7 @@
   function drawKart(ctx, k, time) {
     ctx.save();
     ctx.translate(k.x, k.y);
+    ctx.scale(1.5, 1.5); // big readable karts — the racers ARE the scene
     // Shadow + boost flames + drift sparks under the kart.
     ctx.fillStyle = "rgba(0,0,0,0.42)";
     ctx.beginPath(); ctx.ellipse(3, 7, 24, 13, k.ang, 0, 6.29); ctx.fill();
@@ -375,18 +386,20 @@
     }
     // Name plate + position pip.
     ctx.save();
-    ctx.font = "bold 12px system-ui, sans-serif";
-    var label = k.pos + " " + k.name;
-    var w = ctx.measureText(label).width + 14;
-    ctx.fillStyle = k.isPlayer ? "rgba(255,210,63,0.94)"
-      : k.isVex ? "rgba(181,23,158,0.92)" : "rgba(10,14,30,0.78)";
-    roundRect(ctx, k.x - w / 2, k.y - 52, w, 18, 6); ctx.fill();
+    ctx.font = "900 15px system-ui, sans-serif";
+    var label = k.pos + " " + k.name + (k.isVex ? " ★ RIVAL" : "");
+    if (k.isPlayer) label = k.pos + " YOU";
+    var w = ctx.measureText(label).width + 16;
+    ctx.fillStyle = k.isPlayer ? "rgba(255,210,63,0.97)"
+      : k.isVex ? "rgba(181,23,158,0.96)" : "rgba(10,14,30,0.85)";
+    roundRect(ctx, k.x - w / 2, k.y - 66, w, 22, 7); ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,0.65)"; ctx.lineWidth = 1.6; ctx.stroke();
     ctx.fillStyle = k.isPlayer ? "#2a1e03" : "#ffffff";
     ctx.textAlign = "center";
-    ctx.fillText(label, k.x, k.y - 39);
+    ctx.fillText(label, k.x, k.y - 50);
     if (k.item) {
-      ctx.font = "16px system-ui, sans-serif";
-      ctx.fillText(global.LAGP.Items.ITEMS[k.item].icon, k.x + w / 2 + 2, k.y - 38);
+      ctx.font = "18px system-ui, sans-serif";
+      ctx.fillText(global.LAGP.Items.ITEMS[k.item].icon, k.x + w / 2 + 4, k.y - 49);
     }
     ctx.restore();
   }
@@ -410,7 +423,7 @@
     var order = race.karts.slice().sort(function (a, b) { return a.y - b.y; });
     for (var i = 0; i < order.length; i++) drawKart(ctx, order[i], race.time);
     // Floating event text (+8 COINS, TOLL PAID, SPUN!).
-    ctx.font = "bold 17px system-ui, sans-serif";
+    ctx.font = "900 21px system-ui, sans-serif";
     ctx.textAlign = "center";
     for (i = 0; i < race.floaters.length; i++) {
       var f = race.floaters[i];
