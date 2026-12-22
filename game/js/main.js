@@ -109,6 +109,13 @@
       k.usedAlleyLap = k.lap;
       placeKart(k);
       floater(k, "−8¢ TOLL PAID · CUT −6s", "#ffd23f");
+      // Market dividend: every rival who pays the toll drops a coin in
+      // your purse — the cut is shared, rivals fund your next lap.
+      if (!k.isPlayer && race.player.coins < 30) {
+        race.player.coins += 1;
+        floater(race.player, "+1¢ DIVIDEND — " +
+          (k.isVex ? "VEX" : k.name) + " PAID", "#7bf1a8");
+      }
       if (k.isPlayer) {
         Sfx.tollPaid();
         banner("TOLL PAID — ALLEY CUT!", "8 coins for −6s. Worth every one.", "#ffd23f", 2.2);
@@ -486,6 +493,13 @@
       place(race.karts[11], "main", -868, -12, 127, 3, 4, null);
       race.floaters.push({ x: p.x, y: p.y - 96, text: "🏁 FOR THE WIN!", color: "#7bf1a8", ttl: 9 });
       banner("FINAL LAP — PHOTO FINISH!", "The toll alley put you here. Beat MADAME VEX!", "#ffd23f", 9);
+      // Results proof: full 12-finisher table over the finish frame.
+      race.state = "finished";
+      race.karts.forEach(function (k, i) {
+        k.finished = true; k.lap = 3;
+        k.finishTime = 58.9 + Math.max(0, i - 1) * 0.8 + (k.isVex ? 0.4 : 0);
+      });
+      p.finishTime = 58.9; vex.finishTime = 59.3;
     }
     updateStandings();
     race.karts.forEach(function (k) { k.bestLap = 19.8; });

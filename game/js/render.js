@@ -37,9 +37,9 @@
   function drawGround(ctx, cam, W, H, time, zoom) {
     zoom = zoom || 1;
     var g = ctx.createRadialGradient(W / 2, H / 2, 80, W / 2, H / 2, W * 0.75);
-    g.addColorStop(0, "#39477e");
-    g.addColorStop(0.6, "#2a3563");
-    g.addColorStop(1, "#1c2547");
+    g.addColorStop(0, "#6a5a9e");
+    g.addColorStop(0.6, "#4c447e");
+    g.addColorStop(1, "#352c5e");
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, W, H);
     ctx.save();
@@ -92,12 +92,36 @@
     ctx.restore();
   }
 
+  // Red/white kerbs: offset dashed strokes hugging both road edges,
+  // so track limits read instantly at sheet size (kiencx lesson).
+  function strokeOffset(ctx, route, offset, width, style, dash) {
+    ctx.save();
+    ctx.lineJoin = "round"; ctx.lineCap = "butt";
+    ctx.lineWidth = width; ctx.strokeStyle = style;
+    if (dash) ctx.setLineDash(dash);
+    ctx.beginPath();
+    for (var i = 0; i < route.points.length; i++) {
+      var p = route.points[i], q = route.points[(i + 1) % route.points.length];
+      var dx = q[0] - p[0], dy = q[1] - p[1];
+      var len = Math.hypot(dx, dy) || 1;
+      var nx = -dy / len * offset, ny = dx / len * offset;
+      if (i === 0) ctx.moveTo(p[0] + nx, p[1] + ny);
+      else ctx.lineTo(p[0] + nx, p[1] + ny);
+    }
+    ctx.closePath(); ctx.stroke();
+    ctx.restore();
+  }
+
   function drawStreet(ctx, time) {
-    // Kerb glow, asphalt, edge lines, centre dashes.
-    strokeRoute(ctx, Track.mainRoute, Track.ROAD_HALF * 2 + 22, "#3a2b4d");
-    strokeRoute(ctx, Track.shortRoute, Track.ROAD_HALF * 2 + 22, "#4a3418");
-    strokeRoute(ctx, Track.mainRoute, Track.ROAD_HALF * 2, "#2b2f42");
-    strokeRoute(ctx, Track.shortRoute, Track.ROAD_HALF * 2, "#38301f");
+    // Kerbs first (under asphalt edge), then bright asphalt.
+    strokeRoute(ctx, Track.mainRoute, Track.ROAD_HALF * 2 + 26, "#e63946");
+    strokeRoute(ctx, Track.shortRoute, Track.ROAD_HALF * 2 + 26, "#e63946");
+    strokeOffset(ctx, Track.mainRoute, Track.ROAD_HALF + 7, 13, "#f7f3e8", [34, 34]);
+    strokeOffset(ctx, Track.mainRoute, -Track.ROAD_HALF - 7, 13, "#f7f3e8", [34, 34]);
+    strokeOffset(ctx, Track.shortRoute, Track.ROAD_HALF + 7, 13, "#f7f3e8", [34, 34]);
+    strokeOffset(ctx, Track.shortRoute, -Track.ROAD_HALF - 7, 13, "#f7f3e8", [34, 34]);
+    strokeRoute(ctx, Track.mainRoute, Track.ROAD_HALF * 2, "#4a5070");
+    strokeRoute(ctx, Track.shortRoute, Track.ROAD_HALF * 2, "#5c4c2a");
     // The alley surface is golden — the paid cut must read at a glance.
     ctx.save();
     ctx.lineJoin = "round"; ctx.lineCap = "round";
@@ -309,9 +333,19 @@
     ctx.translate(k.x, k.y);
     ctx.scale(1.5, 1.5); // big readable karts — the racers ARE the scene
     // Shadow + boost flames + drift sparks under the kart.
-    ctx.fillStyle = "rgba(0,0,0,0.42)";
-    ctx.beginPath(); ctx.ellipse(3, 7, 24, 13, k.ang, 0, 6.29); ctx.fill();
+    ctx.fillStyle = "rgba(20,10,40,0.45)";
+    ctx.beginPath(); ctx.ellipse(4, 8, 25, 13, k.ang, 0, 6.29); ctx.fill();
     ctx.rotate(k.ang + (k.spin > 0 ? (1.35 - k.spin) * 9 : k.steerVis * 0.22));
+    // Dust plume at speed / drift — motion you can see, not counters.
+    if (Math.abs(k.speed) > 70 || k.drifting) {
+      ctx.fillStyle = "rgba(255,226,180,0.4)";
+      for (var du = 0; du < 4; du++) {
+        ctx.beginPath();
+        ctx.ellipse(-22 - du * 9, (du % 2 ? 9 : -9) + Math.sin(time * 18 + du + k.idx) * 3,
+          7 + du * 2.4, 4.6 + du * 1.4, 0, 0, 6.29);
+        ctx.fill();
+      }
+    }
     if (k.boost > 0) {
       var fl = 26 + Math.sin(time * 42 + k.idx) * 9;
       var fg = ctx.createLinearGradient(-18, 0, -18 - fl, 0);
@@ -346,7 +380,24 @@
     ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.fillStyle = k.trim;
     roundRect(ctx, -8, -8, 17, 16, 6); ctx.fill();       // cockpit
-    roundRect(ctx, -23, -14, 7, 28, 3); ctx.fill();      // spoiler
+    ctx.fillRect(-19, -3, 38, 6);                        // racing stripe
+    // Spoiler shape by roster slot: wing / twin fins / tall blade.
+    if (k.idx % 3 === 2) {
+      ctx.beginPath();
+      ctx.moveTo(-23, -15); ctx.lineTo(-15, -6); ctx.lineTo(-23, -2);
+      ctx.closePath(); ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(-23, 15); ctx.lineTo(-15, 6); ctx.lineTo(-23, 2);
+      ctx.closePath(); ctx.fill();
+    } else if (k.idx % 3 === 1) {
+      roundRect(ctx, -26, -17, 6, 34, 3); ctx.fill();
+    } else {
+      roundRect(ctx, -23, -14, 7, 28, 3); ctx.fill();
+    }
+    // Race number on the nose.
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "900 11px system-ui, sans-serif"; ctx.textAlign = "center";
+    ctx.fillText(String(k.idx + 1), 15, 4);
     ctx.fillStyle = "#ffe8c9";                            // driver helmet
     ctx.beginPath(); ctx.arc(1, 0, 6.4, 0, 6.29); ctx.fill();
     ctx.fillStyle = k.color;

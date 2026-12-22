@@ -1,7 +1,8 @@
-// LANTERN ALLEY GP — HUD, in-race hero cover, results.
-// Gate lesson (23 Dec): no menu read. The cover IS a race frame —
-// perspective street, fork, toll arch, big karts, five text blocks max.
-// Race HUD is one bottom strip + two top chips, legible at 384px.
+// LANTERN ALLEY GP — HUD, chase-cam hero cover, results.
+// Gate lesson (23 Dec, irvan/kiencx legs): flat dark signage lost to
+// 3D chase-cam + priced now-vs-later mechanic + minimap/gap/timer.
+// Cover is a bright dusk race frame: perspective street with kerbs,
+// dust, distinct karts, ONE giant mechanic line, five text groups max.
 (function (global) {
   "use strict";
   var Track = global.LAGP.Track;
@@ -31,237 +32,336 @@
     ctx.closePath(); ctx.fill();
   }
 
-  // Rear-view kart for the hero frame: wheels, body, spoiler, helmet.
-  function heroKart(ctx, x, y, s, color, trim, label, labelBg, labelFg) {
+  // Rear chase-cam kart, shape-distinct per variant: spoiler style,
+  // helmet stripe, exhaust count and body taper all differ so no two
+  // racers read as the same rounded rectangle at sheet size.
+  function heroKart(ctx, x, y, s, color, trim, variant, label, labelBg, labelFg) {
     ctx.save();
     ctx.translate(x, y); ctx.scale(s, s);
-    ctx.fillStyle = "rgba(0,0,0,0.45)";
-    ctx.beginPath(); ctx.ellipse(0, 34, 74, 14, 0, 0, 6.29); ctx.fill();
-    // exhaust flames
-    var fg = ctx.createLinearGradient(0, 18, 0, 62);
-    fg.addColorStop(0, "rgba(255,214,64,0.95)");
+    // dust kicked up behind the wheels
+    ctx.fillStyle = "rgba(255,226,180,0.35)";
+    [[-58, 38, 26], [58, 38, 26], [-30, 48, 18], [34, 50, 15]].forEach(function (d) {
+      ctx.beginPath(); ctx.ellipse(d[0], d[1], d[2], d[2] * 0.42, 0, 0, 6.29); ctx.fill();
+    });
+    ctx.fillStyle = "rgba(20,10,40,0.5)";
+    ctx.beginPath(); ctx.ellipse(0, 36, 78, 14, 0, 0, 6.29); ctx.fill();
+    // exhaust flames (1, 2 or 3 pipes by variant)
+    var fg = ctx.createLinearGradient(0, 18, 0, 66);
+    fg.addColorStop(0, "rgba(255,230,120,0.98)");
+    fg.addColorStop(0.5, "rgba(255,140,40,0.9)");
     fg.addColorStop(1, "rgba(255,60,30,0)");
     ctx.fillStyle = fg;
-    [-26, 26].forEach(function (ex) {
+    var pipes = variant % 3 === 0 ? [0] : variant % 3 === 1 ? [-26, 26] : [-34, 0, 34];
+    pipes.forEach(function (ex) {
       ctx.beginPath();
-      ctx.moveTo(ex - 9, 20); ctx.lineTo(ex, 60); ctx.lineTo(ex + 9, 20);
+      ctx.moveTo(ex - 9, 20); ctx.lineTo(ex, 64); ctx.lineTo(ex + 9, 20);
       ctx.closePath(); ctx.fill();
     });
-    // wheels
-    ctx.fillStyle = "#14161f";
-    [[-72, -6], [44, -6], [-64, -34], [40, -34]].forEach(function (w) {
-      Render.roundRect(ctx, w[0], w[1], 28, 40, 8); ctx.fill();
+    // wheels with hubcaps + whitewall ring
+    [[-74, -8], [46, -8], [-64, -36], [38, -36]].forEach(function (w) {
+      ctx.fillStyle = "#10121c";
+      Render.roundRect(ctx, w[0], w[1], 28, 42, 9); ctx.fill();
+      ctx.fillStyle = "#f4f1e6";
+      ctx.beginPath(); ctx.arc(w[0] + 14, w[1] + 21, 10, 0, 6.29); ctx.fill();
       ctx.fillStyle = "#3a4058";
-      ctx.beginPath(); ctx.arc(w[0] + 14, w[1] + 20, 8, 0, 6.29); ctx.fill();
-      ctx.fillStyle = "#14161f";
+      ctx.beginPath(); ctx.arc(w[0] + 14, w[1] + 21, 6, 0, 6.29); ctx.fill();
     });
-    // body: tapered rear deck, narrower at the seat
-    ctx.fillStyle = color;
-    quad(ctx, [[-62, 26], [62, 26], [48, -30], [-48, -30]], color);
-    ctx.strokeStyle = "rgba(0,0,0,0.45)"; ctx.lineWidth = 3;
+    // body: tapered rear deck, side pods, racing stripe
+    var taper = 44 + (variant % 4) * 4;
+    quad(ctx, [[-64, 28], [64, 28], [taper, -32], [-taper, -32]], color);
+    ctx.strokeStyle = "rgba(0,0,0,0.5)"; ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.moveTo(-62, 26); ctx.lineTo(62, 26); ctx.lineTo(48, -30);
-    ctx.lineTo(-48, -30); ctx.closePath(); ctx.stroke();
-    ctx.fillStyle = "rgba(255,255,255,0.28)";
-    ctx.fillRect(-62, 12, 124, 7);
+    ctx.moveTo(-64, 28); ctx.lineTo(64, 28); ctx.lineTo(taper, -32);
+    ctx.lineTo(-taper, -32); ctx.closePath(); ctx.stroke();
+    ctx.fillStyle = "rgba(255,255,255,0.35)";
+    quad(ctx, [[-64, 28], [-30, 28], [-taper + 6, -32], [-taper, -32]],
+      "rgba(255,255,255,0.22)");
     ctx.fillStyle = trim;
-    Render.roundRect(ctx, -30, -54, 60, 30, 12); ctx.fill(); ctx.stroke();
-    // spoiler
+    ctx.fillRect(-9, -32, 18, 60);              // centre stripe
+    ctx.fillStyle = "rgba(255,255,255,0.85)";
+    ctx.font = "900 26px system-ui, sans-serif"; ctx.textAlign = "center";
+    ctx.fillText(String(variant + 1), 0, 16);   // race number
+    // seat + driver: shoulders, helmet with variant stripe/visor
     ctx.fillStyle = trim;
-    Render.roundRect(ctx, -66, -66, 132, 16, 7); ctx.fill(); ctx.stroke();
-    ctx.fillRect(-52, -52, 10, 22); ctx.fillRect(42, -52, 10, 22);
-    // driver helmet + shoulders
+    Render.roundRect(ctx, -30, -56, 60, 32, 12); ctx.fill(); ctx.stroke();
     ctx.fillStyle = color;
-    ctx.beginPath(); ctx.arc(0, -44, 21, Math.PI, 0); ctx.fill();
+    ctx.beginPath(); ctx.arc(0, -46, 23, Math.PI, 0); ctx.fill();
     ctx.fillStyle = "#ffe8c9";
-    ctx.beginPath(); ctx.arc(0, -62, 19, 0, 6.29); ctx.fill();
+    ctx.beginPath(); ctx.arc(0, -64, 20, 0, 6.29); ctx.fill();
     ctx.fillStyle = color;
-    ctx.beginPath(); ctx.arc(0, -62, 19, Math.PI * 0.95, Math.PI * 2.05); ctx.fill();
-    ctx.strokeStyle = "rgba(0,0,0,0.35)"; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(0, -62, 19, 0, 6.29); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, -64, 20, Math.PI * 0.92, Math.PI * 2.08); ctx.fill();
+    ctx.fillStyle = trim;
+    if (variant % 2 === 0) ctx.fillRect(-5, -84, 10, 22);
+    else { ctx.beginPath(); ctx.arc(0, -70, 7, 0, 6.29); ctx.fill(); }
+    ctx.strokeStyle = "rgba(0,0,0,0.4)"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(0, -64, 20, 0, 6.29); ctx.stroke();
+    // spoiler: wide wing, twin fins, or lantern crown (Vex)
+    ctx.fillStyle = trim;
+    if (variant === 1) {           // Madame Vex: crown of lanterns
+      ctx.strokeStyle = "#ffe5fa"; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(0, -78, 30, Math.PI * 1.08, Math.PI * 1.92); ctx.stroke();
+      for (var ci = 0; ci < 5; ci++) {
+        var ca = Math.PI * (1.14 + ci * 0.18);
+        ctx.fillStyle = ci % 2 ? "#ffd23f" : "#ff9ee7";
+        ctx.beginPath();
+        ctx.ellipse(Math.cos(ca) * 30, -78 + Math.sin(ca) * 30, 6, 8, 0, 0, 6.29);
+        ctx.fill();
+      }
+    } else if (variant % 3 === 2) { // twin fins
+      quad(ctx, [[-58, -58], [-34, -58], [-44, -86]], trim);
+      quad(ctx, [[58, -58], [34, -58], [44, -86]], trim);
+    } else {                        // wide wing on struts
+      Render.roundRect(ctx, -70, -72, 140, 17, 8); ctx.fill(); ctx.stroke();
+      ctx.fillRect(-54, -56, 11, 26); ctx.fillRect(43, -56, 11, 26);
+    }
     if (label) {
-      ctx.font = "900 19px system-ui, sans-serif";
-      var w = ctx.measureText(label).width + 22;
+      ctx.font = "900 20px system-ui, sans-serif";
+      var w = ctx.measureText(label).width + 24;
       ctx.fillStyle = labelBg;
-      Render.roundRect(ctx, -w / 2, -112, w, 30, 9); ctx.fill();
-      ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2; ctx.stroke();
+      Render.roundRect(ctx, -w / 2, variant === 1 ? -150 : -122, w, 32, 9); ctx.fill();
+      ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2.5; ctx.stroke();
       ctx.fillStyle = labelFg; ctx.textAlign = "center";
-      ctx.fillText(label, 0, -90);
+      ctx.fillText(label, 0, variant === 1 ? -127 : -99);
     }
     ctx.restore();
   }
 
   function stallRow(ctx, side, time) {
-    // Perspective market stalls lining both kerbs, awnings + lanterns.
-    for (var i = 0; i < 5; i++) {
-      var t = i / 5;
-      var y = 560 - t * 300;
-      var h = 150 - t * 92;
-      var w = 190 - t * 105;
-      var x = side < 0 ? -70 + t * 225 : 1024 + 70 - w - t * 225;
+    // Fewer, bigger, brighter stalls: perspective walls, not clutter.
+    for (var i = 0; i < 4; i++) {
+      var t = i / 4;
+      var y = 580 - t * 290;
+      var h = 175 - t * 105;
+      var w = 215 - t * 120;
+      var x = side < 0 ? -80 + t * 240 : 1024 + 80 - w - t * 240;
       var hue = (i * 67 + (side < 0 ? 18 : 190)) % 360;
-      ctx.fillStyle = "hsl(" + hue + ",45%,34%)";
+      ctx.fillStyle = "hsl(" + hue + ",48%,42%)";
       ctx.fillRect(x, y - h, w, h);
+      ctx.fillStyle = "hsl(" + hue + ",48%,30%)";
+      ctx.fillRect(side < 0 ? x + w - 16 : x, y - h, 16, h); // side wall shade
       for (var sIdx = 0; sIdx < 6; sIdx++) {
         ctx.fillStyle = sIdx % 2
-          ? "hsl(" + hue + ",85%,58%)" : "hsl(" + hue + ",80%,88%)";
-        ctx.fillRect(x + sIdx * w / 6, y - h, w / 6, h * 0.24);
+          ? "hsl(" + hue + ",88%,62%)" : "hsl(" + hue + ",85%,92%)";
+        ctx.fillRect(x + sIdx * w / 6, y - h, w / 6, h * 0.26);
       }
-      ctx.fillStyle = "rgba(0,0,0,0.4)";
-      ctx.beginPath(); ctx.ellipse(x + w / 2, y + 4, w / 2, 9, 0, 0, 6.29); ctx.fill();
-      ctx.fillStyle = "#241708";
-      ctx.fillRect(x + 8, y - h * 0.62, w - 16, h * 0.5);
-      ctx.fillStyle = "#5b3a12";
-      ctx.fillRect(x + 4, y - h * 0.72, 7, h * 0.72);
-      ctx.fillRect(x + w - 11, y - h * 0.72, 7, h * 0.72);
+      ctx.fillStyle = "rgba(30,16,50,0.45)";
+      ctx.beginPath(); ctx.ellipse(x + w / 2, y + 5, w / 2, 10, 0, 0, 6.29); ctx.fill();
+      ctx.fillStyle = "#3a2410";
+      ctx.fillRect(x + 10, y - h * 0.64, w - 20, h * 0.52);
+      ctx.fillStyle = "#7a4d1a";
+      ctx.fillRect(x + 4, y - h * 0.74, 8, h * 0.74);
+      ctx.fillRect(x + w - 12, y - h * 0.74, 8, h * 0.74);
       for (var g = 0; g < 6; g++) {
-        ctx.fillStyle = "hsl(" + ((hue + g * 47) % 360) + ",85%,65%)";
+        ctx.fillStyle = "hsl(" + ((hue + g * 47) % 360) + ",88%,70%)";
         ctx.beginPath();
-        ctx.arc(x + 18 + g * (w - 36) / 5, y - h * 0.34, 5 - t * 2, 0, 6.29);
+        ctx.arc(x + 20 + g * (w - 40) / 5, y - h * 0.36, 6 - t * 2, 0, 6.29);
         ctx.fill();
       }
       var sway = Math.sin(time * 2 + i * 2 + side) * 3;
-      ctx.fillStyle = "hsl(" + ((hue + 40) % 360) + ",95%,68%)";
+      ctx.fillStyle = "hsl(" + ((hue + 40) % 360) + ",96%,72%)";
       ctx.beginPath();
-      ctx.ellipse(x + w / 2 + sway, y - h - 12, 9 - t * 4, 12 - t * 5, 0, 0, 6.29);
+      ctx.ellipse(x + w / 2 + sway, y - h - 14, 10 - t * 4, 14 - t * 5, 0, 0, 6.29);
       ctx.fill();
     }
   }
 
-  // --- Cover: mid-race at the fork, lap 2, Vex paying the toll --------
+  // Minimap inset for the cover: loop, gold alley, 12 kart dots.
+  function coverMinimap(ctx, x, y, w, h) {
+    ctx.save();
+    ctx.fillStyle = "rgba(10,14,34,0.88)";
+    Render.roundRect(ctx, x, y, w, h, 14); ctx.fill();
+    ctx.strokeStyle = "rgba(255,214,150,0.8)"; ctx.lineWidth = 2.5; ctx.stroke();
+    var pts = Track.mainRoute.points;
+    var minX = 60, maxX = 1480, minY = 40, maxY = 950;
+    function mx(wx) { return x + 12 + (wx - minX) / (maxX - minX) * (w - 24); }
+    function my(wy) { return y + 12 + (wy - minY) / (maxY - minY) * (h - 24); }
+    ctx.beginPath();
+    ctx.moveTo(mx(pts[0][0]), my(pts[0][1]));
+    for (var i = 1; i < pts.length; i++) ctx.lineTo(mx(pts[i][0]), my(pts[i][1]));
+    ctx.closePath();
+    ctx.strokeStyle = "#aebadd"; ctx.lineWidth = 6; ctx.lineJoin = "round"; ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(mx(Track.alleyPoints[0][0]), my(Track.alleyPoints[0][1]));
+    for (i = 1; i < Track.alleyPoints.length; i++)
+      ctx.lineTo(mx(Track.alleyPoints[i][0]), my(Track.alleyPoints[i][1]));
+    ctx.strokeStyle = "#ffb703"; ctx.lineWidth = 5; ctx.stroke();
+    // staged field dots along the north straight
+    var dots = ["#ffd23f", "#b5179e", "#2ec4b6", "#ef476f", "#f4a261", "#90e0a8",
+      "#4cc9f0", "#c77dff", "#ff7b00", "#06d6a0", "#118ab2", "#ffafcc"];
+    for (i = 0; i < 12; i++) {
+      var p = Track.pointAt(Track.mainRoute, Track.branchDist - 40 - i * 78);
+      ctx.fillStyle = dots[i];
+      ctx.strokeStyle = i < 2 ? "#ffffff" : "rgba(0,0,0,0.6)";
+      ctx.lineWidth = i < 2 ? 2.6 : 1.2;
+      ctx.beginPath(); ctx.arc(mx(p.x), my(p.y), i < 2 ? 6 : 4.4, 0, 6.29);
+      ctx.fill(); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // --- Cover: chase-cam at the fork, lap 2, Vex paying the toll -------
   function drawCover(ctx, race, W, H) {
     var time = race.time;
     ctx.save();
-    // Night sky + tower silhouette.
+    // Bright dusk: peach horizon into violet, sun glow behind tower.
     var sky = ctx.createLinearGradient(0, 0, 0, H);
-    sky.addColorStop(0, "#1b2350"); sky.addColorStop(0.55, "#33255e");
-    sky.addColorStop(1, "#241a3e");
+    sky.addColorStop(0, "#3b2a6e"); sky.addColorStop(0.42, "#8e4a8b");
+    sky.addColorStop(0.68, "#e2703a"); sky.addColorStop(1, "#f7b267");
     ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = "#141b3d";
-    ctx.fillRect(792, 96, 86, 210);
-    ctx.beginPath();
-    ctx.moveTo(782, 96); ctx.lineTo(835, 48); ctx.lineTo(888, 96);
-    ctx.closePath(); ctx.fill();
+    var sun = ctx.createRadialGradient(512, 300, 20, 512, 300, 430);
+    sun.addColorStop(0, "rgba(255,236,190,0.95)");
+    sun.addColorStop(0.35, "rgba(255,190,110,0.55)");
+    sun.addColorStop(1, "rgba(255,170,90,0)");
+    ctx.fillStyle = sun; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = "#ffe9bd";
+    ctx.beginPath(); ctx.arc(512, 292, 54, 0, 6.29); ctx.fill();
+    // Pagoda tower silhouette right, rooftops left — lit windows.
+    ctx.fillStyle = "#4a2560";
+    [[792, 300, 96], [806, 238, 68], [820, 182, 40]].forEach(function (t) {
+      ctx.fillRect(t[0], t[1] - 62, t[2], 62);
+      ctx.beginPath();
+      ctx.moveTo(t[0] - 14, t[1] - 62); ctx.lineTo(t[0] + t[2] / 2, t[1] - 96);
+      ctx.lineTo(t[0] + t[2] + 14, t[1] - 62); ctx.closePath(); ctx.fill();
+    });
+    ctx.fillRect(60, 250, 120, 90); ctx.fillRect(190, 282, 84, 58);
     ctx.fillStyle = "#ffd98a";
-    for (var wy = 0; wy < 5; wy++)
+    for (var wy = 0; wy < 4; wy++)
       for (var wx = 0; wx < 3; wx++)
-        if ((wx + wy) % 2 === 0) ctx.fillRect(806 + wx * 24, 122 + wy * 34, 12, 16);
-    // Lantern strings across the street.
-    for (var row = 0; row < 3; row++) {
-      var ly = 92 + row * 52, sag = 26 - row * 5;
-      ctx.strokeStyle = "rgba(255,230,180,0.5)"; ctx.lineWidth = 2;
+        if ((wx + wy) % 2 === 0) ctx.fillRect(812 + wx * 26, 262 + wy * 30, 13, 16);
+    // Two lantern strings only — atmosphere without the pile.
+    for (var row = 0; row < 2; row++) {
+      var ly = 86 + row * 58, sag = 24 - row * 6;
+      ctx.strokeStyle = "rgba(255,240,210,0.65)"; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(0, ly);
       ctx.quadraticCurveTo(W / 2, ly + sag * 2, W, ly); ctx.stroke();
-      for (var li = 0; li <= 12; li++) {
-        var lt = li / 12;
-        var lx = lt * W;
-        var lyy = ly + sag * 2 * 2 * lt * (1 - lt) + 10;
-        ctx.fillStyle = "hsl(" + ((li * 47 + row * 90) % 360) + ",95%,68%)";
-        ctx.beginPath(); ctx.ellipse(lx, lyy, 8, 11, 0, 0, 6.29); ctx.fill();
+      for (var li = 0; li <= 10; li++) {
+        var lt = li / 10;
+        ctx.fillStyle = "hsl(" + ((li * 47 + row * 90) % 360) + ",96%,72%)";
+        ctx.beginPath();
+        ctx.ellipse(lt * W, ly + sag * 4 * lt * (1 - lt) + 12, 9, 12, 0, 0, 6.29);
+        ctx.fill();
       }
     }
     stallRow(ctx, -1, time);
     stallRow(ctx, 1, time);
 
-    // Street: main road to the fork, golden alley left, hairpin right.
-    quad(ctx, [[150, 640], [874, 640], [640, 300], [384, 300]], "#3d4266");
-    quad(ctx, [[384, 300], [512, 300], [452, 196], [398, 196]], "#8a6420");
-    quad(ctx, [[512, 300], [640, 300], [806, 250], [700, 214]], "#39415f");
-    // Kerbs: red/white segments down both main edges.
+    // Street with depth bands: main road, golden alley left, hairpin right.
+    quad(ctx, [[120, 640], [904, 640], [652, 298], [372, 298]], "#565d84");
+    for (var band = 0; band < 6; band++) {
+      var bt0 = band / 6, bt1 = (band + 1) / 6;
+      if (band % 2) continue;
+      quad(ctx, [
+        [120 + 252 * bt0, 640 - 342 * bt0], [904 - 252 * bt0, 640 - 342 * bt0],
+        [904 - 252 * bt1, 640 - 342 * bt1], [120 + 252 * bt1, 640 - 342 * bt1]],
+        "rgba(255,255,255,0.07)");
+    }
+    quad(ctx, [[372, 298], [512, 298], [456, 192], [396, 192]], "#c98a1e");
+    quad(ctx, [[512, 298], [652, 298], [820, 246], [706, 210]], "#4c5478");
+    // Big red/white kerbs down both edges + alley mouth.
     for (var kIdx = 0; kIdx < 7; kIdx++) {
       var t0 = kIdx / 7, t1 = (kIdx + 1) / 7;
-      var col = kIdx % 2 ? "#f4f1e6" : "#e63946";
+      var col = kIdx % 2 ? "#f7f3e8" : "#e63946";
       quad(ctx, [
-        [150 + 234 * t0, 640 - 340 * t0], [196 + 216 * t0, 640 - 340 * t0],
-        [196 + 216 * t1, 640 - 340 * t1], [150 + 234 * t1, 640 - 340 * t1]], col);
+        [120 + 252 * t0, 640 - 342 * t0], [176 + 232 * t0, 640 - 342 * t0],
+        [176 + 232 * t1, 640 - 342 * t1], [120 + 252 * t1, 640 - 342 * t1]], col);
       quad(ctx, [
-        [874 - 234 * t0, 640 - 340 * t0], [828 - 216 * t0, 640 - 340 * t0],
-        [828 - 216 * t1, 640 - 340 * t1], [874 - 234 * t1, 640 - 340 * t1]], col);
+        [904 - 252 * t0, 640 - 342 * t0], [848 - 232 * t0, 640 - 342 * t0],
+        [848 - 232 * t1, 640 - 342 * t1], [904 - 252 * t1, 640 - 342 * t1]], col);
     }
-    // Centre dashes + coin trail into the alley.
-    ctx.fillStyle = "#ffe9bd";
+    // Centre dashes shrinking to the vanishing point.
     for (var dIdx = 0; dIdx < 5; dIdx++) {
-      var dt2 = dIdx / 5;
-      var dw = 16 - dt2 * 10;
+      var dt2 = dIdx / 5, dw = 18 - dt2 * 11;
       quad(ctx, [
-        [512 - dw / 2, 620 - dt2 * 300], [512 + dw / 2, 620 - dt2 * 300],
-        [512 + dw / 3, 578 - dt2 * 300], [512 - dw / 3, 578 - dt2 * 300]],
+        [512 - dw / 2, 626 - dt2 * 306], [512 + dw / 2, 626 - dt2 * 306],
+        [512 + dw / 3, 582 - dt2 * 306], [512 - dw / 3, 582 - dt2 * 306]],
         "#ffe9bd");
     }
+    // Coin trail curving into the alley — the paid line, drawn.
     for (var cIdx = 0; cIdx < 6; cIdx++) {
       ctx.fillStyle = "#ffd23f";
       ctx.strokeStyle = "#a86e00"; ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.arc(452 - cIdx * 4, 292 - cIdx * 17, 10 - cIdx, 0, 6.29);
+      ctx.arc(458 - cIdx * 5, 290 - cIdx * 17, 11 - cIdx, 0, 6.29);
       ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#8a5a12"; ctx.textAlign = "center";
+      ctx.font = "900 " + (13 - cIdx) + "px system-ui, sans-serif";
+      if (cIdx < 4) ctx.fillText("¢", 458 - cIdx * 5, 295 - cIdx * 17);
     }
     // Item boxes on the racing line.
-    [[600, 330], [652, 318], [548, 344]].forEach(function (b) {
+    [[612, 332], [664, 318], [556, 348]].forEach(function (b) {
       ctx.fillStyle = "#4cc9f0";
-      Render.roundRect(ctx, b[0] - 17, b[1] - 17, 34, 34, 8); ctx.fill();
+      Render.roundRect(ctx, b[0] - 18, b[1] - 18, 36, 36, 9); ctx.fill();
       ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 3; ctx.stroke();
       ctx.fillStyle = "#06283d"; ctx.textAlign = "center";
-      ctx.font = "900 24px system-ui, sans-serif";
+      ctx.font = "900 25px system-ui, sans-serif";
       ctx.fillText("?", b[0], b[1] + 9);
     });
 
-    // Toll arch over the alley mouth + hairpin sign: the decision,
-    // written on the street itself.
+    // Fork signs: the decision on the street, bigger and fewer words.
     ctx.fillStyle = "#7a4d00";
-    ctx.fillRect(372, 196, 20, 118); ctx.fillRect(478, 196, 20, 118);
+    ctx.fillRect(368, 192, 22, 122); ctx.fillRect(478, 192, 22, 122);
     ctx.fillStyle = "#ffb703";
-    Render.roundRect(ctx, 338, 138, 196, 66, 12); ctx.fill();
+    Render.roundRect(ctx, 322, 126, 224, 74, 13); ctx.fill();
     ctx.strokeStyle = "#7a4d00"; ctx.lineWidth = 4; ctx.stroke();
     ctx.fillStyle = "#3a2403"; ctx.textAlign = "center";
-    ctx.font = "900 31px system-ui, sans-serif";
-    ctx.fillText("PAY 8 COINS", 436, 170);
-    ctx.font = "900 24px system-ui, sans-serif";
-    ctx.fillText("toll alley −6s", 436, 197);
+    ctx.font = "900 36px system-ui, sans-serif";
+    ctx.fillText("PAY 8¢", 434, 164);
+    ctx.font = "900 25px system-ui, sans-serif";
+    ctx.fillText("toll alley −6s", 434, 192);
     ctx.fillStyle = "#123a5c";
-    Render.roundRect(ctx, 612, 150, 208, 66, 12); ctx.fill();
+    Render.roundRect(ctx, 606, 138, 224, 74, 13); ctx.fill();
     ctx.strokeStyle = "#4cc9f0"; ctx.stroke();
     ctx.fillStyle = "#dff3ff";
-    ctx.font = "900 28px system-ui, sans-serif";
-    ctx.fillText("FREE HAIRPIN", 716, 181);
-    ctx.font = "900 24px system-ui, sans-serif";
-    ctx.fillText("around tower +6s", 716, 208);
-    ctx.fillStyle = "#5b3a12";
-    ctx.fillRect(708, 216, 12, 66);
-
-    // The field, mid-race: Vex P1 at the gate, you P2 armed behind.
-    heroKart(ctx, 700, 392, 0.62, "#2ec4b6", "#0b5563", null);
-    heroKart(ctx, 330, 386, 0.66, "#ef476f", "#7f1d3d", null);
-    heroKart(ctx, 618, 452, 0.92, "#06d6a0", "#065f46", null);
-    heroKart(ctx, 812, 468, 0.98, "#ff7b00", "#3d1c00", null);
-    heroKart(ctx, 150, 452, 0.88, "#118ab2", "#06283d", null);
-    heroKart(ctx, 742, 350, 0.5, "#ffafcc", "#5c1031", null);
-    heroKart(ctx, 486, 438, 1.18, "#b5179e", "#5c0a52",
-      "P1 MADAME VEX", "rgba(181,23,158,0.97)", "#ffffff");
-    heroKart(ctx, 252, 522, 1.42, "#ffd23f", "#b45309",
-      "P2 YOU", "rgba(255,210,63,0.97)", "#2a1e03");
-    // Consequence floater on Vex's line.
-    ctx.save();
-    ctx.translate(486, 252); ctx.rotate(-0.04);
+    ctx.font = "900 32px system-ui, sans-serif";
+    ctx.fillText("FREE +6s", 718, 174);
     ctx.font = "900 25px system-ui, sans-serif";
-    var fw = ctx.measureText("VEX PAYS −6s →").width + 30;
-    ctx.fillStyle = "#ffffff";
-    Render.roundRect(ctx, -fw / 2, -20, fw, 40, 10); ctx.fill();
-    ctx.fillStyle = "#b5179e"; ctx.textAlign = "center";
-    ctx.fillText("VEX PAYS −6s →", 0, 9);
-    ctx.restore();
+    ctx.fillText("hairpin · coins in", 718, 202);
+    ctx.fillStyle = "#5b3a12";
+    ctx.fillRect(712, 212, 13, 70);
 
-    // Top strip: title + honest counts + lap.
-    ctx.fillStyle = "#fff3d6"; ctx.fillRect(0, 0, W, 54);
+    // Field mid-race, distinct shapes, dust + flames: Vex P1, you P2.
+    heroKart(ctx, 716, 372, 0.6, "#2ec4b6", "#073b3a", 2, null);
+    heroKart(ctx, 322, 366, 0.64, "#ef476f", "#7f1d3d", 3, null);
+    heroKart(ctx, 632, 438, 0.88, "#06d6a0", "#04382a", 9, null);
+    heroKart(ctx, 830, 452, 0.92, "#ff7b00", "#3d1c00", 8, null);
+    heroKart(ctx, 140, 442, 0.84, "#118ab2", "#06283d", 10, null);
+    heroKart(ctx, 486, 424, 1.12, "#b5179e", "#5c0a52", 1,
+      "P1 MADAME VEX", "rgba(181,23,158,0.97)", "#ffffff");
+    heroKart(ctx, 244, 468, 1.14, "#ffd23f", "#b45309", 0,
+      "P2 YOU", "rgba(255,210,63,0.97)", "#2a1e03");
+
+    // Top strip: title + named circuit/cup + counts demoted + lap/timer.
+    ctx.fillStyle = "#fff3d6"; ctx.fillRect(0, 0, W, 56);
     ctx.fillStyle = "#c1121f"; ctx.textAlign = "left";
-    ctx.font = "900 29px system-ui, sans-serif";
-    ctx.fillText("LANTERN ALLEY", 16, 38);
+    ctx.font = "900 26px system-ui, sans-serif";
+    ctx.fillText("LANTERN ALLEY GP", 14, 38);
     ctx.fillStyle = "#33240a"; ctx.textAlign = "center";
-    ctx.font = "900 20px system-ui, sans-serif";
-    ctx.fillText("12 circuits · 36 shortcuts · 12 karts · 12 items · 4 cups", 590, 36);
-    ctx.fillStyle = "#14213d"; ctx.fillRect(W - 138, 0, 138, 54);
+    ctx.font = "900 19px system-ui, sans-serif";
+    ctx.fillText("Tollgate Straight · LANTERN CUP", 500, 25);
+    ctx.font = "bold 16px system-ui, sans-serif";
+    ctx.fillStyle = "#6b4d16";
+    ctx.fillText("12 circuits · 36 shortcuts · 12 karts · 12 items · 4 cups", 500, 47);
+    ctx.fillStyle = "#14213d"; ctx.fillRect(W - 224, 0, 224, 56);
     ctx.fillStyle = "#ffd23f"; ctx.textAlign = "center";
-    ctx.font = "900 30px system-ui, sans-serif";
-    ctx.fillText("LAP 2/3", W - 69, 39);
+    ctx.font = "900 24px system-ui, sans-serif";
+    ctx.fillText("LAP 2/3 · 0:31.4", W - 112, 38);
+
+    // Gap chip + minimap: race state at a glance, no extra paragraphs.
+    ctx.fillStyle = "rgba(10,14,34,0.9)";
+    Render.roundRect(ctx, 14, 66, 300, 42, 11); ctx.fill();
+    ctx.strokeStyle = "rgba(255,214,150,0.8)"; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = "#ffffff"; ctx.textAlign = "left";
+    ctx.font = "900 20px system-ui, sans-serif";
+    ctx.fillText("P1 VEX +0.4s · 12 in 2.1s", 28, 94);
+    coverMinimap(ctx, W - 196, 66, 182, 118);
+
+    // Giant mechanic line: priced now vs later + rival pays, one breath.
+    ctx.fillStyle = "rgba(12,10,34,0.94)";
+    ctx.fillRect(0, H - 132, W, 54);
+    ctx.fillStyle = "#ffd23f"; ctx.textAlign = "center";
+    ctx.font = "900 33px system-ui, sans-serif";
+    ctx.fillText("Costs 8¢ now · saves 6s a lap · rivals who pay give you +1¢",
+      W / 2, H - 96);
 
     drawStrip(ctx, race, W, H, {
       pos: "2ND", posSub: "OF 12 KARTS",
@@ -307,24 +407,32 @@
     var p = race.player;
     var canToll = p.coins >= Track.TOLL_COINS;
     ctx.save();
-    // Top-left: lap + clock chip.
-    panel(ctx, 14, 12, 196, 62);
+    // Top-left: lap + clock + gap to leader.
+    panel(ctx, 14, 12, 248, 62);
     ctx.fillStyle = "#ffd23f"; ctx.textAlign = "left";
     ctx.font = "900 27px system-ui, sans-serif";
     ctx.fillText("LAP " + Math.min(p.lap, Track.TOTAL_LAPS) + "/" + Track.TOTAL_LAPS, 28, 42);
     ctx.fillStyle = "#bcd0ff";
     ctx.font = "bold 17px system-ui, sans-serif";
-    ctx.fillText(fmtTime(race.time) + (p.bestLap ? " · best " + fmtTime(p.bestLap) : ""), 28, 65);
-    // Top-right: drift gauge chip.
-    panel(ctx, W - 224, 12, 210, 62);
+    var lead = race.karts.filter(function (k) { return k.pos === 1; })[0];
+    var gapTxt = lead && lead !== p
+      ? " · P1 " + lead.name.split(" ").pop() + " +" +
+        Math.max(0, (global.LAGP.Karts.progressScore(lead) -
+          global.LAGP.Karts.progressScore(p)) / 10000 * 24).toFixed(1) + "s"
+      : " · LEADING";
+    ctx.fillText(fmtTime(race.time) + gapTxt, 28, 65);
+    // Minimap top-right with every kart; drift gauge under lap chip.
+    Render.drawMinimap(ctx, race, W - 172, 12, 158, 106);
+    panel(ctx, 14, 84, 210, 56);
     ctx.fillStyle = "#9fb2dd";
     ctx.font = "900 15px system-ui, sans-serif";
-    ctx.fillText("DRIFT [SHIFT]", W - 208, 36);
+    ctx.fillText("DRIFT [SHIFT] · BOOST", 28, 106);
     ctx.fillStyle = "rgba(255,255,255,0.16)";
-    Render.roundRect(ctx, W - 208, 46, 178, 13, 6); ctx.fill();
-    if (p.driftCharge > 0) {
-      ctx.fillStyle = p.driftCharge > 0.45 ? "#ffd23f" : "#9be7ff";
-      Render.roundRect(ctx, W - 208, 46, 178 * Math.min(1, p.driftCharge / 1.2), 13, 6);
+    Render.roundRect(ctx, 28, 114, 178, 13, 6); ctx.fill();
+    if (p.driftCharge > 0 || p.boost > 0) {
+      ctx.fillStyle = p.boost > 0 ? "#ff8c42" : p.driftCharge > 0.45 ? "#ffd23f" : "#9be7ff";
+      var frac = p.boost > 0 ? Math.min(1, p.boost / 2) : Math.min(1, p.driftCharge / 1.2);
+      Render.roundRect(ctx, 28, 114, 178 * frac, 13, 6);
       ctx.fill();
     }
     // Centre banner: one idea, huge.
@@ -332,28 +440,28 @@
       ctx.save();
       ctx.globalAlpha = Math.min(1, race.banner.ttl);
       ctx.textAlign = "center";
-      ctx.font = "900 42px system-ui, sans-serif";
+      ctx.font = "900 38px system-ui, sans-serif";
       ctx.strokeStyle = "rgba(0,0,0,0.8)"; ctx.lineWidth = 8;
-      ctx.strokeText(race.banner.text, W / 2, 122);
+      ctx.strokeText(race.banner.text, W / 2, 132);
       ctx.fillStyle = race.banner.color || "#ffffff";
-      ctx.fillText(race.banner.text, W / 2, 122);
+      ctx.fillText(race.banner.text, W / 2, 132);
       if (race.banner.sub) {
         ctx.font = "900 21px system-ui, sans-serif";
-        ctx.strokeText(race.banner.sub, W / 2, 154);
+        ctx.strokeText(race.banner.sub, W / 2, 162);
         ctx.fillStyle = "#ffe9bd";
-        ctx.fillText(race.banner.sub, W / 2, 154);
+        ctx.fillText(race.banner.sub, W / 2, 162);
       }
       ctx.restore();
     }
-    // Toll approach prompt above the strip.
+    // Toll approach prompt above the strip: now vs later, priced.
     var toGate = Track.branchDist - p.d;
     if (race.state === "racing" && p.route === "main" && toGate > -10 && toGate < 620) {
       var label = p.tollArmed
-        ? "TOLL ARMED — 8 coins at the gate · alley −6s"
+        ? "TOLL ARMED — costs 8¢ now, saves 6s this lap"
         : canToll
-          ? "TOLL GATE " + Math.max(0, Math.round(toGate / 10)) + "m — E pays 8, cut −6s"
-          : "TOLL GATE " + Math.max(0, Math.round(toGate / 10)) + "m — only " + p.coins +
-            " coins: FREE HAIRPIN +6s";
+          ? "TOLL " + Math.max(0, Math.round(toGate / 10)) + "m — E: pay 8¢ now, save 6s"
+          : "TOLL " + Math.max(0, Math.round(toGate / 10)) + "m — only " + p.coins +
+            "¢: FREE HAIRPIN +6s";
       ctx.save();
       ctx.textAlign = "center";
       ctx.font = "900 24px system-ui, sans-serif";
@@ -396,13 +504,13 @@
     ctx.restore();
   }
 
-  // --- Results --------------------------------------------------------------
+  // --- Results: full 12-finisher table ------------------------------------
   function drawResults(ctx, race, W, H) {
     ctx.save();
-    ctx.fillStyle = "rgba(6,8,20,0.66)";
+    ctx.fillStyle = "rgba(20,12,44,0.55)";
     ctx.fillRect(0, 0, W, H);
     var pw = 560, ph = 580, px = W / 2 - pw / 2, py = H / 2 - ph / 2;
-    panel(ctx, px, py, pw, ph, "rgba(10,13,32,0.96)");
+    panel(ctx, px, py, pw, ph, "rgba(14,16,40,0.97)");
     ctx.textAlign = "center";
     var p = race.player;
     ctx.fillStyle = "#ffd23f";
