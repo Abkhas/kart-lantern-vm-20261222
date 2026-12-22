@@ -1,8 +1,8 @@
 # LANTERN ALLEY GP
 
-[![Entry](https://img.shields.io/badge/make.fun-entry-ffb703)](https://make.fun/bounty/best-kart-racer-game-20261222-1600)
-[![Competition](https://img.shields.io/badge/make.fun-competition-ef476f)](https://make.fun/bounty/best-kart-racer-game-20261222-1600)
-[![Repo](https://img.shields.io/badge/make.fun-repo-4cc9f0)](https://make.fun/bounty/best-kart-racer-game-20261222-1600)
+[![make.fun · best-kart-racer-game-20261222-1600](https://make.fun/badge/best-kart-racer-game-20261222-1600.svg)](https://make.fun/bounty/best-kart-racer-game-20261222-1600?utm_source=github&utm_medium=readme&utm_campaign=best-kart-racer-game-20261222-1600)
+[![rank](https://make.fun/badge/best-kart-racer-game-20261222-1600/Abkhas/kart-lantern-vm-20261222/rank.svg)](https://make.fun/bounty/best-kart-racer-game-20261222-1600/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-kart-racer-game-20261222-1600)
+[![reward](https://make.fun/badge/best-kart-racer-game-20261222-1600/Abkhas/kart-lantern-vm-20261222/reward.svg)](https://make.fun/bounty/best-kart-racer-game-20261222-1600?utm_source=github&utm_medium=readme&utm_campaign=best-kart-racer-game-20261222-1600)
 
 **Pay 8 coins for the toll-alley cut or lose 6s to Madame Vex on the hairpin** —
 8 karts, 3 laps, 24 item boxes, 72 coins, 36 night-market stalls, drift boost
