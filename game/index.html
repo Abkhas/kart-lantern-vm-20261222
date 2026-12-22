@@ -1,24 +1,45 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Lantern Alley GP — Kart Racer</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>LANTERN ALLEY GP — pay 8 coins or lose 6s to Madame Vex</title>
+<meta name="description" content="Night-market kart racer: 8 karts, 3 laps, 24 item boxes, 72 coins, 36 stalls. Pay 8 coins for the toll-alley cut (−6s) or take the free hairpin (+6s) against Madame Vex.">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<main id="wrap">
-  <canvas id="game" width="1024" height="640"
-    aria-label="Lantern Alley GP kart racing game"></canvas>
-  <div id="touch">
-    <button data-k="left">◀</button>
-    <button data-k="up">▲</button>
-    <button data-k="down">▼</button>
-    <button data-k="right">▶</button>
-    <button data-k="item">ITEM</button>
-    <button data-k="drift">DRIFT</button>
+<main id="stage">
+  <canvas id="game" width="1024" height="640" aria-label="Lantern Alley GP game canvas"></canvas>
+
+  <div id="touch" aria-hidden="false">
+    <div class="cluster left">
+      <button data-key="ArrowLeft" aria-label="Steer left">◀</button>
+      <button data-key="ArrowRight" aria-label="Steer right">▶</button>
+      <button data-key="ShiftLeft" aria-label="Drift">DRIFT</button>
+    </div>
+    <div class="cluster right">
+      <button data-key="KeyE" class="toll" aria-label="Arm toll alley">¢ TOLL 8</button>
+      <button data-key="Space" aria-label="Use item">ITEM</button>
+      <button data-key="ArrowUp" aria-label="Accelerate">▲</button>
+      <button data-key="ArrowDown" aria-label="Brake">▼</button>
+    </div>
   </div>
+
+  <p id="fallback">
+    LANTERN ALLEY GP — pay <strong>8 coins</strong> for the toll-alley cut (−6s)
+    or take the free hairpin (+6s) against <strong>MADAME VEX</strong>.
+    8 karts · 3 laps · 24 item boxes · 72 coins · 36 night-market stalls.
+    Drive with arrow keys / WASD, <kbd>E</kbd> arms the toll, <kbd>Space</kbd> uses
+    an item, <kbd>Shift</kbd> drifts. If the canvas stays blank, enable JavaScript.
+  </p>
 </main>
-<script type="module" src="js/main.js"></script>
+
+<script src="js/track.js"></script>
+<script src="js/karts.js"></script>
+<script src="js/items.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/render.js"></script>
+<script src="js/hud.js"></script>
+<script src="js/main.js"></script>
 </body>
 </html>

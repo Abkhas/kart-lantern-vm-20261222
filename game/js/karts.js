@@ -1,72 +1,167 @@
-// karts.js — one job: the eight racers, their identities and AI driving.
-// Each racer has a distinct body colour, suit, helmet and roof accessory so
-// the field reads at a glance; MADAME VEX is the named rival to beat.
+// LANTERN ALLEY GP — kart roster, physics and AI drivers.
+(function (global) {
+  "use strict";
+  global.LAGP = global.LAGP || {};
+  if (!global.LAGP.Track && typeof require !== "undefined") {
+    global.LAGP.Track = require("./track.js");
+  }
+  var Track = global.LAGP.Track;
 
-import { trackPoint } from './track.js';
+  // Eight racers. MADAME VEX is the named rival: fastest AI, tolls the
+  // alley every lap she can afford it, and taunts you on the HUD.
+  var ROSTER = [
+    { name: "YOU",          color: "#ffd23f", trim: "#20242e", skill: 1.00, player: true },
+    { name: "MADAME VEX",   color: "#b5179e", trim: "#ffe5fa", skill: 1.02, vex: true },
+    { name: "OLD BAO",      color: "#2ec4b6", trim: "#073b3a", skill: 0.995 },
+    { name: "PEPPER LIN",   color: "#ef476f", trim: "#ffffff", skill: 0.985 },
+    { name: "UNCLE MOCHI",  color: "#f4a261", trim: "#5f370e", skill: 0.975 },
+    { name: "SISTER TEA",   color: "#90e0a8", trim: "#14532d", skill: 0.965 },
+    { name: "CAPTAIN SKEWER", color: "#4cc9f0", trim: "#0b2a4a", skill: 0.955 },
+    { name: "LITTLE PLUM",  color: "#c77dff", trim: "#2d0a4e", skill: 0.945 }
+  ];
 
-export const RACER_DEFS = [
-  { name: 'YOU · PIP', short: 'PIP', body: '#ffcf3f', suit: '#1464d2',
-    helmet: '#ff5964', accessory: 'lantern', skill: 1.0 },
-  { name: 'MADAME VEX', short: 'VEX', body: '#9333ea', suit: '#2b1055',
-    helmet: '#ffd166', accessory: 'crown', skill: 1.035 },
-  { name: 'BASIL', short: 'BAS', body: '#22b573', suit: '#075e3a',
-    helmet: '#eaffea', accessory: 'leaf', skill: 0.995 },
-  { name: 'MOMO', short: 'MOM', body: '#ff7ab6', suit: '#8e245d',
-    helmet: '#fff0f6', accessory: 'bow', skill: 0.985 },
-  { name: 'CAPTAIN SODA', short: 'SOD', body: '#19b5d6', suit: '#075985',
-    helmet: '#e0fbff', accessory: 'cap', skill: 0.975 },
-  { name: 'JUNIPER', short: 'JUN', body: '#f97316', suit: '#7c2d12',
-    helmet: '#ffedd5', accessory: 'mohawk', skill: 0.965 },
-  { name: 'NOODLE NED', short: 'NED', body: '#e8e3d5', suit: '#b91c1c',
-    helmet: '#fef3c7', accessory: 'bowl', skill: 0.955 },
-  { name: 'PRINCE PLUM', short: 'PLU', body: '#4f46e5', suit: '#312e81',
-    helmet: '#c7d2fe', accessory: 'plume', skill: 0.945 },
-];
+  var BASE_TOP = 150;      // units/s on a straight (~24s main-route lap)
+  var ACCEL = 104;
+  var BRAKE = 190;
 
-// Two-by-four starting grid just behind the finish line.
-export function makeRacers() {
-  return RACER_DEFS.map((def, i) => {
-    const row = Math.floor(i / 2);
-    const lane = i % 2 ? 44 : -44;
-    const prog = 0.012 - row * 0.016;
-    const p = trackPoint(prog, lane);
-    return {
-      ...def, id: i,
-      x: p.x, y: p.y, angle: p.angle, idx: p.index,
-      speed: 0, progress: prog, total: prog - 0.012,
-      lap: 1, finished: false, finishTime: 0,
-      item: null, boost: 0, spin: 0, immune: 0, shield: 0,
-      drift: 0, driftCharge: 0, slipstream: 0,
-      coins: i === 0 ? 5 : 0,
-      lane, phase: i * 1.37, offroad: false, wheel: 0,
-    };
-  });
-}
+  function makeKarts() {
+    return ROSTER.map(function (r, i) {
+      // Staggered grid just behind the start line (distance 0).
+      var row = Math.floor(i / 2), col = i % 2;
+      return {
+        idx: i, name: r.name, color: r.color, trim: r.trim,
+        skill: r.skill, isPlayer: !!r.player, isVex: !!r.vex,
+        route: "main",
+        d: -30 - row * 46,            // arc distance along current route
+        lat: col === 0 ? -26 : 26,    // lateral offset from centreline
+        latVel: 0, speed: 0, steerVis: 0,
+        lap: 1, finished: false, finishTime: 0,
+        coins: r.player ? 4 : 6,      // you start 4 short of the toll
+        item: null, itemTimer: 0,
+        boost: 0, shield: 0, spin: 0, driftCharge: 0, drifting: false,
+        tollArmed: false, tollDecidedLap: 0, usedAlleyLap: 0,
+        aiPhase: Math.random() * 6.28, aiItemDelay: 2 + Math.random() * 4,
+        pos: 8, bestLap: 0, lapStart: 0, lastLapTime: 0,
+        x: 0, y: 0, ang: 0, wobble: Math.random() * 6.28
+      };
+    });
+  }
 
-const wrapAngle = (a) => ((a + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+  // Corner speed cap from curvature: the tight hairpin forces ~76-95,
+  // sweepers allow near top speed. This is what makes the alley worth 8:
+  // measured solo, the main lap is ~24s and the alley lap ~18s (−6s).
+  function cornerCap(turn) {
+    var t = Math.abs(turn);
+    if (t < 0.12) return BASE_TOP;
+    return Math.max(76, BASE_TOP - (t - 0.12) * 255);
+  }
 
-// AI: follow a weaving racing line, slow for curvature, mild rubber-banding
-// so the pack stays a race, and show drift lean through fast bends. VEX
-// holds the cleanest line; the tail weaves widest and finds items instead.
-export function aiSteer(r, dt, time, leaderTotal) {
-  const weave = 30 + (7 - r.id) * 4;
-  const targetLane = Math.sin(time * 0.45 + r.phase) * weave;
-  r.lane += (targetLane - r.lane) * Math.min(1, dt * 0.7);
+  function progressScore(k) {
+    var route = Track.routeFor(k.route);
+    var frac = Math.max(0, k.d) / route.length;
+    return (k.lap - 1) * 10000 + frac * 10000 + (k.finished ? 50000 - k.finishTime : 0);
+  }
 
-  const ahead = trackPoint(r.progress + 0.018, r.lane);
-  const want = Math.atan2(ahead.y - r.y, ahead.x - r.x);
-  const diff = wrapAngle(want - r.angle);
-  r.angle += Math.max(-2.6 * dt, Math.min(2.6 * dt, diff * 4 * dt));
-  r.drift = Math.abs(diff) > 0.55 && r.speed > 240 ? Math.sign(diff) : 0;
+  // One physics step. `input` = {throttle:-1..1, steer:-1..1, drift:bool}
+  // for the player; AI builds its own input in aiInput().
+  function stepKart(k, input, dt, race) {
+    var route = Track.routeFor(k.route);
+    var here = Track.pointAt(route, k.d);
+    var ahead = Track.pointAt(route, k.d + 90 + k.speed * 0.35);
+    var cap = Math.min(cornerCap(here.turn), cornerCap(ahead.turn) + 26);
+    cap *= k.skill;
+    if (race && race.rubberBand && !k.isPlayer) cap *= race.rubberBand(k);
+    if (k.boost > 0) { cap += 68; k.boost -= dt; }
+    if (k.shield > 0) k.shield -= dt;
+    if (k.spin > 0) {
+      k.spin -= dt;
+      cap = Math.min(cap, 28);
+      k.latVel += Math.sin(race.time * 22 + k.idx) * 160 * dt;
+    }
+    var offRoad = Math.abs(k.lat) > Track.ROAD_HALF;
+    if (offRoad) cap = Math.min(cap, 72);
 
-  const rubber = 1 + Math.max(-0.04, Math.min(0.07, (leaderTotal - r.total) * 0.1));
-  const curveSlow = 1 - Math.min(0.28, Math.abs(diff) * 0.34);
-  const slip = r.slipstream > 0 ? 1.12 : 1;
-  const top = 344 * r.skill * rubber * curveSlow * slip * (r.boost > 0 ? 1.42 : 1);
-  r.speed += (top - r.speed) * Math.min(1, dt * (r.speed < top ? 0.75 : 2.2));
-  if (r.spin > 0) r.speed *= Math.max(0, 1 - 3 * dt);
+    if (input.throttle > 0) {
+      k.speed += ACCEL * input.throttle * dt * (k.speed < cap ? 1 : 0.25);
+    } else if (input.throttle < 0) {
+      k.speed += (k.speed > 4 ? -BRAKE : -70) * dt;
+    } else {
+      k.speed -= 34 * dt; // coast drag
+    }
+    // Ease toward the corner cap instead of slamming into it.
+    if (k.speed > cap) k.speed = Math.max(cap, k.speed - 190 * dt);
+    k.speed = Math.max(-34, Math.min(BASE_TOP + 76, k.speed));
 
-  r.x += Math.cos(r.angle) * r.speed * dt;
-  r.y += Math.sin(r.angle) * r.speed * dt;
-  r.wheel += r.speed * dt * 0.06;
-}
+    // Steering moves you across the street; faster = wider, drifting
+    // holds a tighter line and banks charge in real corners.
+    var cornering = Math.abs(here.turn) > 0.16 && k.speed > 62;
+    k.drifting = !!(input.drift && cornering && Math.abs(input.steer) > 0.1 && k.spin <= 0);
+    if (k.drifting) {
+      k.driftCharge = Math.min(1.6, k.driftCharge + dt * 0.85);
+      k.speed = Math.max(k.speed - 14 * dt, cap * 0.94);
+    } else if (k.driftCharge > 0) {
+      if (k.driftCharge > 0.45) {
+        k.boost = Math.max(k.boost, 0.55 + k.driftCharge * 0.55);
+        if (race) race.onDriftBoost(k);
+      }
+      k.driftCharge = 0;
+    }
+    var steerPower = 86 + Math.min(56, Math.abs(k.speed) * 0.42);
+    if (k.drifting) steerPower *= 1.35;
+    k.latVel += input.steer * steerPower * 3.1 * dt;
+    k.latVel *= Math.pow(0.0018, dt); // lateral grip
+    k.lat += k.latVel * dt;
+    var latLimit = Track.ROAD_HALF + 34;
+    if (k.lat > latLimit) { k.lat = latLimit; k.latVel = Math.min(k.latVel, 0); }
+    if (k.lat < -latLimit) { k.lat = -latLimit; k.latVel = Math.max(k.latVel, 0); }
+    k.steerVis += ((input.steer || 0) - k.steerVis) * Math.min(1, dt * 9);
+
+    k.d += k.speed * dt;
+    var p = Track.kartPos(route, k.d, k.lat);
+    k.x = p.x; k.y = p.y; k.ang = p.ang;
+    k.offRoad = offRoad;
+    return here;
+  }
+
+  // AI driver: follows a wandering racing line, brakes for corners via
+  // the shared corner cap, drifts the hairpin, and decides on the toll.
+  function aiInput(k, dt, race) {
+    var route = Track.routeFor(k.route);
+    var ahead = Track.pointAt(route, k.d + 130);
+    // Racing line: lean to the inside of the coming corner, plus a
+    // personal wander so the pack does not stack into one file.
+    var targetLat = Math.max(-38, Math.min(38, -ahead.turn * 150))
+      + Math.sin(race.time * 0.55 + k.aiPhase) * 13;
+    // Avoid the kart directly ahead by slipping to the other side.
+    for (var i = 0; i < race.karts.length; i++) {
+      var o = race.karts[i];
+      if (o === k || o.route !== k.route) continue;
+      var gap = o.d - k.d;
+      if (gap > 0 && gap < 64 && Math.abs(o.lat - k.lat) < 26) {
+        targetLat = o.lat + (k.lat >= o.lat ? 34 : -34);
+      }
+    }
+    var steer = Math.max(-1, Math.min(1, (targetLat - k.lat) / 30));
+    var drift = Math.abs(ahead.turn) > 0.34 && k.speed > 80;
+    return { throttle: 1, steer: steer, drift: drift };
+  }
+
+  // Toll decision for an AI kart reaching the gate approach.
+  // Madame Vex tolls every lap she can afford; others weigh coins and
+  // position — trailing karts gamble on the cut more often.
+  function aiWantsToll(k) {
+    if (k.coins < Track.TOLL_COINS) return false;
+    if (k.isVex) return true;
+    var gamble = 0.34 + (k.pos - 1) * 0.07; // comeback pressure
+    return Math.random() < gamble;
+  }
+
+  global.LAGP.Karts = {
+    ROSTER: ROSTER, BASE_TOP: BASE_TOP,
+    makeKarts: makeKarts, stepKart: stepKart, aiInput: aiInput,
+    aiWantsToll: aiWantsToll, progressScore: progressScore, cornerCap: cornerCap
+  };
+  if (typeof module !== "undefined" && module.exports) {
+    module.exports = global.LAGP.Karts;
+  }
+})(typeof window !== "undefined" ? window : globalThis);
