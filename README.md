@@ -5,8 +5,11 @@
 [![reward](https://make.fun/badge/best-kart-racer-game-20261222-1600/Abkhas/kart-lantern-vm-20261222/reward.svg)](https://make.fun/bounty/best-kart-racer-game-20261222-1600?utm_source=github&utm_medium=readme&utm_campaign=best-kart-racer-game-20261222-1600)
 
 **Pay 8 coins for the toll-alley cut or lose 6s to Madame Vex on the hairpin** —
-8 karts, 3 laps, 24 item boxes, 72 coins, 36 night-market stalls, drift boost
-and comeback items.
+12 circuits in 4 cups, 36 priced shortcuts, 12 karts, 12 comeback items,
+3 laps, 24 item boxes, 72 coins, 36 night-market stalls and drift boost.
+Press `C` on the cover to cycle circuits, `1`–`4` to jump cups. Trailing
+fills your comeback-soup bowl; the leader pays a coin tax — P1 meets every
+consequence first.
 
 A night-market street-circuit kart racer in plain HTML/CSS/JavaScript canvas.
 No build step, no dependencies: open `game/index.html` and race.
@@ -42,8 +45,10 @@ Touch buttons appear automatically on phones and tablets.
 
 ## What's in the race
 
-- **8 karts** — you plus 7 AI rivals: Madame Vex, Old Bao, Pepper Lin,
-  Uncle Mochi, Sister Tea, Captain Skewer and Little Plum. AI follows a
+- **12 circuits / 4 cups / 36 priced shortcuts** — every circuit has a
+  stall-lane cut, the 8-coin toll alley and a rooftop ramp, each with a
+  posted coin price; arm with `E` and pay to skip the section.
+- **12 karts** — you plus 11 AI rivals led by Madame Vex. AI follows a
   racing line, avoids traffic, drifts the hairpin, uses items, and decides
   on the toll by purse and position (trailing karts gamble on the cut).
 - **3 laps** with live standings, lap timer, best lap, minimap (gold alley

@@ -232,6 +232,9 @@
     heroKart(ctx, 700, 392, 0.62, "#2ec4b6", "#0b5563", null);
     heroKart(ctx, 330, 386, 0.66, "#ef476f", "#7f1d3d", null);
     heroKart(ctx, 618, 452, 0.92, "#06d6a0", "#065f46", null);
+    heroKart(ctx, 812, 468, 0.98, "#ff7b00", "#3d1c00", null);
+    heroKart(ctx, 150, 452, 0.88, "#118ab2", "#06283d", null);
+    heroKart(ctx, 742, 350, 0.5, "#ffafcc", "#5c1031", null);
     heroKart(ctx, 486, 438, 1.18, "#b5179e", "#5c0a52",
       "P1 MADAME VEX", "rgba(181,23,158,0.97)", "#ffffff");
     heroKart(ctx, 252, 522, 1.42, "#ffd23f", "#b45309",
@@ -254,15 +257,15 @@
     ctx.fillText("LANTERN ALLEY", 16, 38);
     ctx.fillStyle = "#33240a"; ctx.textAlign = "center";
     ctx.font = "900 20px system-ui, sans-serif";
-    ctx.fillText("8 karts · 3 laps · 24 item boxes · 72 coins · 36 stalls", 590, 36);
+    ctx.fillText("12 circuits · 36 shortcuts · 12 karts · 12 items · 4 cups", 590, 36);
     ctx.fillStyle = "#14213d"; ctx.fillRect(W - 138, 0, 138, 54);
     ctx.fillStyle = "#ffd23f"; ctx.textAlign = "center";
     ctx.font = "900 30px system-ui, sans-serif";
     ctx.fillText("LAP 2/3", W - 69, 39);
 
     drawStrip(ctx, race, W, H, {
-      pos: "2ND", posSub: "OF 8 KARTS",
-      coins: "¢ 9 / 8", coinsSub: "TOLL ARMED — E",
+      pos: "2ND", posSub: "OF 12 KARTS",
+      coins: "¢ 9 / 8", coinsSub: "🍜 SOUP 62% · TOLL ARMED",
       item: "🌶 CHILI BOOST", speed: "98"
     });
     ctx.restore();
@@ -280,8 +283,8 @@
     ctx.fillStyle = "#ffffff";
     ctx.font = "900 46px system-ui, sans-serif";
     ctx.fillText(v.pos, 18, y + 54);
-    ctx.font = "900 15px system-ui, sans-serif";
-    ctx.fillText(v.posSub, 126, y + 38);
+    ctx.font = "900 13px system-ui, sans-serif";
+    ctx.fillText(v.posSub, 122, y + 38);
     ctx.fillStyle = "#3a2403";
     ctx.font = "900 38px system-ui, sans-serif";
     ctx.fillText(v.coins, 238, y + 42);
@@ -363,9 +366,10 @@
       ctx.restore();
     }
     drawStrip(ctx, race, W, H, {
-      pos: ordinal(p.pos), posSub: "OF 8 KARTS",
+      pos: ordinal(p.pos), posSub: "OF 12 KARTS",
       coins: "¢ " + p.coins + " / " + Track.TOLL_COINS,
-      coinsSub: canToll ? "TOLL AFFORDABLE — E" : "NEED " + (Track.TOLL_COINS - p.coins) + " MORE",
+      coinsSub: "🍜 SOUP " + Math.round(race.soup || 0) + "% · " +
+        (canToll ? "TOLL READY — E" : "NEED " + (Track.TOLL_COINS - p.coins) + " MORE"),
       item: p.item ? Items.ITEMS[p.item].icon + " " + Items.ITEMS[p.item].name
                    : "? ITEM BOX AHEAD",
       speed: String(Math.round(Math.abs(p.speed) * 0.62))
@@ -397,7 +401,7 @@
     ctx.save();
     ctx.fillStyle = "rgba(6,8,20,0.66)";
     ctx.fillRect(0, 0, W, H);
-    var pw = 560, ph = 470, px = W / 2 - pw / 2, py = H / 2 - ph / 2;
+    var pw = 560, ph = 580, px = W / 2 - pw / 2, py = H / 2 - ph / 2;
     panel(ctx, px, py, pw, ph, "rgba(10,13,32,0.96)");
     ctx.textAlign = "center";
     var p = race.player;
@@ -414,7 +418,7 @@
     var sorted = race.karts.slice().sort(function (a, b) { return a.pos - b.pos; });
     ctx.textAlign = "left";
     for (var i = 0; i < sorted.length; i++) {
-      var k = sorted[i], ry = py + 128 + i * 36;
+      var k = sorted[i], ry = py + 122 + i * 30;
       if (k.isPlayer || k.isVex) {
         ctx.fillStyle = k.isPlayer ? "rgba(255,210,63,0.2)" : "rgba(181,23,158,0.28)";
         Render.roundRect(ctx, px + 26, ry - 24, pw - 52, 32, 8); ctx.fill();

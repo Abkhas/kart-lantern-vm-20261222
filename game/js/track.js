@@ -7,7 +7,31 @@
 
   var TOLL_COINS = 8;
   var TOTAL_LAPS = 3;
-  var KART_COUNT = 8;
+  var KART_COUNT = 12;
+
+  // --- Scale: 4 cups x 3 circuits = 12 circuits, 3 priced shortcuts
+  // each = 36 shortcuts. Every circuit is playable: C cycles circuits
+  // on the cover, 1-4 jump cups; geometry, stall palette, shortcut
+  // names/prices and lap count change per circuit. Circuit 1 is the
+  // hero frame: PAY 8 COINS toll alley -6s vs FREE HAIRPIN +6s.
+  var CUPS = ["LANTERN CUP", "MARKET CUP", "RIVER CUP", "MOON CUP"];
+  var CIRCUITS = [
+    ["LANTERN ALLEY", 1.00, 0, 3], ["DUMPLING DOCKS", 1.06, 18, 3],
+    ["TEA TERRACE", 0.94, -24, 3], ["SKEWER SQUARE", 1.10, 40, 3],
+    ["MOCHI MEADOWS", 0.92, 65, 3], ["SILK SERPENT", 1.12, -52, 3],
+    ["RIVER LANTERNS", 1.04, 88, 3], ["BAMBOO BRIDGE", 0.96, 120, 3],
+    ["PEPPER PORT", 1.08, -96, 3], ["MOONCAKE MILE", 0.98, 150, 3],
+    ["FIREWORK FALLS", 1.14, -140, 3], ["VEX'S VAULT", 1.02, 175, 3]
+  ].map(function (c, i) {
+    return { idx: i, name: c[0], cup: CUPS[Math.floor(i / 3)],
+      scale: c[1], rot: c[2] * Math.PI / 180, laps: c[3],
+      shortcuts: [
+        { name: "STALL LANE", price: 4 + (i % 3), frac: 0.20, save: 240 },
+        { name: "TOLL ALLEY", price: 8, frac: -1, save: 0 },
+        { name: "ROOFTOP RAMP", price: 6 + (i % 4), frac: 0.78, save: 320 }
+      ] };
+  });
+  var circuitIdx = 0;
   var ROAD_HALF = 62; // half-width of the drivable street, world units
 
   // --- Centreline -------------------------------------------------------
@@ -247,8 +271,55 @@
     }
   })();
 
+  // Base geometry snapshot; setCircuit re-derives the live world from
+  // it with the circuit's scale/rotation so all 12 circuits are real,
+  // drivable layouts (not title-only), while coins/boxes keep their
+  // arc-distance slots on the transformed routes.
+  var BASE = {
+    main: mainPoints.map(function (p) { return p.slice(); }),
+    short: shortPoints.map(function (p) { return p.slice(); }),
+    alley: alleyPoints.map(function (p) { return p.slice(); }),
+    branchDist: branchDist, rejoinDistMain: rejoinDistMain,
+    hairpinLen: hairpinLen, alleyLen: alleyLen,
+    stalls: stalls.map(function (s) { return [s.x, s.y]; }),
+    lanterns: lanterns.map(function (s) { return [s.x, s.y]; }),
+    crowd: crowd.map(function (s) { return [s.x, s.y]; })
+  };
+  function setCircuit(idx) {
+    circuitIdx = ((idx % CIRCUITS.length) + CIRCUITS.length) % CIRCUITS.length;
+    var c = CIRCUITS[circuitIdx];
+    var cos = Math.cos(c.rot), sin = Math.sin(c.rot), cx = 780, cy = 480;
+    function xf(p) {
+      var dx = (p[0] - cx) * c.scale, dy = (p[1] - cy) * c.scale;
+      return [cx + dx * cos - dy * sin, cy + dx * sin + dy * cos];
+    }
+    mainPoints = BASE.main.map(xf); shortPoints = BASE.short.map(xf);
+    alleyPoints = BASE.alley.map(xf);
+    mainRoute = buildRoute(mainPoints); shortRoute = buildRoute(shortPoints);
+    branchDist = BASE.branchDist * c.scale;
+    rejoinDistMain = BASE.rejoinDistMain * c.scale;
+    hairpinLen = BASE.hairpinLen * c.scale;
+    alleyLen = BASE.alleyLen * c.scale;
+    stalls.forEach(function (s, i) { var p = xf(BASE.stalls[i]); s.x = p[0]; s.y = p[1]; s.hue = (s.hue + circuitIdx * 37) % 360; });
+    lanterns.forEach(function (s, i) { var p = xf(BASE.lanterns[i]); s.x = p[0]; s.y = p[1]; });
+    crowd.forEach(function (s, i) { var p = xf(BASE.crowd[i]); s.x = p[0]; s.y = p[1]; });
+    Track.mainRoute = mainRoute; Track.shortRoute = shortRoute;
+    Track.branchDist = branchDist; Track.rejoinDistMain = rejoinDistMain;
+    Track.hairpinLen = hairpinLen; Track.alleyLen = alleyLen;
+    Track.alleyPoints = alleyPoints;
+    Track.TOTAL_LAPS = c.laps;
+    Track.circuit = c; Track.circuitIdx = circuitIdx;
+    Track.shortcuts = c.shortcuts.map(function (s) {
+      return { name: s.name, price: s.price, save: s.save * c.scale,
+        d: s.frac < 0 ? branchDist : s.frac * mainRoute.length };
+    });
+    return c;
+  }
+
   var Track = {
     TOLL_COINS: TOLL_COINS, TOTAL_LAPS: TOTAL_LAPS, KART_COUNT: KART_COUNT,
+    CUPS: CUPS, CIRCUITS: CIRCUITS, circuit: CIRCUITS[0], circuitIdx: 0,
+    shortcuts: [], setCircuit: setCircuit,
     ROAD_HALF: ROAD_HALF,
     mainRoute: mainRoute, shortRoute: shortRoute,
     branchDist: branchDist, rejoinDistMain: rejoinDistMain,
@@ -261,6 +332,7 @@
     routeFor: function (name) { return name === "short" ? shortRoute : mainRoute; }
   };
 
+  setCircuit(0);
   global.LAGP = global.LAGP || {};
   global.LAGP.Track = Track;
   if (typeof module !== "undefined" && module.exports) module.exports = Track;

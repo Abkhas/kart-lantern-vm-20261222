@@ -12,7 +12,23 @@
     dumpling:   { name: "DUMPLING BOMB",  icon: "🥟", color: "#f1fa8c",
                   blurb: "Dropped behind you — spins whoever eats it" },
     firecracker:{ name: "FIRECRACKER",    icon: "🧨", color: "#ff8500",
-                  blurb: "Fired forward — spins the kart it catches" }
+                  blurb: "Fired forward — spins the kart it catches" },
+    magnet:     { name: "COIN MAGNET",    icon: "🧲", color: "#e63946",
+                  blurb: "Pulls 3 coins straight into your purse" },
+    star:       { name: "MOONCAKE STAR",  icon: "⭐", color: "#ffd23f",
+                  blurb: "Invincible boost — ram through the pack" },
+    lightning:  { name: "FIREWORK RAIN",  icon: "🎆", color: "#c77dff",
+                  blurb: "Rains on the leader — P1 spins, soup for all" },
+    ingot:      { name: "GOLD INGOT",     icon: "🪙", color: "#ffb703",
+                  blurb: "+6 coins — the next toll is already paid" },
+    cat:        { name: "LUCKY CAT",      icon: "🐱", color: "#ffafcc",
+                  blurb: "Double coins for 12 seconds" },
+    fan:        { name: "FAN GUST",       icon: "🪭", color: "#4cc9f0",
+                  blurb: "Blows the karts ahead off their line" },
+    net:        { name: "SILK NET",       icon: "🕸", color: "#90e0a8",
+                  blurb: "Dropped behind — slows whoever tangles" },
+    steam:      { name: "TEA STEAM",      icon: "🍵", color: "#f1fa8c",
+                  blurb: "Steam cloud ahead — rivals crawl through it" }
   };
   var KEYS = Object.keys(ITEMS);
 
@@ -23,7 +39,10 @@
       chili:       14 + t * 30,        // trailers get the boost
       shield:      34 - t * 16,        // leaders get defence
       dumpling:    30 - t * 12,        // leaders drop hazards
-      firecracker: 4 + t * 34          // trailers get the shot
+      firecracker: 4 + t * 34,         // trailers get the shot
+      magnet: 10 + t * 14, star: 2 + t * 26, lightning: 1 + t * 20,
+      ingot: 8 + t * 16, cat: 8 + t * 8, fan: 6 + t * 18,
+      net: 22 - t * 10, steam: 16 - t * 4
     };
     var sum = 0, k;
     for (k in weights) sum += weights[k];
@@ -52,6 +71,33 @@
       race.shots.push({
         route: k.route, d: k.d + 30, lat: k.lat, owner: k.idx,
         speed: k.speed + 150, ttl: 2.6
+      });
+    } else if (key === "magnet") {
+      k.coins = Math.min(30, k.coins + 3);
+    } else if (key === "star") {
+      k.star = 5; k.shield = Math.max(k.shield, 5);
+      k.boost = Math.max(k.boost, 3.2);
+    } else if (key === "lightning") {
+      var leader = null;
+      race.karts.forEach(function (o) { if (o.pos === 1 && o !== k) leader = o; });
+      if (leader) applyHit(leader, race, "firework rain");
+      else k.boost = Math.max(k.boost, 1.6);
+    } else if (key === "ingot") {
+      k.coins = Math.min(30, k.coins + 6);
+    } else if (key === "cat") {
+      k.cat = 12;
+    } else if (key === "fan") {
+      race.karts.forEach(function (o) {
+        if (o !== k && o.route === k.route && o.d > k.d && o.d - k.d < 320) {
+          o.latVel += (o.lat >= k.lat ? 130 : -130);
+          o.speed = Math.max(52, o.speed - 26);
+        }
+      });
+    } else if (key === "net" || key === "steam") {
+      race.hazards.push({
+        route: k.route, d: key === "net" ? k.d - 34 : k.d + 190,
+        lat: k.lat, owner: k.idx, ttl: 22, arm: 0.5,
+        wobble: Math.random() * 6.28, slow: true
       });
     }
     race.onItemUsed(k, key);

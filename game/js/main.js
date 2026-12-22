@@ -30,7 +30,7 @@
       hazards: [], shots: [], floaters: [],
       banner: null, cameraKart: karts[0], zoom: 0.66, // cover shows the market
       camOffX: 250, camOffY: -140, // grid sits below the decision panels
-      vexTauntedLap: 0, finalLapShown: false,
+      vexTauntedLap: 0, finalLapShown: false, soup: 0, leaderTax: 0,
       onItemUsed: onItemUsed, onShieldPop: onShieldPop,
       onSpin: onSpin, onDriftBoost: onDriftBoost,
       rubberBand: rubberBand
@@ -67,6 +67,10 @@
     if (key === "shield") { if (k.isPlayer) Sfx.shield(); floater(k, "🏮 SHIELD UP", "#ffb703"); }
     if (key === "dumpling") floater(k, "🥟 DUMPLING DROPPED", "#f1fa8c");
     if (key === "firecracker") { Sfx.firecracker(); floater(k, "🧨 FIRECRACKER!", "#ff8500"); }
+    if (Items.ITEMS[key] && ["chili","shield","dumpling","firecracker"].indexOf(key) < 0) {
+      floater(k, Items.ITEMS[key].icon + " " + Items.ITEMS[key].name + "!", Items.ITEMS[key].color);
+      if (k.isPlayer) Sfx.boost();
+    }
   }
   function onShieldPop(k) {
     floater(k, "🏮 SHIELD POPPED!", "#ffb703");
@@ -120,6 +124,26 @@
     } else if (k.isPlayer) {
       banner("FREE HAIRPIN", "+6s around the tower — coins inside pay you back.", "#4cc9f0", 2.0);
     }
+  }
+
+  // --- Priced shortcut gates (36 across 12 circuits) ----------------------
+  // Gate 2/3 on every circuit: arm with E, pay the posted price, skip
+  // the section. Leaders meet the consequence first: Vex pays or the
+  // pack's soup-boosted trailers close in.
+  function checkShortcuts(k, prevD) {
+    if (k.route !== "main") return;
+    Track.shortcuts.forEach(function (s, gi) {
+      if (gi === 1 || s.save <= 0) return; // gate 1 is the toll alley
+      if (!(prevD < s.d && k.d >= s.d)) return;
+      var wants = k.isPlayer ? k.tollArmed : (k.coins >= s.price && Math.random() < 0.3 + (k.pos - 1) * 0.05);
+      if (wants && k.coins >= s.price) {
+        k.coins -= s.price; k.tollArmed = false;
+        k.d += s.save; k.boost = Math.max(k.boost, 1.1);
+        placeKart(k);
+        floater(k, "−" + s.price + "¢ " + s.name + " CUT!", "#7bf1a8");
+        if (k.isPlayer) banner(s.name + " CUT!", s.price + " coins — section skipped!", "#7bf1a8", 2);
+      }
+    });
   }
 
   // --- Laps ----------------------------------------------------------------
@@ -185,7 +209,7 @@
       if (Math.abs(wrapGap(k.d, item.d, route.length)) < 26 &&
           Math.abs(k.lat - item.lat) < 34) {
         item.taken = 14; // respawn seconds
-        k.coins = Math.min(30, k.coins + 1);
+        k.coins = Math.min(30, k.coins + (k.cat > 0 ? 2 : 1));
         if (k.isPlayer) {
           Sfx.coin();
           floater(k, "+1¢ (" + k.coins + "/8)", "#ffd23f");
@@ -227,7 +251,8 @@
         if (k.idx === hz.owner || k.route !== hz.route) continue;
         if (Math.abs(wrapGap(k.d, hz.d, route.length)) < 26 &&
             Math.abs(k.lat - hz.lat) < 30) {
-          Items.applyHit(k, race, "dumpling bomb");
+          if (hz.slow) { k.speed = Math.min(k.speed, 54); floater(k, "🕸 TANGLED!", "#90e0a8"); }
+          else Items.applyHit(k, race, "dumpling bomb");
           race.hazards.splice(i, 1);
           break;
         }
@@ -315,6 +340,14 @@
     Sfx.unlock();
     if (e.code === "Enter" && race.state !== "racing") startRace();
     if (e.code === "KeyR") { newRace(); startRace(); }
+    if (race.state === "cover" && e.code === "KeyC") {
+      Track.setCircuit(Track.circuitIdx + 1); newRace();
+      banner(Track.circuit.cup + " — " + Track.circuit.name,
+        "12 circuits · 36 shortcuts · Enter to race", "#ffd23f", 2.4);
+    }
+    if (race.state === "cover" && /^Digit[1-4]$/.test(e.code)) {
+      Track.setCircuit((parseInt(e.code.slice(5), 10) - 1) * 3); newRace();
+    }
     if (race.state === "racing") {
       if (e.code === "Space") Items.useItem(race.player, race);
       if (e.code === "KeyE") {
@@ -384,6 +417,11 @@
       place(race.karts[5], "main", gate1 - 448, -18, 134, 2, 5, null);
       place(race.karts[6], "main", gate1 - 524, 26, 131, 2, 4, null);
       place(race.karts[7], "main", gate1 - 600, -8, 128, 2, 3, null);
+      place(race.karts[8], "main", gate1 - 676, 24, 126, 2, 6, "magnet");
+      place(race.karts[9], "main", gate1 - 752, -26, 124, 2, 2, null);
+      place(race.karts[10], "main", gate1 - 828, 12, 122, 2, 7, "cat");
+      place(race.karts[11], "main", gate1 - 904, -14, 120, 2, 1, null);
+      race.soup = 62;
       race.cameraKart = p;
       race.floaters.push({ x: vex.x - 40, y: vex.y + 104, text: "VEX PAYS −6s →", color: "#ffb3e6", ttl: 9 });
     } else if (n === 2) {
@@ -399,7 +437,11 @@
       place(race.karts[5], "main", -110, -26, 108, 1, 5, null);
       place(race.karts[6], "main", -164, 26, 104, 1, 5, null);
       place(race.karts[7], "main", -180, -26, 102, 1, 5, null);
-      banner("GO! 8 KARTS, 3 LAPS", "Grab 4 coins — Vex starts rich and tolls lap 1.", "#7bf1a8", 9);
+      place(race.karts[8], "main", -234, 26, 100, 1, 5, null);
+      place(race.karts[9], "main", -250, -26, 98, 1, 5, null);
+      place(race.karts[10], "main", -304, 26, 96, 1, 5, null);
+      place(race.karts[11], "main", -320, -26, 94, 1, 5, null);
+      banner("GO! 12 KARTS, 3 LAPS", "Grab 4 coins — Vex starts rich and tolls lap 1.", "#7bf1a8", 9);
     } else if (n === 3) {
       // Consequence in-scene: Vex spun on a dumpling in the alley,
       // you shielded and boosting past her.
@@ -416,6 +458,11 @@
       place(race.karts[5], "main", Track.branchDist + 560, 18, 85, 2, 10, "shield");
       place(race.karts[6], "main", Track.branchDist - 260, -18, 141, 2, 6, null);
       place(race.karts[7], "main", Track.branchDist - 420, 28, 136, 2, 5, "dumpling");
+      place(race.karts[8], "short", mid - 300, 20, 140, 2, 4, "star");
+      place(race.karts[9], "main", Track.branchDist - 560, -22, 133, 2, 8, null);
+      place(race.karts[10], "main", Track.branchDist + 700, 14, 84, 2, 11, "ingot");
+      place(race.karts[11], "main", Track.branchDist - 700, 24, 130, 2, 3, null);
+      race.soup = 84;
       race.hazards.push({ route: "short", d: mid + 40, lat: 20, owner: 0, ttl: 20, arm: 0, wobble: 1 });
       race.floaters.push({ x: vex.x, y: vex.y - 96, text: "💫 VEX SPUN!", color: "#ff8fab", ttl: 9 });
       banner("VEX SPUN IN THE ALLEY!", "Shield up — take P1 while she recovers.", "#ffb703", 9);
@@ -433,6 +480,10 @@
       place(race.karts[5], "main", -402, -20, 141, 3, 5, null);
       place(race.karts[6], "main", -480, 26, 138, 3, 4, null);
       place(race.karts[7], "main", -556, -8, 135, 3, 3, null);
+      place(race.karts[8], "main", -634, 22, 133, 3, 6, "lightning");
+      place(race.karts[9], "main", -712, -24, 131, 3, 2, null);
+      place(race.karts[10], "main", -790, 16, 129, 3, 9, null);
+      place(race.karts[11], "main", -868, -12, 127, 3, 4, null);
       race.floaters.push({ x: p.x, y: p.y - 96, text: "🏁 FOR THE WIN!", color: "#7bf1a8", ttl: 9 });
       banner("FINAL LAP — PHOTO FINISH!", "The toll alley put you here. Beat MADAME VEX!", "#ffd23f", 9);
     }
@@ -473,7 +524,10 @@
       var prevD = k.d;
       var input = k.isPlayer ? playerInput() : Karts.aiInput(k, dt, race);
       if (k.finished) input = { throttle: 0.4, steer: input.steer, drift: false };
+      if (k.cat > 0) k.cat -= dt;
+      if (k.star > 0) k.star -= dt;
       Karts.stepKart(k, input, dt, race);
+      checkShortcuts(k, prevD);
       checkToll(k, prevD);
       checkLap(k, prevD);
       if (!k.finished) checkPickups(k, dt);
@@ -486,6 +540,26 @@
     stepHazards(dt);
     stepCollisions();
     updateStandings();
+    // Comeback soup: trailing fills the bowl; full bowl = surge.
+    // The leader pays a coin tax — P1 meets every consequence first.
+    var pl = race.player;
+    if (pl.pos >= 7 && !pl.finished) {
+      race.soup = Math.min(100, race.soup + dt * (pl.pos - 5) * 4.5);
+      if (race.soup >= 100) {
+        race.soup = 0; pl.boost = Math.max(pl.boost, 2.6);
+        banner("🍜 COMEBACK SOUP!", "Full bowl — surge past the pack!", "#7bf1a8", 2.2);
+        floater(pl, "🍜 SOUP SURGE!", "#7bf1a8");
+      }
+    }
+    race.leaderTax += dt;
+    if (race.leaderTax > 18) {
+      race.leaderTax = 0;
+      var lead = race.karts.filter(function (k) { return k.pos === 1; })[0];
+      if (lead && lead.coins > 0 && !lead.finished) {
+        lead.coins -= 1;
+        floater(lead, "👑 LEADER TAX −1¢", "#ffd23f");
+      }
+    }
 
     // Madame Vex taunts when she leads into the toll sector.
     var vex = race.karts[1];

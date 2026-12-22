@@ -17,7 +17,11 @@
     { name: "UNCLE MOCHI",  color: "#f4a261", trim: "#5f370e", skill: 0.975 },
     { name: "SISTER TEA",   color: "#90e0a8", trim: "#14532d", skill: 0.965 },
     { name: "CAPTAIN SKEWER", color: "#4cc9f0", trim: "#0b2a4a", skill: 0.955 },
-    { name: "LITTLE PLUM",  color: "#c77dff", trim: "#2d0a4e", skill: 0.945 }
+    { name: "LITTLE PLUM",  color: "#c77dff", trim: "#2d0a4e", skill: 0.945 },
+    { name: "GINGER FOX",   color: "#ff7b00", trim: "#3d1c00", skill: 0.940 },
+    { name: "MINT BANDIT",  color: "#06d6a0", trim: "#04382a", skill: 0.935 },
+    { name: "BARON BROTH",  color: "#118ab2", trim: "#06283d", skill: 0.930 },
+    { name: "PEACH PIRATE", color: "#ffafcc", trim: "#5c1031", skill: 0.925 }
   ];
 
   var BASE_TOP = 150;      // units/s on a straight (~24s main-route lap)
@@ -41,7 +45,7 @@
         boost: 0, shield: 0, spin: 0, driftCharge: 0, drifting: false,
         tollArmed: false, tollDecidedLap: 0, usedAlleyLap: 0,
         aiPhase: Math.random() * 6.28, aiItemDelay: 2 + Math.random() * 4,
-        pos: 8, bestLap: 0, lapStart: 0, lastLapTime: 0,
+        pos: 12, bestLap: 0, lapStart: 0, lastLapTime: 0, cat: 0, star: 0,
         x: 0, y: 0, ang: 0, wobble: Math.random() * 6.28
       };
     });
