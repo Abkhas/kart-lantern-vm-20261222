@@ -1,4 +1,4 @@
-// LANTERN ALLEY GP — true perspective chase-cam renderer, bright daylight.
+// LANTERN ALLEY GP — true perspective chase-cam renderer, rich dusk.
 // Every road strip, stall, coin and kart is projected from the real
 // race state: camera sits behind the player, world points are rotated
 // into camera space and divided by depth. No flat rear sprites, no
@@ -59,29 +59,64 @@
   }
 
   function skyAndTown(ctx, race, W, H, horizon) {
-    // Bright daylight: blue-peach sky, white clouds, high sun.
+    // Rich dusk: violet-teal sky melting to peach at the rooftops,
+    // low sun glow behind the market, first stars, lit windows.
     var sky = ctx.createLinearGradient(0, 0, 0, horizon + 60);
-    sky.addColorStop(0, "#4db8e8");
-    sky.addColorStop(0.55, "#9fdcf5");
-    sky.addColorStop(0.85, "#ffe3c2");
-    sky.addColorStop(1, "#ffd9a8");
+    sky.addColorStop(0, "#2b2a6e");
+    sky.addColorStop(0.38, "#6d4a9e");
+    sky.addColorStop(0.68, "#d96c7b");
+    sky.addColorStop(0.9, "#ffb37a");
+    sky.addColorStop(1, "#ffd9a0");
     ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
-    var sun = ctx.createRadialGradient(150, 92, 8, 150, 92, 300);
-    sun.addColorStop(0, "rgba(255,252,220,0.98)");
-    sun.addColorStop(0.35, "rgba(255,236,170,0.55)");
-    sun.addColorStop(1, "rgba(255,236,170,0)");
-    ctx.fillStyle = sun; ctx.fillRect(0, 0, W, horizon + 80);
-    ctx.fillStyle = "#fffbe8";
-    ctx.strokeStyle = "#ffb703"; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.arc(150, 92, 34, 0, 6.29); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = "rgba(255,255,255,0.92)";
-    [[330, 78, 52], [392, 88, 38], [640, 64, 46], [700, 76, 34],
-     [880, 104, 42]].forEach(function (cl) {
+    var sun = ctx.createRadialGradient(512, horizon - 6, 10, 512, horizon - 6, 430);
+    sun.addColorStop(0, "rgba(255,236,180,0.95)");
+    sun.addColorStop(0.3, "rgba(255,180,110,0.5)");
+    sun.addColorStop(1, "rgba(255,150,90,0)");
+    ctx.fillStyle = sun; ctx.fillRect(0, 0, W, horizon + 90);
+    ctx.fillStyle = "#fff3cf";
+    ctx.beginPath(); ctx.arc(512, horizon - 4, 46, Math.PI, 0); ctx.fill();
+    // Stars + dusk cloud bands (dark violet, peach-lit undersides).
+    ctx.fillStyle = "rgba(255,255,255,0.85)";
+    for (var st = 0; st < 46; st++) {
+      var stx = (st * 173) % W, sty = 58 + (st * 37) % 92;
+      ctx.globalAlpha = 0.25 + (st % 5) * 0.14;
+      ctx.fillRect(stx, sty, 2.4, 2.4);
+    }
+    ctx.globalAlpha = 1;
+    [[300, 92, 120], [660, 78, 140], [880, 112, 92]].forEach(function (cl) {
+      ctx.fillStyle = "rgba(64,42,110,0.72)";
       ctx.beginPath();
-      ctx.ellipse(cl[0], cl[1], cl[2], cl[2] * 0.38, 0, 0, 6.29); ctx.fill();
+      ctx.ellipse(cl[0], cl[1], cl[2], cl[2] * 0.2, 0, 0, 6.29); ctx.fill();
+      ctx.fillStyle = "rgba(255,170,130,0.5)";
+      ctx.beginPath();
+      ctx.ellipse(cl[0], cl[1] + cl[2] * 0.14, cl[2] * 0.92, cl[2] * 0.1, 0, 0, 6.29);
+      ctx.fill();
     });
-    // Pagoda + rooftops on the horizon: bright painted walls, tiled roofs.
-    ctx.fillStyle = "#ff9e7d";
+    // Layered skyline: far rooftops, then nearer shopfront row with
+    // lit windows + awnings, so the street sits in a real town.
+    function skyline(base, col, seed, winCol) {
+      var x = -20, i = 0;
+      while (x < W + 40) {
+        var bw = 74 + ((seed + i * 53) % 70);
+        var bh = 52 + ((seed + i * 71) % 92);
+        ctx.fillStyle = col;
+        ctx.fillRect(x, base - bh, bw, bh);
+        ctx.beginPath();
+        ctx.moveTo(x - 6, base - bh); ctx.lineTo(x + bw / 2, base - bh - 22);
+        ctx.lineTo(x + bw + 6, base - bh); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = winCol;
+        for (var wy2 = 0; wy2 < 3; wy2++)
+          for (var wx2 = 0; wx2 < 3; wx2++)
+            if ((i + wx2 * 2 + wy2) % 3 !== 0)
+              ctx.fillRect(x + 12 + wx2 * (bw - 24) / 3,
+                base - bh + 16 + wy2 * 26, 11, 14);
+        x += bw + 8; i++;
+      }
+    }
+    skyline(horizon + 34, "rgba(58,38,96,0.88)", 29, "rgba(255,205,130,0.75)");
+    skyline(horizon + 58, "#3d2b5c", 97, "rgba(255,214,150,0.95)");
+    // Pagoda + rooftops on the horizon: dusk walls, glowing windows.
+    ctx.fillStyle = "#7a4a72";
     ctx.fillRect(806, 150, 104, 112); ctx.fillRect(822, 96, 72, 58);
     ctx.fillRect(838, 52, 40, 48);
     ctx.fillStyle = "#c1121f";
@@ -90,41 +125,67 @@
       ctx.moveTo(t[0], t[1]); ctx.lineTo(t[0] + t[2] / 2, t[1] - 30);
       ctx.lineTo(t[0] + t[2], t[1]); ctx.closePath(); ctx.fill();
     });
-    ctx.fillStyle = "#ffe8c9";
+    ctx.fillStyle = "#5c3d68";
     ctx.fillRect(48, 182, 132, 80); ctx.fillRect(196, 208, 88, 54);
-    ctx.fillStyle = "#2a9d8f";
+    ctx.fillStyle = "#274b63";
     ctx.beginPath(); ctx.moveTo(38, 182); ctx.lineTo(114, 148);
     ctx.lineTo(190, 182); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = "#7fd4e8";
+    ctx.fillStyle = "#ffd98a";
     for (var wy = 0; wy < 3; wy++)
       for (var wx = 0; wx < 3; wx++)
         if ((wx + wy) % 2 === 0) ctx.fillRect(828 + wx * 28, 172 + wy * 30, 14, 17);
     for (var i = 0; i < 5; i++) ctx.fillRect(70 + i * 26, 204 + (i % 2) * 26, 12, 15);
-    // Ground plane: sunlit market paving, pale peach to warm sand.
+    // Ground plane: dusk market paving, plum-brown with warm lantern
+    // reflections — the road and gold lane pop against it.
     var gnd = ctx.createLinearGradient(0, horizon, 0, H);
-    gnd.addColorStop(0, "#f2cf9e"); gnd.addColorStop(0.35, "#eec27f");
-    gnd.addColorStop(1, "#dfa95e");
+    gnd.addColorStop(0, "#8a5a63"); gnd.addColorStop(0.35, "#6e4557");
+    gnd.addColorStop(1, "#4a2f47");
     ctx.fillStyle = gnd; ctx.fillRect(0, horizon, W, H - horizon);
     for (var pb = 0; pb < 7; pb++) {
       var py = horizon + 26 + pb * pb * 9 + (race.time * 90 % 34);
-      ctx.fillStyle = pb % 2 ? "rgba(255,255,255,0.16)" : "rgba(160,90,30,0.14)";
+      ctx.fillStyle = pb % 2 ? "rgba(255,190,130,0.13)" : "rgba(30,16,48,0.2)";
       ctx.fillRect(0, py, W, 7 + pb * 3);
     }
-    // Bunting overhead: hand-drawn festival triangles, not lanterns.
+    // Canal glints at both street edges (fish-market water).
+    [[0, 62], [W - 62, 62]].forEach(function (cn) {
+      var wg = ctx.createLinearGradient(cn[0], horizon, cn[0], H);
+      wg.addColorStop(0, "rgba(90,170,200,0.55)");
+      wg.addColorStop(1, "rgba(40,90,140,0.75)");
+      ctx.fillStyle = wg;
+      ctx.fillRect(cn[0], horizon + 66, cn[1], H - horizon - 66);
+      ctx.fillStyle = "rgba(255,220,160,0.5)";
+      for (var gl = 0; gl < 9; gl++)
+        ctx.fillRect(cn[0] + 12 + (gl * 37) % 84,
+          horizon + 84 + gl * 38 + (race.time * 60 % 30), 22, 3);
+    });
+    // Two lantern strings overhead: glowing paper orbs on catenary
+    // wires — the alley's namesake, alive at dusk.
     var time = race.time;
-    ctx.strokeStyle = "rgba(90,50,20,0.55)"; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(0, 66);
-    ctx.quadraticCurveTo(W / 2, 116, W, 66); ctx.stroke();
-    for (var li = 0; li < 16; li++) {
-      var lt = (li + 0.5) / 16;
-      var bx = lt * W, by = 66 + 100 * lt * (1 - lt);
-      var sway = Math.sin(time * 2.4 + li) * 2;
-      ctx.fillStyle = "hsl(" + ((li * 47) % 360) + ",92%,62%)";
-      ctx.beginPath();
-      ctx.moveTo(bx - 13, by); ctx.lineTo(bx + 13, by);
-      ctx.lineTo(bx + sway, by + 24); ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = "rgba(255,255,255,0.8)"; ctx.lineWidth = 1.4; ctx.stroke();
-    }
+    [[58, 44], [96, 34]].forEach(function (wire, wi) {
+      ctx.strokeStyle = "rgba(30,18,48,0.8)"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(0, wire[0]);
+      ctx.quadraticCurveTo(W / 2, wire[0] + wire[1] * 2, W, wire[0]); ctx.stroke();
+      for (var li = 0; li < 13; li++) {
+        var lt = (li + 0.5) / 13;
+        var bx = lt * W + (wi ? 26 : 0);
+        var by = wire[0] + 4 * wire[1] * lt * (1 - lt);
+        var sway = Math.sin(time * 2.2 + li * 1.3 + wi * 2) * 3;
+        var hue = [18, 42, 350, 160, 200][(li + wi * 2) % 5];
+        var glow = ctx.createRadialGradient(bx + sway, by + 14, 2,
+          bx + sway, by + 14, 30);
+        glow.addColorStop(0, "hsla(" + hue + ",100%,78%,0.85)");
+        glow.addColorStop(1, "hsla(" + hue + ",100%,60%,0)");
+        ctx.fillStyle = glow;
+        ctx.beginPath(); ctx.arc(bx + sway, by + 14, 30, 0, 6.29); ctx.fill();
+        ctx.fillStyle = "hsl(" + hue + ",96%,68%)";
+        ctx.beginPath();
+        ctx.ellipse(bx + sway, by + 14, 11, 14, 0, 0, 6.29); ctx.fill();
+        ctx.strokeStyle = "rgba(90,40,10,0.65)"; ctx.lineWidth = 1.4; ctx.stroke();
+        ctx.fillStyle = "#3a2403";
+        ctx.fillRect(bx + sway - 5, by - 2, 10, 4);
+        ctx.fillRect(bx + sway - 5, by + 26, 10, 4);
+      }
+    });
   }
 
   // Road strips from the projected centreline, far to near. The golden
@@ -227,9 +288,9 @@
       ctx.fillText(l2, cx, cy - h * 0.12);
     }
     var s = Math.min(0.74, pc.s * 1.05);
-    sign(pl.x - 170 * s, pl.y - postH + 80 * s, s, "#ffb703", "#3a2403",
+    sign(pl.x - 170 * s, pl.y - postH + 42 * s, s, "#ffb703", "#3a2403",
       "PAY 8¢", "alley −6s");
-    sign(pr.x - 275 * s, pr.y - postH + 80 * s, s, "#123a5c", "#dff3ff",
+    sign(pr.x - 275 * s, pr.y - postH + 42 * s, s, "#123a5c", "#dff3ff",
       "FREE +6s", "coins inside");
   }
 
@@ -240,12 +301,26 @@
     ctx.translate(x, y); ctx.scale(s, s);
     if (k.spin > 0) ctx.rotate(Math.sin((1.35 - k.spin) * 9) * 0.5);
     else ctx.rotate((k.steerVis || 0) * 0.06);
-    ctx.fillStyle = "rgba(255,226,180,0.35)";
-    [[-56, 40, 24], [56, 40, 24]].forEach(function (d) {
-      ctx.beginPath(); ctx.ellipse(d[0], d[1], d[2], d[2] * 0.4, 0, 0, 6.29); ctx.fill();
+    ctx.fillStyle = "rgba(255,210,160,0.22)";
+    [[-58, 42, 26], [58, 42, 26]].forEach(function (d) {
+      ctx.beginPath(); ctx.ellipse(d[0], d[1], d[2], d[2] * 0.38, 0, 0, 6.29); ctx.fill();
     });
-    ctx.fillStyle = "rgba(20,10,40,0.5)";
-    ctx.beginPath(); ctx.ellipse(0, 38, 76, 13, 0, 0, 6.29); ctx.fill();
+    ctx.fillStyle = "rgba(16,8,32,0.62)";
+    ctx.beginPath(); ctx.ellipse(0, 40, 82, 14, 0, 0, 6.29); ctx.fill();
+    if (k.spin > 0) { // soup splash: causality you can see
+      ctx.fillStyle = "rgba(255,176,64,0.95)";
+      for (var spl = 0; spl < 12; spl++) {
+        var sang2 = spl * 0.52 + time * 6;
+        var srad = 62 + (spl % 3) * 16;
+        ctx.beginPath();
+        ctx.ellipse(Math.cos(sang2) * srad, 34 + Math.sin(sang2) * 12,
+          9, 4.5, sang2, 0, 6.29);
+        ctx.fill();
+      }
+      ctx.strokeStyle = "rgba(255,220,150,0.85)"; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.ellipse(0, 38, 88, 17, 0, 0.3, 2.6); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(0, 38, 88, 17, 0, 3.4, 5.8); ctx.stroke();
+    }
     if (k.boost > 0) {
       var fg = ctx.createLinearGradient(0, 16, 0, 70);
       fg.addColorStop(0, "rgba(255,230,120,0.98)");
@@ -268,15 +343,31 @@
       ctx.beginPath(); ctx.arc(w[0] + 14, w[1] + 22, 6, 0, 6.29); ctx.fill();
     });
     var taper = 44 + (k.idx % 4) * 4;
+    // Side pods + exhaust stacks first: silhouette before paint.
+    ctx.fillStyle = k.trim;
+    Render.roundRect(ctx, -78, 2, 26, 30, 8); ctx.fill();
+    Render.roundRect(ctx, 52, 2, 26, 30, 8); ctx.fill();
+    ctx.strokeStyle = "#241536"; ctx.lineWidth = 3.5;
+    Render.roundRect(ctx, -78, 2, 26, 30, 8); ctx.stroke();
+    Render.roundRect(ctx, 52, 2, 26, 30, 8); ctx.stroke();
+    ctx.fillStyle = "#2b2f42";
+    [[-40], [40]].forEach(function (ex2) {
+      ctx.fillRect(ex2[0] - 6, 24, 12, 16);
+      ctx.fillStyle = "#ffd23f";
+      ctx.beginPath(); ctx.ellipse(ex2[0], 40, 6, 3, 0, 0, 6.29); ctx.fill();
+      ctx.fillStyle = "#2b2f42";
+    });
     quad(ctx, [[-64, 30], [64, 30], [taper, -32], [-taper, -32]], k.color);
-    // White outline on every kart: hand-drawn sticker look in daylight.
-    ctx.strokeStyle = "#ffffff";
-    ctx.lineWidth = k.isPlayer ? 6 : 4.5;
+    // Dark ink outline: karts read as machines at sheet size, not blobs.
+    ctx.strokeStyle = "#241536";
+    ctx.lineWidth = k.isPlayer ? 6 : 5;
     ctx.beginPath();
     ctx.moveTo(-64, 30); ctx.lineTo(64, 30); ctx.lineTo(taper, -32);
     ctx.lineTo(-taper, -32); ctx.closePath(); ctx.stroke();
     quad(ctx, [[-64, 30], [-30, 30], [-taper + 6, -32], [-taper, -32]],
-      "rgba(255,255,255,0.22)");
+      "rgba(255,255,255,0.28)");
+    quad(ctx, [[30, 30], [64, 30], [taper, -32], [taper - 14, -32]],
+      "rgba(20,10,40,0.28)");
     ctx.fillStyle = k.trim;
     ctx.fillRect(-9, -32, 18, 62);
     // White number plate on every kart.
@@ -342,13 +433,45 @@
         ctx.ellipse(Math.cos(ca) * 30, -78 + Math.sin(ca) * 30, 6, 8, 0, 0, 6.29);
         ctx.fill();
       }
-    } else if (k.idx % 3 === 2) {
-      quad(ctx, [[-58, -58], [-34, -58], [-44, -88]], k.trim);
-      quad(ctx, [[58, -58], [34, -58], [44, -88]], k.trim);
+    } else if ((k.idx + 1) % 4 === 2) { // twin fins
+      quad(ctx, [[-62, -44], [-36, -44], [-48, -92]], k.trim);
+      quad(ctx, [[62, -44], [36, -44], [48, -92]], k.trim);
+      ctx.strokeStyle = "#241536"; ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(-62, -44); ctx.lineTo(-36, -44); ctx.lineTo(-48, -92);
+      ctx.closePath(); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(62, -44); ctx.lineTo(36, -44); ctx.lineTo(48, -92);
+      ctx.closePath(); ctx.stroke();
+    } else if ((k.idx + 1) % 4 === 0) { // wide rear wing on struts
+      ctx.fillStyle = "#241536";
+      ctx.fillRect(-46, -58, 9, 26); ctx.fillRect(37, -58, 9, 26);
+      ctx.fillStyle = k.trim;
+      Render.roundRect(ctx, -84, -74, 168, 18, 7); ctx.fill();
+      ctx.strokeStyle = "#241536"; ctx.lineWidth = 4; ctx.stroke();
+      ctx.fillStyle = "rgba(255,255,255,0.85)";
+      ctx.fillRect(-84, -74, 168, 5);
+    } else if ((k.idx + 1) % 4 === 1) { // roof lantern pole (player)
+      ctx.strokeStyle = "#241536"; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(38, -40); ctx.lineTo(52, -96); ctx.stroke();
+      ctx.fillStyle = "#ffd23f";
+      ctx.beginPath(); ctx.ellipse(54, -104, 13, 16, 0, 0, 6.29); ctx.fill();
+      ctx.strokeStyle = "#a86e00"; ctx.lineWidth = 2.5; ctx.stroke();
     } else { // low side spoilers, clear of the driver's head
-      ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 3;
-      Render.roundRect(ctx, -82, -52, 34, 14, 6); ctx.fill(); ctx.stroke();
-      Render.roundRect(ctx, 48, -52, 34, 14, 6); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = "#241536"; ctx.lineWidth = 3.5;
+      Render.roundRect(ctx, -86, -52, 38, 15, 6); ctx.fill(); ctx.stroke();
+      Render.roundRect(ctx, 48, -52, 38, 15, 6); ctx.fill(); ctx.stroke();
+    }
+    if (k.isPlayer || k.isVex) { // flowing scarf: hero silhouettes
+      ctx.fillStyle = k.isPlayer ? "#ffd23f" : "#ff9ee7";
+      var flut = Math.sin(time * 9 + k.idx) * 5;
+      quad(ctx, [[14, -56], [58, -48 + flut], [62, -34 + flut], [16, -42]],
+        k.isPlayer ? "#ffd23f" : "#ff9ee7");
+      ctx.strokeStyle = "#241536"; ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(14, -56); ctx.lineTo(58, -48 + flut);
+      ctx.lineTo(62, -34 + flut); ctx.lineTo(16, -42);
+      ctx.closePath(); ctx.stroke();
     }
     if (k.shield > 0) {
       ctx.strokeStyle = "rgba(255,183,71,0.95)"; ctx.lineWidth = 4;
@@ -364,14 +487,14 @@
       ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2.5; ctx.stroke();
       ctx.fillStyle = k.isPlayer ? "#2a1e03" : "#ffffff";
       ctx.fillText(label, 0, k.isVex ? -108 : -94);
-      if (k.spin > 0) {
+      if (k.spin > 0) { // one banner, centred on the spun kart
         ctx.font = "900 19px system-ui, sans-serif";
         var sw = ctx.measureText("💫 SPUN! LAP-1 SLICK").width + 22;
         ctx.fillStyle = "#e63946";
-        Render.roundRect(ctx, -sw / 2 - 64, k.isVex ? -168 : -154, sw, 30, 8); ctx.fill();
+        Render.roundRect(ctx, -sw / 2 - 38, k.isVex ? -166 : -152, sw, 30, 8); ctx.fill();
         ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2.5; ctx.stroke();
         ctx.fillStyle = "#ffffff";
-        ctx.fillText("💫 SPUN! LAP-1 SLICK", -64, k.isVex ? -146 : -132);
+        ctx.fillText("💫 SPUN! LAP-1 SLICK", -38, k.isVex ? -144 : -130);
       }
     }
     ctx.restore();
@@ -381,12 +504,20 @@
     var w = 96 * s, h = 86 * s;
     ctx.fillStyle = "rgba(20,10,40,0.45)";
     ctx.beginPath(); ctx.ellipse(x, y + 4, w * 0.55, 9 * s, 0, 0, 6.29); ctx.fill();
-    ctx.fillStyle = "hsl(" + hue + ",72%,78%)";
+    ctx.fillStyle = "hsl(" + hue + ",48%,42%)";
     ctx.fillRect(x - w / 2, y - h, w, h);
-    ctx.strokeStyle = "rgba(255,255,255,0.9)"; ctx.lineWidth = Math.max(1.5, 3 * s);
+    ctx.strokeStyle = "#241536"; ctx.lineWidth = Math.max(1.5, 3.5 * s);
     ctx.strokeRect(x - w / 2, y - h, w, h);
-    ctx.fillStyle = "hsl(" + hue + ",55%,58%)";
+    ctx.fillStyle = "hsl(" + hue + ",45%,30%)";
     ctx.fillRect(x + w / 2 - 16 * s, y - h, 16 * s, h);
+    // Lit shop window + hanging sign: a business, not a pastel box.
+    ctx.fillStyle = "rgba(255,214,150,0.95)";
+    ctx.fillRect(x - w / 2 + 8 * s, y - h * 0.6, w * 0.42, h * 0.42);
+    ctx.strokeStyle = "#241536"; ctx.lineWidth = Math.max(1, 2 * s);
+    ctx.strokeRect(x - w / 2 + 8 * s, y - h * 0.6, w * 0.42, h * 0.42);
+    ctx.fillStyle = "hsl(" + ((hue + 180) % 360) + ",85%,60%)";
+    ctx.fillRect(x + w * 0.08, y - h * 0.62, w * 0.34, h * 0.2);
+    ctx.strokeRect(x + w * 0.08, y - h * 0.62, w * 0.34, h * 0.2);
     for (var i = 0; i < 6; i++) {
       ctx.fillStyle = i % 2 ? "hsl(" + hue + ",88%,62%)" : "hsl(" + hue + ",85%,92%)";
       ctx.fillRect(x - w / 2 + i * w / 6, y - h, w / 6, h * 0.27);
@@ -401,10 +532,20 @@
       ctx.fill();
     }
     var sway = Math.sin(time * 2 + seed * 9) * 3 * s;
-    ctx.fillStyle = "hsl(" + ((hue + 40) % 360) + ",96%,72%)";
-    ctx.beginPath();
-    ctx.ellipse(x + sway, y - h - 15 * s, 10 * s, 14 * s, 0, 0, 6.29);
-    ctx.fill();
+    [[-0.42], [0.42]].forEach(function (lp) { // twin glowing lanterns
+      var lx = x + lp[0] * w + sway, ly = y - h - 13 * s;
+      var lg = ctx.createRadialGradient(lx, ly, 2, lx, ly, 26 * s);
+      lg.addColorStop(0, "hsla(" + ((hue + 40) % 360) + ",100%,78%,0.9)");
+      lg.addColorStop(1, "hsla(" + ((hue + 40) % 360) + ",100%,60%,0)");
+      ctx.fillStyle = lg;
+      ctx.beginPath(); ctx.arc(lx, ly, 26 * s, 0, 6.29); ctx.fill();
+      ctx.fillStyle = "hsl(" + ((hue + 40) % 360) + ",96%,68%)";
+      ctx.beginPath();
+      ctx.ellipse(lx, ly, 9 * s, 13 * s, 0, 0, 6.29);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(60,30,10,0.7)"; ctx.lineWidth = Math.max(1, 1.6 * s);
+      ctx.stroke();
+    });
   }
 
   // Full chase frame: sky, road, fork, then every actor far-to-near.
@@ -422,10 +563,10 @@
       // Depth + side culling: stalls on far loop arms must not pile
       // through the curve into the chase frame (declutter verdict).
       var coverScene = race.state === "cover";
-      var maxFwd = kind === "stall" || kind === "crowd" ? (coverScene ? 640 : 440)
+      var maxFwd = kind === "stall" || kind === "crowd" ? (coverScene ? 780 : 520)
         : kind === "kart" ? 1050 : 720;
       var maxSide = kind === "stall" || kind === "crowd"
-        ? (coverScene ? 310 : 260) : 380;
+        ? (coverScene ? 370 : 300) : 380;
       var minFwd = (kind === "coin" || kind === "box") ? 95 : 24;
       if (pr.fwd > minFwd && pr.fwd < maxFwd && Math.abs(pr.side) < maxSide) {
         actors.push({ pr: pr, kind: kind, obj: obj });
@@ -451,12 +592,13 @@
       add(p.x, p.y, "slick", sl);
     });
     Track.crowd.forEach(function (cf, ci) {
-      if (ci % 3 === 0) add(cf.x, cf.y, "crowd", cf);
+      if (ci % 2 === 0) add(cf.x, cf.y, "crowd", cf);
     });
     race.karts.forEach(function (k) {
       if (!k.isPlayer || race.camD !== undefined) add(k.x, k.y, "kart", k);
     });
     actors.sort(function (a, b) { return b.pr.fwd - a.pr.fwd; });
+    var slickFlagDrawn = false; // ONE lap flag per frame: declutter
 
     actors.forEach(function (a) {
       var pr = a.pr, s = pr.s;
@@ -499,8 +641,8 @@
         }
       } else if (a.kind === "slick") {
         // Persistent soup slick: glossy pool, coin spill, lap flag.
-        var ss = Math.min(s, 0.8);
-        var sr = Math.max(4, 30 * ss);
+        var ss = Math.min(s, 0.85);
+        var sr = Math.max(4, 40 * ss);
         ctx.fillStyle = "rgba(255,170,40,0.92)";
         ctx.strokeStyle = "#ffffff"; ctx.lineWidth = Math.max(1.5, 3 * s);
         ctx.beginPath();
@@ -518,7 +660,8 @@
             Math.max(1.6, 5.5 * s), 0, 6.29);
           ctx.fill(); ctx.stroke();
         });
-        if (s > 0.34 && s < 1.05) { // lap flag, capped: never buries track
+        if (!slickFlagDrawn && a.obj.owner === 0 && s > 0.5 && s < 1.35) {
+          slickFlagDrawn = true; // your slick, flagged once
           var fh = 40 * ss;
           ctx.strokeStyle = "#5b3a12"; ctx.lineWidth = Math.max(1.5, 3 * ss);
           ctx.beginPath(); ctx.moveTo(pr.x + sr * 0.7, pr.y);
@@ -556,7 +699,7 @@
         var k = a.obj;
         var label = k.isVex ? "P" + k.pos + " MADAME VEX"
           : k.isPlayer ? "P" + k.pos + " YOU" : null;
-        kart3d(ctx, pr.x, pr.y, Math.min(1.05, s * 0.82), k, time,
+        kart3d(ctx, pr.x, pr.y, Math.min(1.12, s * 0.9), k, time,
           s > 0.42 ? label : null);
       }
     });
