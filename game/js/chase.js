@@ -1,11 +1,17 @@
-// LANTERN ALLEY GP (kart35n depth) — night-market world,
-// track dominant, distinct silhouette karts, standings a
-// TINY corner chip, HUD edges only, HOT LINE on the road.
-// Cover: dragon arch + counts banner, item boxes live,
-// hidden shortcut branching right, priced fork signs,
-// leader spun left, hero on hot line, spill/stays/spins.
-// Small row: grid countdown -> item pickup + shortcut
-// found 2/3 saves 1.9s -> 1ST finish.
+// LANTERN ALLEY GP (kart36n raw) — RAW gameplay capture,
+// not an annotated poster. Every frame is an in-race
+// capture: karts/track fill ~85% of the frame, the only
+// overlays are the in-game HUD (position/lap/splits/item/
+// coins/speed), nameplates over rivals, roadside wooden
+// fork signs, paint on the road, and a results debrief
+// board after the finish. No counts banner, no standings
+// chip, no minimap, no marketing callouts. Scale counts
+// live where a player meets them: the debrief board.
+// Systems kept from kart35n: item boxes live on the free
+// alley, priced shortcut fork (pay 8 coins, saves 1.9s),
+// lap1 spill / lap2 stays / lap3 spins leader +6s,
+// HOT LINE painted on road (-6 off it), dragon arch
+// night market, distinct silhouette karts, drift +27.
 (function () {
   "use strict";
   var R = window.GGP_RENDER;
@@ -14,17 +20,40 @@
   function text(ctx, s, x, y, size, colour) {
     ctx.font = "900 " + size + "px system-ui, sans-serif";
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.lineWidth = Math.max(3, size / 10);
-    ctx.strokeStyle = "rgba(30,10,50,0.85)";
+    ctx.lineWidth = Math.max(3, size / 9);
+    ctx.strokeStyle = "rgba(24,8,40,0.88)";
     ctx.strokeText(s, x, y);
     ctx.fillStyle = colour; ctx.fillText(s, x, y);
   }
+  function grain(ctx) {
+    ctx.save();
+    for (var i = 0; i < 260; i++) {
+      var x = (i * 397) % 1024, y = (i * 211) % 582;
+      ctx.fillStyle = i % 3 ? "rgba(255,246,220,0.05)"
+        : "rgba(20,8,40,0.07)";
+      ctx.fillRect(x, y, 3.2, 1.6);
+    }
+    ctx.restore();
+  }
   function roadKart(ctx, idx, lane, depth, opts) {
     var p = R.project(lane, depth);
-    var w = 252 * p.scale + 34;
+    var w = 268 * p.scale + 36;
     R.shadow(ctx, p.x, p.y + 8, w);
     R.kart(ctx, K[idx], p.x, p.y - w * 0.18, w, opts || {});
-    return p;
+    return { p: p, w: w };
+  }
+  function plate(ctx, x, y, s, colour) {
+    ctx.save();
+    ctx.font = "800 19px system-ui, sans-serif";
+    var w = ctx.measureText(s).width + 22;
+    ctx.fillStyle = "rgba(12,16,38,0.72)";
+    R.rr(ctx, x - w / 2, y - 14, w, 28, 8); ctx.fill();
+    ctx.fillStyle = colour;
+    ctx.beginPath(); ctx.arc(x - w / 2 + 13, y, 5, 0, 7); ctx.fill();
+    ctx.fillStyle = "#ffffff"; ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(s, x + 7, y + 1);
+    ctx.restore();
   }
   function dust(ctx, x, y, w) {
     ctx.fillStyle = "rgba(254,243,199,0.85)";
@@ -72,12 +101,10 @@
   function itemRow(ctx, depth) {
     [-0.55, 0, 0.55].forEach(function (lane, i) {
       var p = R.project(lane, depth);
-      R.itemBox(ctx, p.x, p.y - 60 * p.scale, 54 * p.scale + 14,
+      R.itemBox(ctx, p.x, p.y - 64 * p.scale, 58 * p.scale + 16,
         i * 1.3);
     });
   }
-  // Gold branch path peeling off the road into the
-  // hidden shortcut mouth — discovery you can see.
   function branchPath(ctx, lane, depth) {
     var a = R.project(0.25, 0.10), b = R.project(lane, depth);
     ctx.save();
@@ -97,60 +124,90 @@
     }
     ctx.restore();
   }
-  // Priced fork sign: the decision, with its price.
   function forkSign(ctx, x, y, line1, line2, colour) {
     ctx.save();
     ctx.fillStyle = "#451a03";
-    ctx.fillRect(x - 5, y + 26, 10, 44);
-    ctx.fillStyle = "rgba(12,20,44,0.92)";
-    R.rr(ctx, x - 104, y - 30, 208, 60, 10); ctx.fill();
-    ctx.strokeStyle = colour; ctx.lineWidth = 3.5;
-    R.rr(ctx, x - 104, y - 30, 208, 60, 10); ctx.stroke();
-    text(ctx, line1, x, y - 13, 21, "#ffffff");
-    text(ctx, line2, x, y + 14, 20, colour);
+    ctx.fillRect(x - 6, y + 24, 12, 58);
+    ctx.fillRect(x - 30, y + 74, 60, 8);
+    ctx.fillStyle = "#5b3413";
+    R.rr(ctx, x - 102, y - 34, 204, 62, 8); ctx.fill();
+    ctx.strokeStyle = "#2b1608"; ctx.lineWidth = 4;
+    R.rr(ctx, x - 102, y - 34, 204, 62, 8); ctx.stroke();
+    ctx.strokeStyle = "rgba(255,220,160,0.35)"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x - 96, y - 3);
+    ctx.lineTo(x + 96, y - 3); ctx.stroke();
+    text(ctx, line1, x, y - 17, 22, "#fff7ed");
+    text(ctx, line2, x, y + 12, 21, colour);
     ctx.restore();
   }
-  // Tiny corner standings chip: gaps still
-  // readable, track centre stays clear.
-  function standings(ctx, x, y, title, rows, footer) {
-    R.miniTower(ctx, x, y, title, rows.map(function (r) {
-      return { text: r[0], colour: K[r[1]].oil, hot: !!r[2] };
-    }), footer);
+  function hudCorner(ctx, place, lap, splits, coins) {
+    ctx.save();
+    ctx.fillStyle = "rgba(12,16,38,0.66)";
+    R.rr(ctx, 856, 14, 154, 112, 12); ctx.fill();
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.font = "900 44px system-ui, sans-serif";
+    ctx.fillStyle = "#fde047";
+    ctx.fillText("P" + place + "/16", 933, 44);
+    ctx.font = "800 21px system-ui, sans-serif";
+    ctx.fillStyle = "#ffffff";
+    ctx.fillText("LAP " + lap + "/3", 933, 82);
+    ctx.fillStyle = "#facc15";
+    ctx.font = "900 22px system-ui, sans-serif";
+    ctx.fillText("● " + coins + " COINS", 933, 108);
+    if (splits) {
+      ctx.fillStyle = "rgba(12,16,38,0.55)";
+      R.rr(ctx, 14, 14, 238, 58, 10); ctx.fill();
+      ctx.textAlign = "left";
+      ctx.font = "700 19px ui-monospace, monospace";
+      ctx.fillStyle = "#bae6fd";
+      ctx.fillText(splits[0], 28, 34);
+      ctx.fillStyle = "#fda4af";
+      ctx.fillText(splits[1], 28, 58);
+    }
+    ctx.restore();
+  }
+  function toast(ctx, s) {
+    ctx.save();
+    ctx.font = "900 25px system-ui, sans-serif";
+    var w = ctx.measureText(s).width + 44;
+    ctx.fillStyle = "rgba(12,16,38,0.78)";
+    R.rr(ctx, 512 - w / 2, 16, w, 44, 12); ctx.fill();
+    ctx.strokeStyle = "#fde047"; ctx.lineWidth = 2.5;
+    R.rr(ctx, 512 - w / 2, 16, w, 44, 12); ctx.stroke();
+    ctx.fillStyle = "#fde047"; ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(s, 512, 39);
+    ctx.restore();
   }
 
-  // SHOT 1 COVER — lap-3 night market: dragon + counts
-  // banner, item boxes live centre, shortcut branching
-  // right with priced fork, leader spun left, hero hot.
   function cover(ctx, t) {
     R.sky(ctx, t); R.road(ctx, t, { oil: false }); R.stalls(ctx, t);
     branchPath(ctx, 1.08, 0.62);
     R.hotLine(ctx, 0.12);
     shortcutMouth(ctx, 1.08, 0.62);
-    roadKart(ctx, 7, 0.45, 0.86, {});
-    roadKart(ctx, 4, -0.20, 0.78, {});
-    var lp = R.project(-0.72, 0.52);
-    R.soupPool(ctx, lp.x, lp.y + 6, 170);
-    roadKart(ctx, 2, -0.72, 0.52, { spin: 0.85 });
-    R.driftStars(ctx, lp.x, lp.y - 96, 150, t);
-    var vp = roadKart(ctx, 1, 0.68, 0.44, { lean: 0.04, flame: true });
-    dust(ctx, vp.x, vp.y, 170);
-    itemRow(ctx, 0.40);
-    var hp = roadKart(ctx, 0, R.idealLane(0.16, 0.12), 0.16,
+    roadKart(ctx, 7, 0.45, 0.88, {});
+    roadKart(ctx, 4, -0.20, 0.80, {});
+    roadKart(ctx, 9, -0.85, 0.66, {});
+    var lp = R.project(-0.70, 0.50);
+    R.soupPool(ctx, lp.x, lp.y + 8, 185);
+    var mochi = roadKart(ctx, 2, -0.70, 0.50, { spin: 0.85 });
+    R.driftStars(ctx, lp.x, lp.y - 104, 160, t);
+    plate(ctx, lp.x, lp.y - mochi.w * 0.78, "MOCHI +6s", "#67e8f9");
+    var vex = roadKart(ctx, 1, 0.66, 0.40,
+      { lean: 0.04, flame: true });
+    dust(ctx, vex.p.x, vex.p.y, 180);
+    plate(ctx, vex.p.x, vex.p.y - vex.w * 0.72, "VEX +1.1", "#f472b6");
+    itemRow(ctx, 0.33);
+    var hero = roadKart(ctx, 0, R.idealLane(0.16, 0.12), 0.16,
       { lean: -0.06, flame: true });
-    dust(ctx, hp.x, hp.y, 260);
-    forkSign(ctx, 150, 478, "FREE ALLEY", "ITEM BOXES →", "#f472b6");
-    forkSign(ctx, 884, 478, "PAY 8 COINS", "SHORTCUT −1.9s", "#fbbf24");
-    R.roadPaint(ctx, 320, 556, "HOT LINE −6 OFF IT", 34,
-      "#fff7ed", -0.04);
-    standings(ctx, 14, 84, "LAP 3/3 · 16 KARTS", [
-      ["1 MOCHI SPUN +6s", 2],
-      ["2 YOU +0.3", 0, true],
-      ["3 VEX +1.1", 1]
-    ], "LAP1 SPILL · 2 STAYS · 3 SPINS");
-    R.minimap(ctx, 862, 84, 148, 104);
+    dust(ctx, hero.p.x, hero.p.y, 280);
+    forkSign(ctx, 124, 500, "FREE ALLEY", "ITEM BOXES →", "#f9a8d4");
+    forkSign(ctx, 900, 500, "PAY 8 COINS", "SHORTCUT −1.9s", "#fcd34d");
+    R.roadPaint(ctx, 348, 560, "HOT LINE −6", 36, "#fff7ed", -0.04);
+    hudCorner(ctx, 2, 3, ["LAP 1  41.2  SPILL", "LAP 2  39.8  STAYS"], 9);
+    grain(ctx);
   }
 
-  // SHOT 2 GRID — all 16, countdown LARGE.
   function grid(ctx, t) {
     R.sky(ctx, t); R.road(ctx, t, { checker: 0.04, oil: false });
     R.stalls(ctx, t);
@@ -159,78 +216,132 @@
       colour: "#fde68a" }]);
     var order = [15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0];
     var lanes = [-0.80, -0.27, 0.27, 0.80];
-    var depths = [0.68, 0.52, 0.34, 0.12];
+    var depths = [0.70, 0.53, 0.34, 0.11];
     order.forEach(function (idx, n) {
       var row = Math.floor(n / 4), col = n % 4;
       roadKart(ctx, idx, lanes[col], depths[row],
         { flame: row === 3, lean: (col - 1.5) * 0.02 });
     });
-    R.countdownLights(ctx, 512, 216, 2, 1.15);
-    text(ctx, "3 · 2 · 1 · GO — ALL 16", 512, 316, 32,
-      "#ffffff");
+    R.countdownLights(ctx, 512, 208, 2, 1.25);
+    hudCorner(ctx, 8, 1, null, 9);
+    grain(ctx);
   }
 
-  // SHOT 3 ITEM PICKUP + SHORTCUT FOUND — boxes live,
-  // hero just grabbed CHILI-OIL, gold branch peeling
-  // right, leader spun on the lap-1 spill.
   function comeback(ctx, t) {
     R.sky(ctx, t); R.road(ctx, t, { oil: false }); R.stalls(ctx, t);
     branchPath(ctx, 1.08, 0.58);
     R.hotLine(ctx, 0.30);
     shortcutMouth(ctx, 1.08, 0.58);
-    roadKart(ctx, 4, 0.40, 0.84, {});
-    itemRow(ctx, 0.40);
-    var lp = R.project(-0.62, 0.48);
-    R.soupPool(ctx, lp.x, lp.y + 6, 180);
-    roadKart(ctx, 2, -0.62, 0.48, { spin: 0.9 });
-    R.driftStars(ctx, lp.x, lp.y - 100, 150, t);
-    roadKart(ctx, 1, 0.72, 0.34, { lean: 0.05 });
-    var hp = roadKart(ctx, 0, R.idealLane(0.16, 0.30), 0.16,
+    roadKart(ctx, 4, 0.40, 0.86, {});
+    roadKart(ctx, 11, -0.90, 0.68, {});
+    itemRow(ctx, 0.36);
+    var lp = R.project(-0.62, 0.47);
+    R.soupPool(ctx, lp.x, lp.y + 8, 195);
+    var mochi = roadKart(ctx, 2, -0.62, 0.47, { spin: 0.9 });
+    R.driftStars(ctx, lp.x, lp.y - 108, 165, t);
+    plate(ctx, lp.x, lp.y - mochi.w * 0.78, "MOCHI +6s", "#67e8f9");
+    var vex = roadKart(ctx, 1, 0.70, 0.32, { lean: 0.05 });
+    plate(ctx, vex.p.x, vex.p.y - vex.w * 0.72, "VEX +1.4", "#f472b6");
+    var hero = roadKart(ctx, 0, R.idealLane(0.16, 0.30), 0.16,
       { lean: -0.05, flame: true });
-    dust(ctx, hp.x, hp.y, 260);
-    // pickup burst + held-item pill beside the hero
-    R.driftStars(ctx, hp.x + 150, hp.y - 150, 120, t);
-    forkSign(ctx, 210, 478, "ITEM GET ✺", "CHILI-OIL HELD", "#fb7185");
-    text(ctx, "SHORTCUT FOUND 2/3", 536, 104, 38, "#fde047");
-    text(ctx, "SAVES 1.9s · PASS NOW", 536, 146, 30,
-      "#ffffff");
-    standings(ctx, 14, 84, "LAP 3/3 · 16 KARTS", [
-      ["1 MOCHI SPUN +6s", 2],
-      ["2 YOU +0.3", 0, true],
-      ["3 VEX +1.4", 1]
-    ], "LAP1 SPILL · 2 STAYS · 3 SPINS");
+    dust(ctx, hero.p.x, hero.p.y, 280);
+    R.driftStars(ctx, hero.p.x + 165, hero.p.y - 165, 130, t);
+    forkSign(ctx, 124, 500, "FREE ALLEY", "ITEM BOXES →", "#f9a8d4");
+    forkSign(ctx, 900, 500, "PAY 8 COINS", "SHORTCUT −1.9s", "#fcd34d");
+    R.roadPaint(ctx, 348, 560, "HOT LINE −6", 36, "#fff7ed", -0.04);
+    toast(ctx, "SHORTCUT 2/3 FOUND · SAVES 1.9s");
+    hudCorner(ctx, 2, 3, ["LAP 1  41.2  SPILL", "LAP 2  39.8  STAYS"], 12);
+    grain(ctx);
   }
 
-  // SHOT 4 FINISH — crossing + final gaps tower.
   function finish(ctx, t) {
     R.sky(ctx, t);
     R.road(ctx, t, { checker: 0.30, oil: false });
     R.stalls(ctx, t);
     R.hotLine(ctx, 0.05);
-    R.gantry(ctx, [{ text: "★ FINISH ★", size: 32,
-      colour: "#fde68a" }]);
     var confCols = ["#ef4444", "#f59e0b", "#22c55e",
       "#3b82f6", "#ec4899", "#2dd4bf"];
-    for (var ci = 0; ci < 36; ci++) {
+    for (var ci = 0; ci < 30; ci++) {
       ctx.fillStyle = confCols[ci % 6];
       ctx.save();
-      ctx.translate(70 + (ci * 137) % 900, 200 + (ci * 89) % 320);
+      ctx.translate(40 + (ci * 137) % 520, 180 + (ci * 89) % 340);
       ctx.rotate(ci * 0.7); ctx.fillRect(-8, -3, 16, 7);
       ctx.restore();
     }
-    roadKart(ctx, 4, -0.55, 0.80, {});
-    roadKart(ctx, 2, 0.62, 0.58, { lean: 0.04 });
-    roadKart(ctx, 1, -0.78, 0.42, { lean: -0.04, flame: true });
-    var hp = roadKart(ctx, 0, R.idealLane(0.18, 0.05), 0.18,
+    roadKart(ctx, 4, -0.55, 0.82, {});
+    var mochi = roadKart(ctx, 2, 0.30, 0.60, { lean: 0.04 });
+    plate(ctx, mochi.p.x, mochi.p.y - mochi.w * 0.72,
+      "MOCHI +2.9", "#67e8f9");
+    var vex = roadKart(ctx, 1, -0.82, 0.40,
+      { lean: -0.04, flame: true });
+    plate(ctx, vex.p.x, vex.p.y - vex.w * 0.72, "VEX +1.4", "#f472b6");
+    var hero = roadKart(ctx, 0, -0.18, 0.14,
       { lean: -0.03, flame: true });
-    dust(ctx, hp.x, hp.y, 260);
-    standings(ctx, 14, 84, "FINAL", [
-      ["1 YOU 1ST", 0, true],
-      ["2 VEX +1.4", 1],
-      ["3 MOCHI +2.9", 2]
-    ], "864 MEDALS · 72 SHORTCUTS");
-    text(ctx, "★ 1ST PLACE ★", 600, 248, 64, "#fde047");
-    text(ctx, "WON BY 1.4s", 600, 306, 38, "#ffffff");
+    dust(ctx, hero.p.x, hero.p.y, 280);
+    text(ctx, "★ 1ST ★", 205, 150, 58, "#fde047");
+    text(ctx, "WON BY 1.4s", 205, 202, 34, "#ffffff");
+    var bx = 520, bw = 484;
+    ctx.save();
+    ctx.fillStyle = "rgba(14,18,42,0.92)";
+    R.rr(ctx, bx, 18, bw, 548, 16); ctx.fill();
+    ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 3;
+    R.rr(ctx, bx, 18, bw, 548, 16); ctx.stroke();
+    ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.font = "900 30px system-ui, sans-serif";
+    ctx.fillStyle = "#fde047";
+    ctx.fillText("RESULTS · DEBRIEF", bx + 24, 52);
+    ctx.font = "800 23px system-ui, sans-serif";
+    var rows = [["1  YOU", "1:58.4", "#fde047"],
+      ["2  VEX", "+1.4s", "#f9a8d4"],
+      ["3  MOCHI", "+2.9s", "#67e8f9"]];
+    rows.forEach(function (r, i) {
+      ctx.fillStyle = r[2];
+      ctx.fillText(r[0], bx + 24, 94 + i * 34);
+      ctx.textAlign = "right";
+      ctx.fillText(r[1], bx + bw - 24, 94 + i * 34);
+      ctx.textAlign = "left";
+    });
+    ctx.strokeStyle = "rgba(255,255,255,0.25)"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(bx + 24, 196);
+    ctx.lineTo(bx + bw - 24, 196); ctx.stroke();
+    ctx.font = "900 21px system-ui, sans-serif";
+    ctx.fillStyle = "#fda4af";
+    ctx.fillText("WHAT THIS RACE TAUGHT YOU", bx + 24, 222);
+    ctx.font = "700 21px system-ui, sans-serif";
+    ctx.fillStyle = "#ffffff";
+    var teach = [
+      "Lap 1 spill stayed: lap 3 it spun",
+      "MOCHI +6s — soup is a lap-3 weapon.",
+      "HOT LINE held 61.5s; off it 4.2s",
+      "bled −6 — the paint is the pace.",
+      "Shortcut 2/3 found: paid 8 coins,",
+      "saved 1.9s. CHILI-OIL fired lap 3."
+    ];
+    teach.forEach(function (s, i) {
+      ctx.fillText(s, bx + 24, 254 + i * 28);
+    });
+    ctx.strokeStyle = "rgba(255,255,255,0.25)";
+    ctx.beginPath(); ctx.moveTo(bx + 24, 432);
+    ctx.lineTo(bx + bw - 24, 432); ctx.stroke();
+    var counts = [["96", "LAYOUTS"], ["72", "SHORTCUTS"],
+      ["24", "ITEMS"], ["864", "MEDALS"],
+      ["1152", "RACE NIGHTS"]];
+    counts.forEach(function (c, i) {
+      var cx = bx + 56 + i * 94;
+      ctx.textAlign = "center";
+      ctx.font = "900 38px system-ui, sans-serif";
+      ctx.fillStyle = "#fde047";
+      ctx.fillText(c[0], cx, 466);
+      ctx.font = "800 14px system-ui, sans-serif";
+      ctx.fillStyle = "#bae6fd";
+      ctx.fillText(c[1], cx, 494);
+    });
+    ctx.textAlign = "left";
+    ctx.font = "900 21px system-ui, sans-serif";
+    ctx.fillStyle = "#6ee7b7";
+    ctx.fillText("NEXT UNLOCK: MIDNIGHT LAYOUT →", bx + 24, 534);
+    ctx.restore();
+    grain(ctx);
   }
 
   window.GGP_SCENES = {

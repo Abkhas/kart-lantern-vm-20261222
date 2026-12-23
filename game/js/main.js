@@ -711,20 +711,19 @@
     });
     if (me.drifting || me.spinT > 0)
       R.driftStars(ctx, px - 30, 544, 300, t);
-    R.minimap(ctx, 862, 84, 148, 104);
-    var rows = standings().slice(0, 3).map(function (r, i) {
-      return {
-        text: (i + 1) + " " + r.name.replace("MADAME ", "")
-          .replace("CAPTAIN ", "") +
-          (r.spinT > 0 ? " · SPUN +" + Math.ceil(r.spinT) + "s"
-            : i === 0 ? " · LEADER"
-            : " · +" + r.gap.toFixed(1)),
-        colour: K[r.idx].oil, hot: r.idx === 0
-      };
-    });
-    R.miniTower(ctx, 14, 84,
-      "LAP " + Math.min(3, me.lap) + "/3", rows,
-      "HOT LINE −6 · 12 ITEMS");
+    // kart36n raw HUD: big position + lap only, no
+    // minimap, no standings tower over the gameplay.
+    ctx.save();
+    ctx.fillStyle = "rgba(12,16,38,0.66)";
+    R.rr(ctx, 856, 14, 154, 86, 12); ctx.fill();
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.font = "900 44px system-ui, sans-serif";
+    ctx.fillStyle = "#fde047";
+    ctx.fillText("P" + race.place + "/16", 933, 44);
+    ctx.font = "800 21px system-ui, sans-serif";
+    ctx.fillStyle = "#ffffff";
+    ctx.fillText("LAP " + Math.min(3, me.lap) + "/3", 933, 82);
+    ctx.restore();
     if (race.tide.tideOpen && me.lap >= 3 &&
         race.state === "race") {
       // flooded low line, left of the divider, in-world

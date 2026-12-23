@@ -54,13 +54,21 @@
   var TROPHY_KINDS = ["Gold Lantern", "Silver Oil", "Bronze Drift",
     "Clean Lane", "Toll Star", "Comeback Crown", "No-Spin Shield",
     "Champion's Cup"];
-  // 3 market-dress layouts per circuit: stall rows, lantern
-  // strings and toll-gate sides rotate, corner bends mirror.
+  // 4 market-dress layouts per circuit = 96 layouts:
+  // stall rows, lantern strings and toll-gate sides
+  // rotate, corner bends mirror. Each layout runs 12
+  // festival race nights a season = 1152 race nights.
   var LAYOUT_VARIANTS = [
     { name: "Dusk Market", sky: "#e8763a", gateSide: -1, mirror: 1 },
     { name: "Midnight Market", sky: "#4c1d95", gateSide: 1, mirror: -1 },
-    { name: "Dawn Market", sky: "#f59e0b", gateSide: -1, mirror: -1 }
+    { name: "Dawn Market", sky: "#f59e0b", gateSide: -1, mirror: -1 },
+    { name: "Lantern-Rain Market", sky: "#9d2c5a", gateSide: 1, mirror: 1 }
   ];
+  var RACE_NIGHTS = ["First Lantern", "Soup Night",
+    "Toll-Free Night", "Chili Night", "Moon Night",
+    "Tea Night", "Dragon Night", "Coin Night",
+    "Mirror Night", "Rain Night", "Crown Night",
+    "Final Lantern"];
   var MEDAL_TIERS = ["Gold", "Silver", "Bronze"];
   // TRIFORM: every circuit is 3 form-sections in order —
   // WHEEL cliff road, WING sky gap, FIN flooded causeway.
@@ -145,6 +153,7 @@
       forms: FORMS.length, sections: CIRCUITS.length * 3,
       players: 2,
       circuitCups: CIRCUITS.length, layouts: layouts,
+      raceNights: layouts * RACE_NIGHTS.length,
       shortcuts: shortcuts, corners: corners, medals: medals,
       champions: CHAMPIONS.length, trophies: trophies };
   }

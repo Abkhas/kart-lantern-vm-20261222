@@ -129,15 +129,19 @@
     ctx.quadraticCurveTo(618, 214 + bob, 602, 240 + bob);
     ctx.stroke();
     lantern(ctx, 602, 272 + bob, 27, "#f59e0b");
-    // counts banner under the belly
-    ctx.fillStyle = "#7c2d12";
-    rr(ctx, 272, 8, 480, 40, 10); ctx.fill();
-    ctx.strokeStyle = "#fbbf24"; ctx.lineWidth = 3;
-    rr(ctx, 272, 8, 480, 40, 10); ctx.stroke();
-    ctx.font = "900 23px system-ui, sans-serif";
-    ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.fillStyle = "#fffbeb";
-    ctx.fillText("24 CIRCUITS · 72 SHORTCUTS · 12 ITEMS", 512, 29);
+    // kart36n raw: NO counts banner strung under the
+    // dragon — a poster banner killed kart35n. Counts
+    // live on the results debrief board instead. A
+    // plain lantern string hangs here, no text.
+    ctx.strokeStyle = "rgba(69,26,3,0.8)"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(300, 44);
+    ctx.quadraticCurveTo(512, 92, 724, 44); ctx.stroke();
+    for (var li = 0; li < 9; li++) {
+      var lf = li / 8;
+      lantern(ctx, 300 + lf * 424,
+        44 + Math.sin(lf * Math.PI) * 42 + 16, 13,
+        LANTERN_COLOURS[li % LANTERN_COLOURS.length]);
+    }
     ctx.restore();
   }
 

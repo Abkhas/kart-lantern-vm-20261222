@@ -43,9 +43,9 @@
     if (p.item !== null && p.item !== undefined) {
       var it = I.ITEMS[p.item];
       ctx.fillStyle = it.hue;
-      ctx.font = "900 24px system-ui, sans-serif";
-      ctx.fillText(it.icon + " " + it.name.split(" ")[0],
-        880, y + 30);
+      ctx.font = "900 22px system-ui, sans-serif";
+      ctx.fillText(it.icon + " " + it.name.split(" ")[0].split("-")[0].toUpperCase(),
+        884, y + 30);
     }
     ctx.fillStyle = "#ffffff";
     ctx.font = "900 25px system-ui, sans-serif";

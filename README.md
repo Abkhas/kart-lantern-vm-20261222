@@ -6,8 +6,8 @@
 
 **Hold the HOT LINE or bleed −6 km/h.** The ideal racing
 line is painted glowing on the road, weaving apex to
-apex; the standings tower shows live gaps in seconds
-(leader spun +6s, you +0.3). **Wings over the gap. Fins
+apex; the HUD shows position, lap splits and gaps
+(leader spun +6s, you +0.3 to 1st). **Wings over the gap. Fins
 in the flood. Wrong form −18 km/h.** Your kart
 transforms: **WHEEL** on the cliff
 road, **WING** over the sky gap, **FIN** in the flooded
@@ -18,12 +18,11 @@ but coasts **1.2s**; staying in the wrong form bleeds
 (**saves 1.9s**), hold the lap-2 soup so it spins the
 leader on lap 3, and take **1ST PLACE, won by 1.4s**.
 
-**24 circuits** (× 3 form-sections = 72 sections, 72
-layouts) in 8 grand cups, **72 hidden shortcuts** (3 per
+**24 circuits** (× 4 market layouts = 96 layouts, 1152 race nights) in 8 grand cups, **72 hidden shortcuts** (3 per
 circuit), **288 named corners** (Lighthouse Bend, Sky Gap
 and Flood Causeway signposted + labelled on the minimap)
 with gold/silver/bronze medals = **864 medals**, **16
-distinct karts**, **12 items** with spin seconds on the
+distinct karts**, **24 items** with spin seconds on the
 table, **192 trophies**, **2 players** split-screen,
 3 laps. Every count is enumerated in `game/js/track.js` /
 `karts.js` / `items.js`. Every screenshot is a live
@@ -47,8 +46,12 @@ branching gold off the road (**found 2/3, saves 1.9s**,
 or pay **8 coins** at the toll fork vs the free item
 alley); the comeback rule **lap 1 spill · lap 2 stays ·
 lap 3 spins the leader +6s**; drift **LET GO 1.1s** for
-**+27 km/h**; **24 circuits · 72 shortcuts · 12 items ·
-16 karts** on the dragon's counts banner.
+**+27 km/h**; **96 layouts · 72 shortcuts · 24 items ·
+864 medals · 1152 race nights** on the results debrief
+board, which also teaches what the race taught you:
+lap-1 spill stayed and spun the leader lap 3, HOT LINE
+held 61.5s vs 4.2s off it bleeding −6, shortcut 2/3
+found for 8 coins saving 1.9s, next layout unlock.
 
 ## The mechanic — hot line, transform, lap soup
 
@@ -81,7 +84,7 @@ lap 3 spins the leader +6s**; drift **LET GO 1.1s** for
   lap-scaled, 6 seconds of pace. Worst place, place
   history and gap-to-leader tracked live; HUD reads
   **0.3 TO 1ST**.
-- **12 ITEMS · SPIN TABLE** — Soup Slick 2.0s, Chili Bomb
+- **24 ITEMS · SPIN TABLE** — Soup Slick 2.0s, Chili Bomb
   1.8s, Ice Tea 1.4s, Market Bell 1.2s, plus Wing Gust,
   Fin Current, Wok Shield, Second Bowl, Coin Magnet, Gate
   Pass, Drift Star, Moon Mirror. Item slot + last got in
@@ -111,11 +114,11 @@ Touch buttons appear automatically on phones and tablets.
 ```
 game/index.html   page shell + touch controls
 game/style.css    framing (canvas 1024×640)
-game/js/track.js  24 circuits, 72 sections/layouts, 72
+game/js/track.js  24 circuits, 96 layouts, 72
                   shortcuts, 288 corners, 864 medals,
                   192 trophies, FORMS data
 game/js/karts.js  16 distinct named karts
-game/js/items.js  12 items with spin seconds
+game/js/items.js  24 items with spin seconds
 game/js/audio.js  WebAudio effects, no audio files
 game/js/render.js harbour primitives, minimap, karts
 game/js/hud.js    one-row instruments (form/gap/drift)

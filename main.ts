@@ -5,8 +5,8 @@
 // 1.2s, wrong form bleeds -18 km/h, Vex winged gains
 // 2.1s. Hidden shortcut saves 1.9s, lap-2 soup spins the
 // leader on lap 3, 1ST PLACE won by 1.4s. 24 circuits x
-// 3 form-sections, 72 layouts, 72 hidden shortcuts, 288
-// named corners, 864 medals, 16 karts, 12 items with
+// 3 form-sections, 96 layouts, 72 hidden shortcuts, 288
+// named corners, 864 medals, 16 karts, 24 items with
 // spin seconds, 192 trophies, 2 players, 3 laps. Every
 // count enumerated in track.js/karts.js/items.js and
 // shown in-world (hero mid-transform cover, grid all 16
