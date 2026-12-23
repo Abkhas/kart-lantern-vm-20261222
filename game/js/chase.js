@@ -26,42 +26,132 @@
     R.stalls(ctx, t);
   }
 
-  // Toll fork small at the horizon: booth island between
-  // a gold toll gate and the free alley, deep in the
-  // vanishing point so it never crowds the hero kart.
-  function tollFork(ctx, t) {
-    var booth = R.project(0.10, 0.80);
-    [[-0.52, "#d97706"], [0.68, "#059669"]].forEach(function (g) {
-      var p = R.project(g[0], 0.79);
-      ctx.strokeStyle = g[1]; ctx.lineWidth = 7; ctx.lineCap = "round";
-      ctx.beginPath();
-      ctx.moveTo(p.x - 42, p.y);
-      ctx.quadraticCurveTo(p.x, p.y - 76, p.x + 42, p.y);
-      ctx.stroke();
-      R.lantern(ctx, p.x, p.y - 68, 9, g[1]);
+  // THE TOLL-CUT FORK ON DISPLAY, mid-depth centre: the
+  // road visibly splits around a booth island into a
+  // gold toll-cut branch (painted CUT 84m with chevrons
+  // and a coin trail under a gold arch) and a teal free
+  // alley (painted FREE 156m under a teal arch), with
+  // the next cut painted 60m on the island lane between
+  // them. All three metre signs are road paint in the
+  // scene, big enough to read at sheet size, and the
+  // branches run under the hero and Vex so the shortcut
+  // is part of the track, not a panel or a minimap.
+  function branch(ctx, pts, fill, edge) {
+    ctx.fillStyle = fill;
+    ctx.beginPath();
+    pts.forEach(function (p, i) {
+      if (i === 0) ctx.moveTo(p[0], p[1]);
+      else ctx.lineTo(p[0], p[1]);
     });
-    ctx.fillStyle = "#92400e";
-    ctx.fillRect(booth.x - 19, booth.y - 36, 38, 36);
-    ctx.fillStyle = "#fef3c7";
-    ctx.fillRect(booth.x - 13, booth.y - 31, 26, 17);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = edge; ctx.lineWidth = 5;
+    ctx.setLineDash([16, 12]); ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    ctx.lineTo(pts[3][0], pts[3][1]);
+    ctx.moveTo(pts[1][0], pts[1][1]);
+    ctx.lineTo(pts[2][0], pts[2][1]);
+    ctx.stroke(); ctx.setLineDash([]);
+  }
+  function chevrons(ctx, cx, ys, colour) {
+    ctx.strokeStyle = colour; ctx.lineCap = "round";
+    ys.forEach(function (y, i) {
+      var w = 34 - i * 7;
+      ctx.lineWidth = 9 - i * 1.5;
+      ctx.beginPath();
+      ctx.moveTo(cx - w, y + 14);
+      ctx.lineTo(cx, y - 12);
+      ctx.lineTo(cx + w, y + 14);
+      ctx.stroke();
+    });
+  }
+  function arch(ctx, cx, baseY, w, h, colour) {
+    ctx.strokeStyle = "rgba(69,26,3,0.85)";
+    ctx.lineWidth = 13; ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(cx - w / 2, baseY);
+    ctx.quadraticCurveTo(cx, baseY - h * 1.55, cx + w / 2, baseY);
+    ctx.stroke();
+    ctx.strokeStyle = colour; ctx.lineWidth = 8;
+    ctx.beginPath();
+    ctx.moveTo(cx - w / 2, baseY);
+    ctx.quadraticCurveTo(cx, baseY - h * 1.55, cx + w / 2, baseY);
+    ctx.stroke();
+    R.lantern(ctx, cx, baseY - h - 16, 13, colour);
+    R.lantern(ctx, cx - w / 2, baseY - h * 0.42, 10, colour);
+    R.lantern(ctx, cx + w / 2, baseY - h * 0.42, 10, colour);
+  }
+  // Upright roadside metre sign: white board, coloured
+  // border, one huge line, post down to the road.
+  function metreSign(ctx, cx, cy, w, text, colour) {
     ctx.fillStyle = "#451a03";
-    ctx.beginPath(); ctx.arc(booth.x, booth.y - 24, 6, 0, 7); ctx.fill();
+    ctx.fillRect(cx - 5, cy + 20, 10, 58);
+    ctx.fillStyle = "rgba(69,26,3,0.35)";
+    R.rr(ctx, cx - w / 2 + 4, cy - 20, w, 46, 9); ctx.fill();
+    ctx.fillStyle = "#fffbeb";
+    R.rr(ctx, cx - w / 2, cy - 24, w, 46, 9); ctx.fill();
+    ctx.strokeStyle = colour; ctx.lineWidth = 5;
+    R.rr(ctx, cx - w / 2, cy - 24, w, 46, 9); ctx.stroke();
+    ctx.fillStyle = colour;
+    ctx.font = "900 31px system-ui, sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(text, cx, cy);
+    R.lantern(ctx, cx - w / 2 + 2, cy - 26, 9, colour);
+    R.lantern(ctx, cx + w / 2 - 2, cy - 26, 9, colour);
+  }
+  function tollFork(ctx, t) {
+    // gold toll-cut branch (left) and teal free alley
+    // (right), splitting around the island to the arches
+    branch(ctx, [[428, 512], [588, 512], [602, 332],
+      [502, 320]], "rgba(245,158,11,0.50)",
+      "rgba(254,240,138,0.95)");
+    branch(ctx, [[658, 512], [820, 512], [748, 320],
+      [646, 332]], "rgba(13,148,136,0.45)",
+      "rgba(153,246,228,0.95)");
+    chevrons(ctx, 562, [486, 438, 398], "#fffbeb");
+    chevrons(ctx, 690, [486, 438, 398], "#ccfbf1");
+    // next cut painted on the island lane in the gap
+    // between hero and Vex, clear of both karts
+    R.roadPaint(ctx, 623, 472, "60m", 36, "#fde68a", 0);
+    // coin trail up the gold cut, item box on the free way
+    [[492, 420, 30], [518, 378, 26], [540, 344, 22]]
+      .forEach(function (c) { R.coin(ctx, c[0], c[1], c[2]); });
+    R.itemBox(ctx, 742, 372, 34, t);
+    // arches over each branch mouth
+    arch(ctx, 545, 332, 108, 88, "#f59e0b");
+    arch(ctx, 702, 332, 108, 88, "#14b8a6");
+    // upright metre signposts flanking the arches, above
+    // both foreground karts: the priced cut on the left,
+    // the long free alley on the right
+    metreSign(ctx, 472, 260, 176, "CUT 84m", "#d97706");
+    metreSign(ctx, 822, 280, 188, "FREE 156m", "#0f766e");
+    // booth island in the centre gap between hero and
+    // Vex: shaded cabin, striped awning, keeper, coin
+    ctx.fillStyle = "rgba(69,26,3,0.40)";
+    ctx.beginPath();
+    ctx.ellipse(623, 456, 56, 13, 0, 0, 7); ctx.fill();
+    var bg = ctx.createLinearGradient(597, 0, 649, 0);
+    bg.addColorStop(0, "#b45309"); bg.addColorStop(1, "#78350f");
+    ctx.fillStyle = bg;
+    ctx.fillRect(597, 402, 52, 52);
+    ctx.fillStyle = "#fef3c7";
+    ctx.fillRect(605, 410, 36, 25);
+    ctx.fillStyle = "#451a03";
+    ctx.beginPath(); ctx.arc(623, 420, 9, 0, 7); ctx.fill();
+    ctx.fillStyle = "#fde68a";
+    ctx.beginPath(); ctx.arc(623, 417, 6, 0, 7); ctx.fill();
     for (var i = 0; i < 5; i++) {
       ctx.fillStyle = i % 2 ? "#fff7ed" : "#db2777";
       ctx.beginPath();
-      ctx.moveTo(booth.x - 26 + i * 11, booth.y - 36);
-      ctx.lineTo(booth.x - 15 + i * 11, booth.y - 36);
-      ctx.lineTo(booth.x - 11 + i * 11, booth.y - 51);
-      ctx.lineTo(booth.x - 22 + i * 11, booth.y - 51);
+      ctx.moveTo(590 + i * 14, 402);
+      ctx.lineTo(604 + i * 14, 402);
+      ctx.lineTo(609 + i * 14, 384);
+      ctx.lineTo(595 + i * 14, 384);
       ctx.closePath(); ctx.fill();
     }
-    R.coin(ctx, booth.x, booth.y - 62, 20);
-    [0.62, 0.72].forEach(function (d) {
-      var p = R.project(-0.44, d);
-      R.coin(ctx, p.x, p.y - 14 * p.scale, 30 * p.scale + 8);
-    });
-    var pb = R.project(0.92, 0.70);
-    R.itemBox(ctx, pb.x, pb.y - 18, 30, t);
+    R.coin(ctx, 623, 362, 32);
+    R.lantern(ctx, 593, 444, 11, "#fbbf24");
+    R.lantern(ctx, 653, 444, 11, "#f472b6");
   }
 
   // Boost-tier staircase: three ascending gold steps,
@@ -93,9 +183,9 @@
   // its apex), gold repaint arrow back toward you (+11
   // badge clear in the gap between the karts, over road).
   function stealChain(ctx) {
-    R.chainArrow(ctx, 512, 446, 632, 356, 736, 412, "#e879f9");
-    R.badge(ctx, 612, 306, 42, "+7", "#e879f9", "#701a75", 6161);
-    R.chainArrow(ctx, 706, 458, 616, 508, 528, 486, "#f59e0b");
+    R.chainArrow(ctx, 512, 446, 632, 340, 736, 412, "#e879f9");
+    R.badge(ctx, 623, 248, 42, "+7", "#e879f9", "#701a75", 6161);
+    R.chainArrow(ctx, 706, 468, 616, 534, 528, 500, "#f59e0b");
     R.badge(ctx, 638, 548, 44, "+11", "#fbbf24", "#451a03", 8383);
   }
 
@@ -109,22 +199,26 @@
     base(ctx, t, {});
     R.gantry(ctx, [{ text: "★ FINISH ★", size: 28, colour: "#fde68a" }]);
     tollFork(ctx, t);
-    // distant pack shrinking to the vanishing point
-    at(ctx, 10, 0.30, 0.74, 62, {});                  // Princess Moon
-    at(ctx, 2, -0.28, 0.66, 78, {});                  // Mochi
-    at(ctx, 5, 0.62, 0.58, 92, {});
+    // rivals driving each branch through its arch, so
+    // the shortcut and the free alley are both in use
+    R.shadow(ctx, 545, 336, 58);
+    R.kart(ctx, K[10], 545, 330, 58, { flame: true });
+    R.shadow(ctx, 702, 336, 58);
+    R.kart(ctx, K[2], 702, 330, 58, {});
     // Vex spun on the magenta lane, ring flat on the road
-    R.soupPool(ctx, 800, 516, 230);
-    R.shadow(ctx, 800, 522, 220);
-    R.spinRing(ctx, 800, 518, 228, t);
-    R.kart(ctx, K[1], 800, 508, 228, { spin: 0.52 });
+    R.soupPool(ctx, 812, 516, 222);
+    R.shadow(ctx, 812, 522, 212);
+    R.spinRing(ctx, 812, 518, 220, t);
+    R.kart(ctx, K[1], 812, 508, 220, { spin: 0.52 });
     stealChain(ctx);
-    // hero kart huge, centre, nothing over it
-    R.shadow(ctx, 372, 574, 392);
-    R.kart(ctx, K[0], 372, 562, 392, { lean: -0.10, flame: true });
-    R.driftStars(ctx, 330, 556, 360, t);
+    // hero kart huge, centre-left, nothing over it; the
+    // gap to Vex keeps the booth island on display
+    R.shadow(ctx, 358, 574, 380);
+    R.kart(ctx, K[0], 358, 562, 380, { lean: -0.10, flame: true });
+    R.driftStars(ctx, 318, 556, 348, t);
     // tier feedback painted on the road, clear of karts
     R.roadPaint(ctx, 138, 574, "TIER 3 +27", 36, "#ffffff", -0.16);
+    R.grade(ctx);
     // ONE sign, roadside left, clear of the road centre
     R.sign(ctx, 16, 176, 308, [
       { text: "PAY 8 · CUT 84m · SAVE 6s", size: 27, colour: "#92400e" },
@@ -136,7 +230,7 @@
       { text: "2 VEX · SPUN 2s", colour: "#e879f9" },
       { text: "3 MOCHI · SOUP", colour: "#22d3ee" },
       { text: "4 MOON · MAGNET", colour: "#60a5fa" }
-    ], "96 · 288 · 24 · 1536");
+    ], "96 LAYOUTS · 288 TOLL CUTS · 24 ITEMS · 1536 RACE DAYS");
   }
 
   // SHOT 2 — GRID + LOOP ARC: all 16 launching inside
@@ -145,25 +239,33 @@
   // to crowd the cover, counts as one small footer sign.
   function grid(ctx, t) {
     base(ctx, t, { checker: 0.04, oil: false });
-    R.gantry(ctx, [{ text: "LANTERN CUP · GRID", size: 28,
-      colour: "#fde68a" }]);
+    // 16 karts in four spaced rows of four, every helmet
+    // clear of the row in front, so the full grid counts
+    // at a glance even in the small row of the sheet
     var order = [15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0];
-    var lanes = [-0.80, -0.27, 0.27, 0.80];
-    var depths = [0.68, 0.52, 0.34, 0.12];
-    var widths = [92, 124, 168, 232];
+    var lanes = [-0.84, -0.28, 0.28, 0.84];
+    var depths = [0.80, 0.64, 0.46, 0.24];
+    var widths = [72, 98, 132, 186];
     order.forEach(function (idx, n) {
       var row = Math.floor(n / 4), col = n % 4;
       at(ctx, idx, lanes[col], depths[row], widths[row],
         { flame: row === 3, lean: (col - 1.5) * 0.02 });
     });
-    R.loopArc(ctx, 196, 238, 168, 104);
-    R.countdownLights(ctx, 560, 238, 2, 1.15);
-    R.sign(ctx, 648, 330, 360, [
-      { text: "ALL 16 IN 1.9s", size: 42, colour: "#92400e" }
-    ], 40);
+    R.grade(ctx);
+    // loop finder small in the sky corner, countdown
+    // lights top right, neither over any kart
+    R.loopArc(ctx, 122, 158, 96, 58);
+    R.roadPaint(ctx, 122, 232, "12 TOLL CUTS", 21, "#ffffff", 0);
+    R.countdownLights(ctx, 884, 168, 2, 0.62);
+    // START GRID countdown claim huge across the top
+    // centre, clear of every kart helmet below it
+    R.sign(ctx, 232, 116, 560, [
+      { text: "START GRID · ALL 16 IN 1.9s", size: 44,
+        colour: "#92400e" }
+    ], 22);
     R.standingsStrip(ctx, [
-      { text: "GRID · 16 KARTS", colour: "#d97706", hot: true }
-    ], "96 LAYOUTS · 288 CUTS · 24 ITEMS");
+      { text: "START GRID · 16 KARTS", colour: "#d97706", hot: true }
+    ], "96 LAYOUTS · 288 TOLL CUTS · 24 ITEMS · 1536 RACE DAYS");
   }
 
   // SHOT 3 — PHOTO-FINISH COMEBACK: 8th to 1st on lap 3,
@@ -183,6 +285,7 @@
     R.kart(ctx, K[0], 372, 562, 392, { lean: -0.10, flame: true });
     R.driftStars(ctx, 330, 556, 360, t);
     boostStairs(ctx, 26, 590);
+    R.grade(ctx);
     R.sign(ctx, 300, 190, 424, [
       { text: "WIN BY 0.01s", size: 52, colour: "#92400e" },
       { text: "STEAL-BACK +11 · 8TH→1ST", size: 29, colour: "#047857" }

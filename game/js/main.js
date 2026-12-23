@@ -480,7 +480,8 @@
         colour: K[r.idx].oil, hot: r.idx === 0
       };
     });
-    R.standingsStrip(ctx, rows, "96 · 288 · 24 · 1536");
+    R.standingsStrip(ctx, rows,
+      "96 LAYOUTS · 288 TOLL CUTS · 24 ITEMS · 1536 RACE DAYS");
     if (race.state === "finish")
       R.sign(ctx, 312, 210, 400, [
         { text: "FINISH — P" + race.place, size: 36, colour: "#fde68a" },

@@ -348,6 +348,17 @@
       ctx.lineTo(512 + w / 2, y - 28); ctx.closePath(); ctx.fill();
     });
     lantern(ctx, 512, 108, 13, "#f59e0b");
+    // Atmospheric perspective: a dawn haze wash that
+    // pales the far rooftops and hills toward the sky,
+    // strongest at the horizon, so near stalls and karts
+    // sit in front of a visibly deeper background.
+    var haze = ctx.createLinearGradient(0, 120, 0, 320);
+    haze.addColorStop(0, "rgba(186,230,253,0.05)");
+    haze.addColorStop(0.7, "rgba(254,243,199,0.28)");
+    haze.addColorStop(1, "rgba(255,237,213,0.55)");
+    ctx.fillStyle = haze; ctx.fillRect(0, 120, 1024, 200);
+    brush(ctx, 0, 190, 1024, 120,
+      ["#ffffff", "#fde68a", "#bae6fd"], 70, 8642, 0.10);
     // plaza ground: pale warm sand either side of the road
     var pg = ctx.createLinearGradient(0, 270, 0, 640);
     pg.addColorStop(0, "#ffedd5"); pg.addColorStop(1, "#fed7aa");
@@ -598,6 +609,82 @@
     }
     brush(ctx, 60, 300, 900, 340,
       ["#ffffff", "#f59e0b", "#a78bfa"], 60, 7171, 0.07);
+    // Cobble texture in perspective: arc rows shrinking
+    // to the horizon, worn cracks, dappled dawn light and
+    // wet lantern reflections streaking down both kerbs,
+    // so the asphalt reads painted and deep, not flat.
+    ctx.save();
+    ctx.beginPath();
+    ptsL.forEach(function (q, j) {
+      if (j === 0) ctx.moveTo(q.x, q.y); else ctx.lineTo(q.x, q.y);
+    });
+    for (i = 20; i >= 0; i--) ctx.lineTo(ptsR[i].x, ptsR[i].y);
+    ctx.closePath(); ctx.clip();
+    for (var cob = 0; cob < 13; cob++) {
+      var cd = Math.pow(cob / 13, 1.35);
+      var cp0 = project(-1, cd), cp1 = project(1, cd);
+      ctx.strokeStyle = "rgba(20,12,30," +
+        (0.10 + cd * 0.10).toFixed(2) + ")";
+      ctx.lineWidth = 1.5 + (1 - cd) * 3.5;
+      ctx.beginPath();
+      ctx.moveTo(cp0.x, cp0.y);
+      ctx.quadraticCurveTo((cp0.x + cp1.x) / 2,
+        cp0.y + 16 * cp0.scale, cp1.x, cp1.y);
+      ctx.stroke();
+      for (var joint = 0; joint < 8; joint++) {
+        var jp = project(-0.88 + joint * 0.25 +
+          (cob % 2) * 0.12, cd);
+        ctx.beginPath();
+        ctx.moveTo(jp.x, jp.y);
+        ctx.lineTo(jp.x + 8 * jp.scale, jp.y + 20 * jp.scale);
+        ctx.stroke();
+      }
+    }
+    var crack = rng(24680);
+    ctx.strokeStyle = "rgba(15,8,24,0.35)"; ctx.lineCap = "round";
+    for (var crk = 0; crk < 22; crk++) {
+      var kd = Math.pow(crack(), 1.5);
+      var kp = project((crack() - 0.5) * 1.7, kd);
+      ctx.lineWidth = 1 + kp.scale * 2;
+      ctx.beginPath(); ctx.moveTo(kp.x, kp.y);
+      ctx.lineTo(kp.x + (crack() - 0.5) * 90 * kp.scale,
+        kp.y + (10 + crack() * 26) * kp.scale);
+      ctx.lineTo(kp.x + (crack() - 0.5) * 130 * kp.scale,
+        kp.y + (26 + crack() * 34) * kp.scale);
+      ctx.stroke();
+    }
+    for (var dap = 0; dap < 9; dap++) {
+      var dd2 = dap / 9;
+      var dp = project(-0.7 + (dap % 3) * 0.65, dd2 * 0.85);
+      var dg = ctx.createRadialGradient(dp.x, dp.y, 4,
+        dp.x, dp.y, 130 * dp.scale + 26);
+      dg.addColorStop(0, "rgba(253,224,171,0.20)");
+      dg.addColorStop(1, "rgba(253,224,171,0)");
+      ctx.fillStyle = dg;
+      ctx.beginPath();
+      ctx.ellipse(dp.x, dp.y, 130 * dp.scale + 26,
+        34 * dp.scale + 8, 0, 0, 7);
+      ctx.fill();
+    }
+    [-1, 1].forEach(function (side) {
+      for (var ref = 0; ref < 7; ref++) {
+        var rd2 = 0.08 + ref * 0.13;
+        var rp = project(side * 0.93, rd2);
+        ctx.strokeStyle = LANTERN_COLOURS[ref % 7];
+        ctx.globalAlpha = 0.20 + rp.scale * 0.22;
+        ctx.lineWidth = 3 + rp.scale * 6;
+        ctx.beginPath();
+        ctx.moveTo(rp.x, rp.y - 26 * rp.scale);
+        ctx.lineTo(rp.x + side * 10 * rp.scale,
+          rp.y + 44 * rp.scale);
+        ctx.stroke();
+      }
+    });
+    ctx.globalAlpha = 1;
+    brush(ctx, 40, 280, 940, 360,
+      ["#fde68a", "#ffffff", "#7c3aed", "#db2777"],
+      110, 13579, 0.06);
+    ctx.restore();
     // THE OIL LANES as glossy perspective bands on the
     // asphalt: gold yours (left), magenta Vex (right),
     // dark road still visible between and around them.
@@ -913,6 +1000,35 @@
     ctx.beginPath();
     ctx.ellipse(-w * 0.07, -h * 0.90, w * 0.035, w * 0.02, -0.6, 0, 7);
     ctx.fill();
+    // Dawn rim light: a warm crescent down the sun side
+    // of helmet, torso and bodywork, plus a pale sidewall
+    // ring on each rear tyre, so the kart reads modelled
+    // and glossy rather than flat vector shapes.
+    ctx.save();
+    ctx.strokeStyle = "rgba(254,240,138,0.85)";
+    ctx.lineCap = "round";
+    ctx.lineWidth = Math.max(2, w * 0.02);
+    ctx.beginPath();
+    ctx.arc(0, -h * 0.82, w * 0.155, -1.15, 0.55);
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(255,237,213,0.55)";
+    ctx.beginPath();
+    ctx.moveTo(w * 0.345, -h * 0.42);
+    ctx.quadraticCurveTo(w * 0.385, -h * 0.22, w * 0.375, -h * 0.05);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(w * 0.115, -h * 0.72);
+    ctx.quadraticCurveTo(w * 0.135, -h * 0.60, w * 0.115, -h * 0.52);
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(229,231,235,0.45)";
+    ctx.lineWidth = Math.max(1.5, w * 0.012);
+    [-0.415, 0.415].forEach(function (hx) {
+      ctx.beginPath();
+      ctx.ellipse(hx * w, -h * 0.17, w * 0.085, h * 0.17,
+        0, 0, 7);
+      ctx.stroke();
+    });
+    ctx.restore();
     accessory(ctx, spec.accessory, w, h);
     ctx.fillStyle = "#ffffff"; ctx.globalAlpha = 0.92;
     star(ctx, 0, -h * 0.30, w * 0.085);
@@ -1266,24 +1382,39 @@
   }
 
   // ONE thin standings strip: a single dark band, rivals
-  // named with item/spin state, counts small at its end.
-  // Replaces the old standings tower panel entirely.
+  // named with item/spin state. A long footer (the scale
+  // counts, labelled in words) gets its own second line
+  // in big gold type inside the same band, so the totals
+  // read as "96 LAYOUTS - 288 TOLL CUTS - ..." at sheet
+  // size instead of an unlabelled number strip. Short
+  // footers stay on the standings line at its end.
   function standingsStrip(ctx, rows, footer) {
-    ctx.fillStyle = "rgba(24,10,38,0.88)";
-    rr(ctx, 12, 8, 1000, 40, 10); ctx.fill();
+    var tall = footer && footer.length > 30;
+    var bandH = tall ? 70 : 40;
+    ctx.fillStyle = "rgba(24,10,38,0.90)";
+    rr(ctx, 12, 8, 1000, bandH, 10); ctx.fill();
     ctx.strokeStyle = "rgba(251,191,36,0.85)"; ctx.lineWidth = 2;
-    rr(ctx, 12, 8, 1000, 40, 10); ctx.stroke();
+    rr(ctx, 12, 8, 1000, bandH, 10); ctx.stroke();
     ctx.textBaseline = "middle"; ctx.textAlign = "left";
+    var rowY = tall ? 26 : 28;
     var x = 24;
     rows.forEach(function (row) {
       ctx.fillStyle = row.colour;
-      ctx.beginPath(); ctx.arc(x + 7, 28, 7, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(x + 7, rowY, 7, 0, 7); ctx.fill();
       ctx.font = "900 19px system-ui, sans-serif";
       ctx.fillStyle = row.hot ? "#fde68a" : "#fffbeb";
-      ctx.fillText(row.text, x + 20, 29);
+      ctx.fillText(row.text, x + 20, rowY + 1);
       x += 20 + ctx.measureText(row.text).width + 22;
     });
-    if (footer) {
+    if (footer && tall) {
+      ctx.strokeStyle = "rgba(251,191,36,0.35)"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(28, 43); ctx.lineTo(996, 43);
+      ctx.stroke();
+      ctx.textAlign = "center";
+      ctx.font = "900 25px system-ui, sans-serif";
+      ctx.fillStyle = "#fbbf24";
+      ctx.fillText(footer, 512, 61);
+    } else if (footer) {
       ctx.textAlign = "right";
       ctx.font = "900 16px system-ui, sans-serif";
       ctx.fillStyle = "#fbbf24";
@@ -1363,6 +1494,24 @@
     ctx.restore();
   }
 
+  // Final painterly grade over a finished scene: warm
+  // dawn light falling from the top right and a soft
+  // vignette at the corners, unifying sky, road and
+  // karts in one light. Drawn before any sign or strip.
+  function grade(ctx) {
+    var sun = ctx.createRadialGradient(880, 40, 60, 880, 40, 760);
+    sun.addColorStop(0, "rgba(253,224,71,0.20)");
+    sun.addColorStop(0.55, "rgba(251,191,36,0.06)");
+    sun.addColorStop(1, "rgba(251,191,36,0)");
+    ctx.fillStyle = sun; ctx.fillRect(0, 0, 1024, 640);
+    var vig = ctx.createRadialGradient(512, 320, 330, 512, 320, 760);
+    vig.addColorStop(0, "rgba(69,26,3,0)");
+    vig.addColorStop(1, "rgba(69,26,3,0.30)");
+    ctx.fillStyle = vig; ctx.fillRect(0, 0, 1024, 640);
+    brush(ctx, 0, 0, 1024, 640,
+      ["#ffffff", "#fde68a", "#f472b6"], 60, 97531, 0.035);
+  }
+
   window.GGP_RENDER = {
     rr: rr, project: project, sky: sky, road: road, stalls: stalls,
     oilBand: oilBand, soupPool: soupPool, shadow: shadow, kart: kart,
@@ -1373,6 +1522,6 @@
     splatter: splatter, spinRing: spinRing, badge: badge,
     tree: tree, standingsStrip: standingsStrip,
     loopArc: loopArc, chainArrow: chainArrow,
-    countdownLights: countdownLights
+    countdownLights: countdownLights, grade: grade
   };
 })();
