@@ -84,6 +84,10 @@
         choices: {}, finishPlace: null, won: false
       },
       neededForm: "wheel", twoPlayer: false,
+      hotline: {           // HOT LINE racing-line ledger
+        onLine: true, offSeconds: 0, onSeconds: 0,
+        penaltyKmh: 6, idealLane: 0
+      },
       triform: {         // transform ledger, both branches
         transforms: 0, playerTransforms: 0,
         wrongSeconds: 0, wrongFormNow: false,
@@ -107,13 +111,23 @@
   }
 
   function standings() {
-    return race.karts.slice()
-      .sort(function (a, b) { return b.s - a.s; })
-      .map(function (k) {
-        return { name: k.name, s: k.s, idx: k.idx,
-          item: k.item === null ? null : I.ITEMS[k.item].name,
-          spinT: k.spinT };
-      });
+    var sorted = race.karts.slice()
+      .sort(function (a, b) { return b.s - a.s; });
+    var leaderS = sorted[0].s;
+    return sorted.map(function (k) {
+      return { name: k.name, s: k.s, idx: k.idx,
+        gap: Math.round((leaderS - k.s) /
+          Math.max(18, k.speed) * 10) / 10,
+        item: k.item === null ? null : I.ITEMS[k.item].name,
+        spinT: k.spinT };
+    });
+  }
+
+  // HOT LINE: ideal racing lane weaves apex to apex,
+  // three sweeps per lap. On it = full pace; off it
+  // bleeds -6 km/h until you find it again.
+  function hotLane(k) {
+    return 0.55 * Math.sin(lapFrac(k) * Math.PI * 6);
   }
 
   function computePlace() {
@@ -285,7 +299,10 @@
       if (keys.ShiftRight) useItem(k);
       if (keys.Slash) { cycleForm(k); keys.Slash = false; }
     } else if (race.state === "race") {
-      var target = Math.sin(race.time * 0.35 + k.idx * 1.7) * 0.6;
+      // AI hunts the HOT LINE; idx%7==3 strays off it
+      var target = k.idx % 7 === 3
+        ? Math.sin(race.time * 0.35 + k.idx * 1.7) * 0.85
+        : hotLane(k) + Math.sin(k.idx * 2.3) * 0.10;
       // AI sometimes takes the toll lane, sometimes free
       var fracA = lapFrac(k);
       if (fracA > 0.1 && fracA < 0.45)
@@ -365,6 +382,20 @@
     } else if (isPlayer) race.triform.wrongFormNow = false;
     if (!k.wrongForm && k.form === "wing") top += 4; // glide
     if (!k.wrongForm && k.form === "fin") top += 5;  // current
+    // HOT LINE: hold the glowing racing line or bleed
+    // -6 km/h. AI mostly hunts it; one rival per lap
+    // strays and visibly loses pace off it.
+    var ideal = hotLane(k);
+    var onLine = Math.abs(k.lane - ideal) < 0.20;
+    k.onHotLine = onLine;
+    if (race.state === "race" && !onLine)
+      top -= 6 / 3.6;
+    if (isPlayer && race.state === "race") {
+      race.hotline.onLine = onLine;
+      race.hotline.idealLane = Math.round(ideal * 100) / 100;
+      if (onLine) race.hotline.onSeconds += dt;
+      else race.hotline.offSeconds += dt;
+    }
     var gateKey = k.lap + ":" + need;
     if (race.state === "race" && k.gateKey !== gateKey) {
       k.gateKey = gateKey;
@@ -574,9 +605,10 @@
       k.lap = newLap; k.lapStart = race.time;
       if (isPlayer) {
         A.lap();
-        say(k.lap === 2 ? "LAP 2 — YOUR OIL LANE IS DOWN"
+        say(k.lap === 2
+          ? "LAP 2 — SOUP KEEPS, LAP 3 IT SPINS LEADER"
           : k.lap === 3
-            ? "LAP 3 — FLOODGATE OPENS! TIDE OR HIGH?"
+            ? "LAP 3 — YOUR SPILL SPINS THE LEADER!"
             : "FINISH!");
         if (k.lap > 3 && !k.finished) {
           k.finished = true; k.finishTime = race.time;
@@ -626,6 +658,7 @@
     R.sky(ctx, t);
     R.road(ctx, t, {});
     R.stalls(ctx, t);
+    R.hotLine(ctx, lapFrac(race.karts[0]) * 3);
     var me = race.karts[0];
     if (lapFrac(me) < 0.08 || lapFrac(me) > 0.94)
       R.gantry(ctx, [{ text: "★ FINISH ★", size: 27, colour: "#fde68a" }]);
@@ -664,15 +697,17 @@
     R.minimap(ctx, 14, 148, 152, 108);
     var rows = standings().slice(0, 5).map(function (r, i) {
       return {
-        text: (i + 1) + " " + r.name.replace("MADAME ", "") +
-          (r.spinT > 0 ? " · SPUN " + Math.ceil(r.spinT) + "s"
-            : r.item ? " · " + r.item.toUpperCase() : ""),
+        text: (i + 1) + " " + r.name.replace("MADAME ", "")
+          .replace("CAPTAIN ", "") +
+          (r.spinT > 0 ? " · SPUN +" + Math.ceil(r.spinT) + "s"
+            : i === 0 ? " · LEADER"
+            : " · +" + r.gap.toFixed(1)),
         colour: K[r.idx].oil, hot: r.idx === 0
       };
     });
-    R.tower(ctx, 764, 148, 250,
+    R.tower(ctx, 698, 92, 312,
       "LAP " + Math.min(3, me.lap) + "/3 · STANDINGS", rows,
-      "24 CIRCUITS · 12 ITEMS");
+      "HOT LINE −6 OFF IT · 12 ITEMS");
     if (race.tide.tideOpen && me.lap >= 3 &&
         race.state === "race") {
       // flooded low line, left of the divider, in-world
@@ -736,6 +771,9 @@
     race.karts[0].lastItem = "SOUP";
     race.neededForm = st.need;
     race.comeback.gapToLeader = st.gap;
+    race.hotline.onLine = true;
+    race.hotline.offSeconds = 4.2;
+    race.hotline.onSeconds = 61.5;
     window.GGP_HUD.strip(ctx, race);
   }
 
@@ -808,6 +846,8 @@
       c.comeback = race.comeback;
       c.tide = race.tide;
       c.triform = race.triform;
+      c.hotline = race.hotline;
+      c.standings = standings().slice(0, 5);
       c.twoPlayer = race.twoPlayer;
       c.namedCorners = circ().corners.filter(function (cn) {
         return cn.signposted; }).map(function (cn) {

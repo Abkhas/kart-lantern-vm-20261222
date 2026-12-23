@@ -20,27 +20,34 @@
     var form = (p.form || "wheel").toUpperCase();
     var need = (race.neededForm || "wheel").toUpperCase();
     ctx.fillStyle = p.wrongForm ? "#dc2626" : "#0284c7";
-    R.rr(ctx, 216, y + 10, 196, 44, 11); ctx.fill();
+    R.rr(ctx, 208, y + 10, 168, 44, 11); ctx.fill();
     ctx.fillStyle = "#ffffff";
-    ctx.font = "900 24px system-ui, sans-serif";
+    ctx.font = "900 21px system-ui, sans-serif";
     ctx.fillText(p.wrongForm
-      ? form + " ≠ " + need + " −18" : form + " ✓ " + need,
-      232, y + 33);
+      ? form + " ≠ " + need + " −18" : form + " ✓ RIGHT",
+      220, y + 33);
+    var onLine = !race.hotline || race.hotline.onLine;
+    ctx.fillStyle = onLine ? "#ea580c" : "#dc2626";
+    R.rr(ctx, 388, y + 10, 142, 44, 11); ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "900 20px system-ui, sans-serif";
+    ctx.fillText(onLine ? "HOT LINE ✓" : "OFF LINE −6",
+      402, y + 33);
     var gap = race.comeback ? race.comeback.gapToLeader : 0;
     ctx.fillStyle = "#fda4af";
-    ctx.font = "900 26px system-ui, sans-serif";
+    ctx.font = "900 23px system-ui, sans-serif";
     ctx.fillText(race.place === 1 ? "LEADING"
-      : gap.toFixed(1) + " TO 1ST", 432, y + 33);
+      : gap.toFixed(1) + " TO 1ST", 542, y + 33);
     var drift = race.driftCharge || 0;
     ctx.fillStyle = drift >= 0.92 ? "#facc15" : "#e2e8f0";
-    ctx.font = "900 22px system-ui, sans-serif";
+    ctx.font = "900 21px system-ui, sans-serif";
     ctx.fillText(drift >= 0.92 ? "LET GO! +27" : "LET GO 1.1s",
-      586, y + 33);
-    for (var i = 0; i < 6; i++) {
-      ctx.fillStyle = drift * 6 > i
-        ? (i >= 4 ? "#facc15" : i >= 2 ? "#fb923c" : "#f472b6")
+      676, y + 33);
+    for (var i = 0; i < 4; i++) {
+      ctx.fillStyle = drift * 4 > i
+        ? (i >= 3 ? "#facc15" : i >= 2 ? "#fb923c" : "#f472b6")
         : "rgba(255,255,255,0.18)";
-      R.rr(ctx, 724 + i * 20, y + 18, 16, 28, 5); ctx.fill();
+      R.rr(ctx, 806 + i * 18, y + 18, 14, 28, 5); ctx.fill();
     }
     ctx.textAlign = "right";
     ctx.font = "900 26px system-ui, sans-serif";

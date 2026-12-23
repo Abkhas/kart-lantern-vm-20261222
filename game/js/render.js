@@ -730,7 +730,12 @@
       }
       ctx.fillStyle = row.colour || "#e2e8f0";
       ctx.beginPath(); ctx.arc(x + 26, ry, 11, 0, 7); ctx.fill();
-      ctx.font = "900 23px system-ui, sans-serif";
+      var rs = 23;
+      ctx.font = "900 " + rs + "px system-ui, sans-serif";
+      while (ctx.measureText(row.text).width > w - 62 && rs > 14) {
+        rs -= 1;
+        ctx.font = "900 " + rs + "px system-ui, sans-serif";
+      }
       ctx.fillStyle = "#292524";
       ctx.fillText(row.text, x + 48, ry);
     });
@@ -851,6 +856,50 @@
     ctx.restore();
   }
 
+  // HOT LINE: the ideal racing line painted glowing on
+  // the road surface, weaving apex to apex. Holding it
+  // is free speed; straying off it bleeds -6 km/h.
+  function idealLane(depth, phase) {
+    return 0.55 * Math.sin((depth * 0.85 + (phase || 0)) *
+      Math.PI * 2);
+  }
+  function hotLine(ctx, phase) {
+    ctx.save();
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+    // tapered segments: fat in foreground, thin far away,
+    // dark under-stroke so it reads on any surface
+    [0, 1].forEach(function (pass) {
+      for (var i = 0; i < 40; i++) {
+        var d0 = i / 40, d1 = (i + 1) / 40;
+        var p0 = project(idealLane(d0, phase), d0);
+        var p1 = project(idealLane(d1, phase), d1);
+        ctx.beginPath();
+        ctx.moveTo(p0.x, p0.y + 8);
+        ctx.lineTo(p1.x, p1.y + 8);
+        ctx.strokeStyle = pass === 0
+          ? "rgba(69,26,3,0.85)" : "#dc2626";
+        ctx.lineWidth = (pass === 0 ? 62 : 44) *
+          (1 - d0 * 0.78);
+        ctx.globalAlpha = pass === 0 ? 0.55 : 0.95;
+        ctx.stroke();
+      }
+    });
+    // chevrons riding the line, pointing the fast way
+    ctx.globalAlpha = 1;
+    for (var j = 0; j < 7; j++) {
+      var dd = 0.06 + j * 0.13;
+      var pp = project(idealLane(dd, phase), dd);
+      var s = 34 * pp.scale + 8;
+      ctx.strokeStyle = "#fff7ed"; ctx.lineWidth = s * 0.22;
+      ctx.beginPath();
+      ctx.moveTo(pp.x - s * 0.55, pp.y + s * 0.35);
+      ctx.lineTo(pp.x, pp.y - s * 0.35);
+      ctx.lineTo(pp.x + s * 0.55, pp.y + s * 0.35);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   // Countdown gantry lights: 3 red, then green GO.
   function countdownLights(ctx, x, y, lit, scale) {
     var k = scale || 1;
@@ -877,6 +926,7 @@
     gantry: gantry, sign: sign, tower: tower, minimap: minimap,
     trophy: trophy, lantern: lantern, lanterns: lanterns,
     medal: medal, roadPaint: roadPaint,
-    countdownLights: countdownLights
+    countdownLights: countdownLights,
+    hotLine: hotLine, idealLane: idealLane
   };
 })();

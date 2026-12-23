@@ -4,8 +4,12 @@
 [![rank](https://make.fun/badge/best-kart-racer-game-20261222-1600/Abkhas/kart-lantern-vm-20261222/rank.svg)](https://make.fun/bounty/best-kart-racer-game-20261222-1600/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-kart-racer-game-20261222-1600)
 [![reward](https://make.fun/badge/best-kart-racer-game-20261222-1600/Abkhas/kart-lantern-vm-20261222/reward.svg)](https://make.fun/bounty/best-kart-racer-game-20261222-1600?utm_source=github&utm_medium=readme&utm_campaign=best-kart-racer-game-20261222-1600)
 
-**Wings over the gap. Fins in the flood. Wrong form
-−18 km/h.** Your kart transforms: **WHEEL** on the cliff
+**Hold the HOT LINE or bleed −6 km/h.** The ideal racing
+line is painted glowing on the road, weaving apex to
+apex; the standings tower shows live gaps in seconds
+(leader spun +6s, you +0.3). **Wings over the gap. Fins
+in the flood. Wrong form −18 km/h.** Your kart
+transforms: **WHEEL** on the cliff
 road, **WING** over the sky gap, **FIN** in the flooded
 causeway — every circuit, every lap. Transforming is free
 but coasts **1.2s**; staying in the wrong form bleeds
@@ -33,7 +37,18 @@ HTML/CSS/JavaScript canvas: lighthouse, cranes, flooded
 causeway, checkered track edges, karts large and distinct
 by colour and silhouette in all three forms.
 
-## The mechanic — transform or bleed
+## The mechanic — hot line, transform, lap soup
+
+- **HOT LINE** — the glowing orange racing line on the
+  road surface. Hold it for full pace; stray off it and
+  you bleed **−6 km/h** (HUD pill flips to OFF LINE −6)
+  until you find it again. AI rivals hunt the line; one
+  per lap strays and visibly loses pace. The **standings
+  tower** shows place, name and live gap seconds all
+  race, final gaps on the podium shot.
+- **LAP ITEM RULE** — soup spilled **lap 1 keeps** on
+  the road through lap 2 and **spins the leader on
+  lap 3** (+6s), pass now.
 
 - **TRIFORM** — sections are announced by form gates and
   the HUD form instrument (yours vs needed, red **−18**
