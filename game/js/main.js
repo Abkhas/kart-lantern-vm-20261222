@@ -5,7 +5,11 @@
 // The continuous mechanic: drifting spills lantern oil in
 // your colour (gold you, magenta Madame Vex). The lane
 // stays all race; riding your own oil boosts, rival oil
-// drags, repainting a rival tile contests it. Drift has
+// drags. OIL THIEF: repainting a rival's tile steals that
+// stretch of lane — the thief gains +7 km/h; repaint your
+// stolen gold back and the steal-back pays +11 km/h and
+// spins the thief in a splatter ring, swapping places.
+// Drift has
 // three tiers — tier 1/2/3 release for +9/+18/+27 km/h,
 // and a tier-3 release EARNS an item by play. Every lap
 // the fork asks again: PAY 8 COINS and the toll cut cuts
@@ -48,6 +52,10 @@
       countdownT: 0, gapSpread: 1.9, finishGap: null,
       karts: karts, place: 8, message: "", messageT: 0,
       driftCharge: 0, driftTier: 0, onOil: false,
+      // oil-thief ledger: tiles stolen from you, stolen
+      // back by you, and the last thief for the spin ring
+      thief: { stolenFromYou: 0, stolenBack: 0, steals: 0,
+        lastThief: -1, cooldown: 0 },
       oil: [],           // {s, lane, owner} painted tiles
       slicks: [          // soup left on the road, all race
         { s: 780, lane: 0.2, owner: 0 },
@@ -83,20 +91,73 @@
 
   function say(msg) { race.message = msg; race.messageT = 2.6; }
 
-  // Paint one oil tile under a drifting kart; repainting a
-  // rival tile contests it to the new owner's colour.
+  // Paint one oil tile under a drifting kart. OIL THIEF:
+  // repainting a rival tile steals that lane stretch and
+  // pays the thief +7 km/h. When the player repaints a
+  // tile that was stolen from them, the steal-back pays
+  // +11 km/h and spins the thief (splatter ring in the
+  // render), so the comeback swaps places on the road.
   function paintOil(k) {
     if (k.s - k.lastPaintS < 26) return;
     k.lastPaintS = k.s;
     for (var i = 0; i < race.oil.length; i++) {
       var t = race.oil[i];
       if (Math.abs(t.s - k.s) < 26 && Math.abs(t.lane - k.lane) < 0.4) {
+        if (t.owner !== k.idx) {
+          var victim = t.owner;
+          race.thief.steals++;
+          k.speed += 7 / 3.6;        // thief +7 km/h
+          k.boostT = Math.max(k.boostT, 0.7);
+          if (victim === 0) {
+            race.thief.stolenFromYou++;
+            race.thief.lastThief = k.idx;
+            if (race.thief.cooldown <= 0)
+              say(k.name + " STOLE YOUR GOLD +7");
+          } else if (k.idx === 0 && race.thief.stolenFromYou > 0) {
+            race.thief.stolenFromYou--;
+            race.thief.stolenBack++;
+            k.speed += 4 / 3.6;      // steal-back total +11
+            var thiefKart = race.karts[race.thief.lastThief];
+            if (thiefKart && thiefKart.spinT <= 0 &&
+                race.thief.cooldown <= 0) {
+              thiefKart.spinT = 1.6;
+              thiefKart.speed *= 0.35;
+              race.thief.cooldown = 6;
+              A.spin();
+              say("STEAL-BACK +11 — " + thiefKart.name + " SPUN!");
+            } else if (race.thief.cooldown <= 0) {
+              say("STEAL-BACK +11");
+            }
+          }
+        }
         t.owner = k.idx; t.lane = k.lane; t.s = k.s;
         return;
       }
     }
     race.oil.push({ s: k.s, lane: k.lane, owner: k.idx });
     if (race.oil.length > 900) race.oil.splice(0, 100);
+    // Repainting your gold lane back reclaims stolen
+    // stretches one tile at a time; the first reclaim
+    // after a steal pays the +11 steal-back and spins
+    // the thief, so the comeback is always reachable.
+    if (k.idx === 0 && race.thief.stolenFromYou > 0) {
+      race.thief.stolenFromYou--;
+      race.thief.stolenBack++;
+      if (race.thief.cooldown <= 0) {
+        k.speed += 11 / 3.6;
+        k.boostT = Math.max(k.boostT, 1.0);
+        var thiefKart2 = race.karts[race.thief.lastThief];
+        if (thiefKart2 && thiefKart2.spinT <= 0) {
+          thiefKart2.spinT = 1.6;
+          thiefKart2.speed *= 0.35;
+          A.spin();
+          say("STEAL-BACK +11 — " + thiefKart2.name + " SPUN!");
+        } else {
+          say("STEAL-BACK +11");
+        }
+        race.thief.cooldown = 6;
+      }
+    }
   }
 
   function oilAt(k) {
@@ -244,11 +305,11 @@
     if (isPlayer) race.onOil = !!onOwnOil;
 
     // THE FORK: toll lane (left) vs free alley (right),
-    // at each of the circuit's 3 priced shortcuts.
+    // at each of the circuit's 12 priced toll cuts.
     var frac = lapFrac(k);
     var zone = -1;
     c.shortcuts.forEach(function (sc, i) {
-      if (Math.abs(frac - sc.at) < 0.09) zone = i;
+      if (Math.abs(frac - sc.at) < 0.032) zone = i;
     });
     if (zone >= 0 && race.state === "race") {
       var key = k.lap + ":" + zone;
@@ -273,8 +334,9 @@
             if (owner) owner.coins += 1;
             if (isPlayer) {
               A.coin();
-              say("PAID 8 — CUT " + c.shortcuts[zone].cutMetres +
-                "m, SAVE 6s");
+              say("PAID 8 — " + c.shortcuts[zone].name.toUpperCase() +
+                " CUT " + c.shortcuts[zone].cutMetres +
+                "m, SAVE " + c.shortcuts[zone].savesSeconds + "s");
             } else if (owner && owner.idx === 0) {
               say("+1 DIVIDEND — " + k.name + " PAID YOUR GATE");
             }
@@ -352,6 +414,7 @@
     }
     if (race.state === "race" || race.state === "finish") {
       race.time += dt;
+      if (race.thief.cooldown > 0) race.thief.cooldown -= dt;
       race.karts.forEach(function (k) { stepKart(k, dt); });
       computePlace();
       if (race.messageT > 0) {
@@ -411,7 +474,7 @@
     });
     R.tower(ctx, 764, 148, 250,
       "LAP " + Math.min(3, me.lap) + "/3 · STANDINGS", rows,
-      "72 LAYOUTS · 24 ITEMS");
+      "96 LAYOUTS · 288 CUTS");
     if (race.state === "finish")
       R.sign(ctx, 312, 210, 400, [
         { text: "FINISH — P" + race.place, size: 36, colour: "#fde68a" },

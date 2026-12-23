@@ -1,11 +1,15 @@
-// LANTERN ALLEY GP — scene primitives: bright dawn
-// lantern-festival alley, papercraft rooftops and hills,
-// low 3/4 chase road, drift-painted
-// lantern-oil lanes (gold yours, magenta Vex, contested
-// where they cross), soup slick pools, toll fork, FINISH
-// gantry, standings tower, minimap, distinct named karts.
-// No HUD lives here; every cue is an object in the world.
-// Zero text is ever drawn over a kart.
+// LANTERN ALLEY GP — scene primitives: painterly dawn
+// lantern-festival alley. Brush-stroke texture over sky,
+// hills, rooftops, plaza and road; layered papercraft
+// depth with torn-edge shadows; detailed shaded karts
+// with accessories, treaded wheels, drivers, lantern glow
+// and oil splatter; drift-painted lantern-oil lanes (gold
+// yours, magenta Vex) with splatter edges and spray, the
+// oil-thief steal / steal-back badges and splatter spin
+// ring, soup slick pools, toll fork, FINISH gantry,
+// standings tower, 12-cut minimap finder, distinct named
+// karts. No HUD lives here; every cue is an object in the
+// world. Zero text is ever drawn over a kart.
 (function () {
   "use strict";
 
@@ -33,10 +37,131 @@
   var LANTERN_COLOURS = ["#fbbf24", "#f472b6", "#34d399",
     "#fb7185", "#67e8f9", "#fde68a", "#a78bfa"];
 
+  // Deterministic painterly texture: seeded short brush
+  // strokes, never Math.random, so screenshots are stable.
+  function rng(seed) {
+    var s = seed % 2147483647;
+    if (s <= 0) s += 2147483646;
+    return function () {
+      s = s * 16807 % 2147483647;
+      return (s - 1) / 2147483646;
+    };
+  }
+  function brush(ctx, x, y, w, h, colours, n, seed, alpha) {
+    var r = rng(seed);
+    ctx.save(); ctx.lineCap = "round";
+    for (var i = 0; i < n; i++) {
+      var bx = x + r() * w, by = y + r() * h;
+      var len = 14 + r() * 42, ang = (r() - 0.5) * 0.5;
+      ctx.strokeStyle = colours[Math.floor(r() * colours.length)];
+      ctx.globalAlpha = (alpha || 0.16) * (0.5 + r());
+      ctx.lineWidth = 2 + r() * 5;
+      ctx.beginPath(); ctx.moveTo(bx, by);
+      ctx.quadraticCurveTo(bx + Math.cos(ang) * len / 2,
+        by + Math.sin(ang) * len / 2 - 3,
+        bx + Math.cos(ang) * len, by + Math.sin(ang) * len);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  // Oil splatter: a burst of droplets with drip tails.
+  function splatter(ctx, x, y, s, colour, seed, n) {
+    var r = rng(seed);
+    ctx.save(); ctx.fillStyle = colour;
+    for (var i = 0; i < (n || 26); i++) {
+      var a = r() * Math.PI * 2, d = Math.pow(r(), 0.6) * s;
+      var rad = 1.5 + r() * s * 0.09;
+      ctx.globalAlpha = 0.55 + r() * 0.45;
+      ctx.beginPath();
+      ctx.ellipse(x + Math.cos(a) * d, y + Math.sin(a) * d * 0.55,
+        rad * (1 + r()), rad, a, 0, 7);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+  // Splatter spin ring around a spun kart: two broken
+  // droplet rings, gold outside, magenta inside.
+  function spinRing(ctx, x, y, w, t) {
+    var r = rng(777);
+    ctx.save();
+    [["#d97706", 1.0], ["#c026d3", 0.82]].forEach(function (ring) {
+      ctx.fillStyle = ring[0];
+      for (var i = 0; i < 24; i++) {
+        var a = i / 24 * Math.PI * 2 + t * 0.7 * ring[1];
+        var rad = 2.5 + r() * 5;
+        ctx.globalAlpha = 0.65 + r() * 0.35;
+        ctx.beginPath();
+        ctx.ellipse(x + Math.cos(a) * w * 0.58 * ring[1],
+          y + Math.sin(a) * w * 0.20 * ring[1],
+          rad * 1.6, rad, a, 0, 7);
+        ctx.fill();
+      }
+    });
+    ctx.restore();
+  }
+  // Painted splatter badge carrying one huge number.
+  function badge(ctx, x, y, s, text, fill, ink, seed) {
+    splatter(ctx, x, y, s * 1.25, fill, seed, 30);
+    ctx.save();
+    var g = ctx.createRadialGradient(x - s * 0.3, y - s * 0.3,
+      s * 0.1, x, y, s);
+    g.addColorStop(0, "#fffbeb"); g.addColorStop(0.55, fill);
+    g.addColorStop(1, fill);
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(x, y, s, 0, 7); ctx.fill();
+    ctx.strokeStyle = "rgba(69,26,3,0.85)"; ctx.lineWidth = 4;
+    ctx.stroke();
+    ctx.fillStyle = ink;
+    ctx.font = "900 " + Math.round(s * 0.92) +
+      "px system-ui, sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(text, x, y + 2);
+    ctx.restore();
+  }
+  // Layered foliage tree: shaded blob canopy + trunk.
+  function tree(ctx, x, y, s, seed) {
+    var r = rng(seed);
+    ctx.save();
+    ctx.fillStyle = "rgba(120,53,15,0.30)";
+    ctx.beginPath(); ctx.ellipse(x + s * 0.1, y, s * 0.55, s * 0.14, 0, 0, 7);
+    ctx.fill();
+    ctx.strokeStyle = "#5b3413"; ctx.lineWidth = s * 0.13;
+    ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(x, y);
+    ctx.quadraticCurveTo(x + s * 0.08, y - s * 0.5, x - s * 0.05, y - s * 0.85);
+    ctx.stroke();
+    [["#047857", 0, -1.05, 0.62], ["#059669", -0.38, -0.82, 0.46],
+     ["#10b981", 0.36, -0.86, 0.48], ["#34d399", -0.1, -1.28, 0.42],
+     ["#6ee7b7", 0.18, -1.12, 0.30]].forEach(function (b) {
+      ctx.fillStyle = b[0];
+      ctx.beginPath();
+      ctx.arc(x + b[1] * s, y + b[2] * s, b[3] * s, 0, 7);
+      ctx.fill();
+    });
+    for (var i = 0; i < 14; i++) {
+      ctx.fillStyle = LANTERN_COLOURS[Math.floor(r() * 7)];
+      ctx.beginPath();
+      ctx.arc(x + (r() - 0.5) * s * 1.15,
+        y - s * (0.75 + r() * 0.7), 2.5 + r() * 3.5, 0, 7);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
   function lantern(ctx, x, y, s, colour) {
     ctx.save();
+    // warm radial halo behind the paper shell
+    var halo = ctx.createRadialGradient(x, y, s * 0.2, x, y, s * 2.1);
+    halo.addColorStop(0, colour);
+    halo.addColorStop(1, "rgba(255,251,235,0)");
+    ctx.globalAlpha = 0.34; ctx.fillStyle = halo;
+    ctx.beginPath(); ctx.arc(x, y, s * 2.1, 0, 7); ctx.fill();
+    ctx.globalAlpha = 1;
     ctx.shadowColor = colour; ctx.shadowBlur = s * 1.5;
-    ctx.fillStyle = colour;
+    var shell = ctx.createLinearGradient(x - s, y - s, x + s, y + s);
+    shell.addColorStop(0, "#fffbeb"); shell.addColorStop(0.45, colour);
+    shell.addColorStop(1, colour);
+    ctx.fillStyle = shell;
     ctx.beginPath(); ctx.ellipse(x, y, s * 0.72, s, 0, 0, 7); ctx.fill();
     ctx.shadowBlur = 0;
     ctx.strokeStyle = "rgba(69,26,3,0.55)"; ctx.lineWidth = Math.max(1, s * 0.09);
@@ -58,39 +183,85 @@
     // DAWN DAYLIGHT festival: bright blue-to-peach sky, sun,
     // papercraft clouds, layered teal hills, pastel rooftops.
     var g = ctx.createLinearGradient(0, 0, 0, 310);
-    g.addColorStop(0, "#38bdf8");
-    g.addColorStop(0.55, "#7dd3fc");
-    g.addColorStop(0.85, "#bae6fd");
+    g.addColorStop(0, "#0284c7");
+    g.addColorStop(0.35, "#38bdf8");
+    g.addColorStop(0.65, "#7dd3fc");
+    g.addColorStop(0.88, "#bae6fd");
     g.addColorStop(1, "#fef3c7");
     ctx.fillStyle = g; ctx.fillRect(0, 0, 1024, 310);
-    // sun with halo, top right
+    brush(ctx, 0, 0, 1024, 240,
+      ["#ffffff", "#bae6fd", "#fde68a", "#7dd3fc"], 90, 4242, 0.13);
+    // sun with rays + halo, top right
+    ctx.save();
+    ctx.strokeStyle = "rgba(253,224,71,0.65)"; ctx.lineWidth = 5;
+    ctx.lineCap = "round";
+    for (var ray = 0; ray < 12; ray++) {
+      var ra = ray / 12 * Math.PI * 2 + 0.2;
+      ctx.beginPath();
+      ctx.moveTo(892 + Math.cos(ra) * 44, 66 + Math.sin(ra) * 44);
+      ctx.lineTo(892 + Math.cos(ra) * 60, 66 + Math.sin(ra) * 60);
+      ctx.stroke();
+    }
+    ctx.restore();
     ctx.fillStyle = "rgba(254,240,138,0.55)";
     ctx.beginPath(); ctx.arc(892, 66, 52, 0, 7); ctx.fill();
     ctx.fillStyle = "#fde047";
     ctx.beginPath(); ctx.arc(892, 66, 34, 0, 7); ctx.fill();
     ctx.fillStyle = "#fef9c3";
-    ctx.beginPath(); ctx.arc(892, 66, 25, 0, 7); ctx.fill();
-    // papercraft clouds: flat white ellipse clusters
-    [[150, 58, 1], [430, 40, 0.8], [700, 84, 0.9]].forEach(function (c) {
-      ctx.fillStyle = "rgba(255,255,255,0.95)";
-      [[0, 0, 52, 20], [-38, 6, 36, 15], [40, 7, 38, 16]].forEach(function (e) {
+    ctx.beginPath(); ctx.arc(884, 58, 24, 0, 7); ctx.fill();
+    // birds
+    ctx.strokeStyle = "rgba(12,74,110,0.75)"; ctx.lineWidth = 2.5;
+    [[250, 96], [300, 78], [620, 60], [665, 92]].forEach(function (b) {
+      ctx.beginPath();
+      ctx.moveTo(b[0] - 11, b[1]);
+      ctx.quadraticCurveTo(b[0] - 4, b[1] - 7, b[0], b[1]);
+      ctx.quadraticCurveTo(b[0] + 4, b[1] - 7, b[0] + 11, b[1]);
+      ctx.stroke();
+    });
+    // papercraft clouds: shaded underside + lit top layer
+    [[150, 58, 1], [430, 40, 0.8], [700, 84, 0.9], [60, 118, 0.7],
+     [960, 150, 0.75]].forEach(function (c) {
+      ctx.fillStyle = "rgba(125,211,252,0.85)";
+      [[0, 7, 54, 19], [-38, 12, 36, 14], [40, 13, 38, 15]]
+        .forEach(function (e) {
+          ctx.beginPath();
+          ctx.ellipse(c[0] + e[0] * c[2], c[1] + e[1] * c[2],
+            e[2] * c[2], e[3] * c[2], 0, 0, 7); ctx.fill();
+        });
+      ctx.fillStyle = "rgba(255,255,255,0.97)";
+      [[0, 0, 52, 20], [-38, 6, 36, 15], [40, 7, 38, 16],
+       [-8, -11, 34, 15]].forEach(function (e) {
         ctx.beginPath();
         ctx.ellipse(c[0] + e[0] * c[2], c[1] + e[1] * c[2],
           e[2] * c[2], e[3] * c[2], 0, 0, 7); ctx.fill();
       });
     });
-    // layered hills behind the rooftops (papercraft depth)
-    ctx.fillStyle = "#5eead4";
-    ctx.beginPath(); ctx.moveTo(0, 268);
-    ctx.quadraticCurveTo(180, 168, 380, 248);
-    ctx.quadraticCurveTo(560, 178, 760, 244);
-    ctx.quadraticCurveTo(900, 196, 1024, 252);
-    ctx.lineTo(1024, 310); ctx.lineTo(0, 310); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = "#34d399";
-    ctx.beginPath(); ctx.moveTo(0, 292);
-    ctx.quadraticCurveTo(240, 216, 480, 282);
-    ctx.quadraticCurveTo(720, 224, 1024, 288);
-    ctx.lineTo(1024, 310); ctx.lineTo(0, 310); ctx.closePath(); ctx.fill();
+    // layered hills behind the rooftops (papercraft depth):
+    // three torn-edge ridges, each with a cast shadow layer
+    // and brush texture, far pale to near saturated.
+    function ridge(colour, shadow, pts, seed) {
+      [shadow, colour].forEach(function (fill, layer) {
+        var dy = layer === 0 ? 9 : 0;
+        ctx.fillStyle = fill;
+        ctx.beginPath(); ctx.moveTo(0, pts[0][1] + dy);
+        for (var i = 1; i < pts.length; i++)
+          ctx.quadraticCurveTo(pts[i - 1][0] + 90,
+            pts[i - 1][1] - 46 + dy, pts[i][0], pts[i][1] + dy);
+        ctx.lineTo(1024, 310); ctx.lineTo(0, 310);
+        ctx.closePath(); ctx.fill();
+      });
+      brush(ctx, 0, 170, 1024, 130,
+        ["#ffffff", "#065f46", "#a7f3d0"], 46, seed, 0.12);
+    }
+    ridge("#99f6e4", "rgba(13,148,136,0.35)",
+      [[0, 250], [220, 196], [440, 240], [680, 190], [1024, 244]], 101);
+    ridge("#5eead4", "rgba(4,120,87,0.35)",
+      [[0, 272], [260, 214], [520, 264], [780, 220], [1024, 266]], 202);
+    ridge("#34d399", "rgba(6,78,59,0.40)",
+      [[0, 294], [300, 238], [600, 288], [1024, 290]], 303);
+    // hilltop trees + tiny shrine silhouettes for scale
+    tree(ctx, 96, 262, 34, 11); tree(ctx, 872, 258, 40, 12);
+    tree(ctx, 356, 250, 28, 13); tree(ctx, 700, 246, 30, 14);
     // pastel rooftops: cream/peach/mint walls, bright roofs
     var roofs = [[-20, 216, 190, 114], [150, 186, 170, 144],
       [300, 228, 150, 102], [560, 198, 180, 132],
@@ -100,25 +271,68 @@
     var roofCols = ["#ea580c", "#0d9488", "#db2777", "#7c3aed",
       "#0284c7", "#dc2626"];
     roofs.forEach(function (b, bi) {
-      ctx.fillStyle = "rgba(120,53,15,0.20)";
-      ctx.fillRect(b[0] + 10, b[1] + 12, b[2], b[3]);
-      ctx.fillStyle = walls[bi % 6];
+      ctx.fillStyle = "rgba(120,53,15,0.22)";
+      ctx.fillRect(b[0] + 12, b[1] + 14, b[2], b[3]);
+      // wall: lit face + shaded side strip + brush wash
+      var wg = ctx.createLinearGradient(b[0], 0, b[0] + b[2], 0);
+      wg.addColorStop(0, walls[bi % 6]);
+      wg.addColorStop(0.78, walls[bi % 6]);
+      wg.addColorStop(1, "rgba(146,64,14,0.55)");
+      ctx.fillStyle = wg;
       ctx.fillRect(b[0], b[1], b[2], b[3]);
-      ctx.strokeStyle = "rgba(120,53,15,0.25)"; ctx.lineWidth = 2;
+      ctx.strokeStyle = "rgba(120,53,15,0.30)"; ctx.lineWidth = 2;
       ctx.strokeRect(b[0], b[1], b[2], b[3]);
-      ctx.fillStyle = roofCols[bi % 6];
+      brush(ctx, b[0], b[1], b[2], b[3],
+        ["#ffffff", "#f59e0b", "#db2777"], 16, 500 + bi * 17, 0.10);
+      // roof: gradient, tile arcs, ridge, chimney, banner
+      var rg = ctx.createLinearGradient(b[0], b[1] - 46, b[0], b[1]);
+      rg.addColorStop(0, roofCols[bi % 6]);
+      rg.addColorStop(1, "rgba(69,26,3,0.85)");
+      ctx.fillStyle = rg;
       ctx.beginPath();
-      ctx.moveTo(b[0] - 12, b[1]); ctx.lineTo(b[0] + b[2] / 2, b[1] - 42);
-      ctx.lineTo(b[0] + b[2] + 12, b[1]); ctx.closePath(); ctx.fill();
+      ctx.moveTo(b[0] - 14, b[1]); ctx.lineTo(b[0] + b[2] / 2, b[1] - 46);
+      ctx.lineTo(b[0] + b[2] + 14, b[1]); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = "rgba(255,251,235,0.45)"; ctx.lineWidth = 2;
+      for (var tile = 1; tile <= 3; tile++) {
+        var ty = b[1] - tile * 11, tw = b[2] * (1 - tile * 0.22);
+        ctx.beginPath();
+        ctx.moveTo(b[0] + b[2] / 2 - tw / 2, ty);
+        ctx.quadraticCurveTo(b[0] + b[2] / 2, ty - 7,
+          b[0] + b[2] / 2 + tw / 2, ty);
+        ctx.stroke();
+      }
+      ctx.fillStyle = "#78716c";
+      ctx.fillRect(b[0] + b[2] * 0.68, b[1] - 52, 16, 30);
+      ctx.fillStyle = "rgba(255,255,255,0.85)";
+      [[0, -62, 9], [7, -76, 12], [17, -92, 15]].forEach(function (puff) {
+        ctx.beginPath();
+        ctx.arc(b[0] + b[2] * 0.68 + 8 + puff[0], b[1] + puff[1],
+          puff[2], 0, 7); ctx.fill();
+      });
+      // glowing windows with shutters + flower boxes
       for (var wy = 0; wy < 3; wy++) for (var wx = 0; wx < 4; wx++) {
         if ((wx * 3 + wy * 5 + bi) % 3 === 0) continue;
-        ctx.fillStyle = "#7dd3fc";
-        ctx.fillRect(b[0] + 18 + wx * (b[2] - 36) / 4,
-          b[1] + 20 + wy * 34, 17, 23);
-        ctx.strokeStyle = "rgba(255,255,255,0.9)"; ctx.lineWidth = 2;
-        ctx.strokeRect(b[0] + 18 + wx * (b[2] - 36) / 4,
-          b[1] + 20 + wy * 34, 17, 23);
+        var winX = b[0] + 18 + wx * (b[2] - 36) / 4;
+        var winY = b[1] + 20 + wy * 34;
+        ctx.fillStyle = (wx + wy + bi) % 2 ? "#fde68a" : "#7dd3fc";
+        ctx.fillRect(winX, winY, 17, 23);
+        ctx.fillStyle = "rgba(255,255,255,0.75)";
+        ctx.fillRect(winX + 2, winY + 2, 5, 19);
+        ctx.strokeStyle = "rgba(120,53,15,0.65)"; ctx.lineWidth = 2;
+        ctx.strokeRect(winX, winY, 17, 23);
+        ctx.fillStyle = roofCols[(bi + 2) % 6];
+        ctx.fillRect(winX - 5, winY, 4, 23);
+        ctx.fillRect(winX + 18, winY, 4, 23);
+        ctx.fillStyle = "#059669";
+        ctx.fillRect(winX - 2, winY + 23, 21, 5);
       }
+      // hanging banner (shape only, no text)
+      ctx.fillStyle = LANTERN_COLOURS[bi % 7];
+      ctx.beginPath();
+      ctx.moveTo(b[0] + 12, b[1] + 6);
+      ctx.lineTo(b[0] + 34, b[1] + 6);
+      ctx.lineTo(b[0] + 23, b[1] + 44);
+      ctx.closePath(); ctx.fill();
     });
     // pagoda centre-far, teal papercraft
     ctx.fillStyle = "#0f766e";
@@ -141,6 +355,19 @@
       ctx.beginPath(); ctx.moveTo(0, 300 + p * 42);
       ctx.lineTo(1024, 300 + p * 42); ctx.stroke();
     }
+    brush(ctx, 0, 280, 1024, 360,
+      ["#ffffff", "#f59e0b", "#db2777", "#0d9488"], 60, 9090, 0.07);
+    // confetti + petals scattered on the plaza
+    var pr = rng(31337);
+    for (var cf = 0; cf < 36; cf++) {
+      ctx.fillStyle = LANTERN_COLOURS[Math.floor(pr() * 7)];
+      ctx.globalAlpha = 0.22 + pr() * 0.3;
+      ctx.beginPath();
+      ctx.ellipse(pr() * 1024, 300 + pr() * 330,
+        3 + pr() * 5, 2 + pr() * 3, pr() * 3, 0, 7);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
     strings(ctx, t);
   }
 
@@ -176,12 +403,31 @@
     ctx.fillRect(-w / 2, -h * 0.34, w, h * 0.34);
     ctx.fillStyle = "#7c4a1e";
     ctx.fillRect(-w / 2, -h * 0.40, w, h * 0.09);
+    // goods: fruit pyramids, jars and steaming pots
     for (var i = 0; i < 6; i++) {
+      var gx = -w / 2 + (i + 0.5) * w / 6;
       ctx.fillStyle = LANTERN_COLOURS[(i + seed) % 7];
-      ctx.beginPath();
-      ctx.arc(-w / 2 + (i + 0.5) * w / 6, -h * 0.44,
-        w * 0.055, 0, 7); ctx.fill();
+      [[-0.045, 0], [0.045, 0], [0, -0.075]].forEach(function (o) {
+        ctx.beginPath();
+        ctx.arc(gx + o[0] * w, -h * 0.44 + o[1] * h,
+          w * 0.052, 0, 7); ctx.fill();
+        ctx.fillStyle = "rgba(255,255,255,0.65)";
+        ctx.beginPath();
+        ctx.arc(gx + o[0] * w - w * 0.018,
+          -h * 0.44 + o[1] * h - w * 0.02, w * 0.016, 0, 7);
+        ctx.fill();
+        ctx.fillStyle = LANTERN_COLOURS[(i + seed) % 7];
+      });
     }
+    ctx.strokeStyle = "rgba(255,255,255,0.8)"; ctx.lineWidth = 3;
+    ctx.lineCap = "round";
+    [-0.28, 0.05, 0.34].forEach(function (sx) {
+      ctx.beginPath();
+      ctx.moveTo(sx * w, -h * 0.52);
+      ctx.quadraticCurveTo(sx * w + 9 * s, -h * 0.66,
+        sx * w - 4 * s, -h * 0.78);
+      ctx.stroke();
+    });
     // posts + striped awning
     ctx.fillStyle = "#3b2108";
     ctx.fillRect(-w / 2 + 4, -h, 7 * s + 2, h);
@@ -253,15 +499,34 @@
       ctx.lineTo(p.x, p.y);
     }
     ctx.closePath(); ctx.fill();
-    // glossy streaks
-    ctx.globalAlpha = alpha * 0.75;
-    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 3;
-    for (var s = 0; s < 7; s++) {
-      var dd = 0.06 + s * 0.13;
-      var pp = project(centre + Math.sin(dd * 5.4 + phase) * 0.10, dd);
+    // painterly edge: splatter droplets flung off both
+    // edges of the wet band, denser in the foreground
+    var er = rng(Math.round(phase * 1000) + 55);
+    ctx.fillStyle = colour;
+    for (var e = 0; e < 70; e++) {
+      var ed = Math.pow(er(), 1.4);
+      var eside = er() < 0.5 ? -1 : 1;
+      var elane = centre + Math.sin(ed * 5.4 + phase) * 0.10 +
+        eside * (width / 2 + er() * 0.10);
+      var ep = project(elane, ed);
+      ctx.globalAlpha = alpha * (0.4 + er() * 0.6);
       ctx.beginPath();
-      ctx.moveTo(pp.x - 26 * pp.scale, pp.y);
-      ctx.lineTo(pp.x + 30 * pp.scale, pp.y - 4 * pp.scale);
+      ctx.ellipse(ep.x, ep.y, (2 + er() * 9) * ep.scale + 1,
+        (1.5 + er() * 5) * ep.scale + 1, er() * 3, 0, 7);
+      ctx.fill();
+    }
+    // glossy brush streaks along the wet paint
+    ctx.globalAlpha = alpha * 0.75;
+    ctx.strokeStyle = "#ffffff"; ctx.lineCap = "round";
+    for (var s = 0; s < 16; s++) {
+      var dd = 0.04 + s * 0.06;
+      var off = Math.sin(s * 2.7 + phase) * width * 0.28;
+      var pp = project(centre + Math.sin(dd * 5.4 + phase) * 0.10 + off, dd);
+      ctx.lineWidth = 2 + pp.scale * 3;
+      ctx.beginPath();
+      ctx.moveTo(pp.x - 30 * pp.scale, pp.y);
+      ctx.quadraticCurveTo(pp.x, pp.y - 7 * pp.scale,
+        pp.x + 34 * pp.scale, pp.y - 3 * pp.scale);
       ctx.stroke();
     }
     ctx.restore();
@@ -303,6 +568,22 @@
       ctx.quadraticCurveTo((a2.x + b2.x) / 2, a2.y + 14 * a2.scale,
         b2.x, b2.y); ctx.stroke();
     }
+    // cobble shading: varied stone ovals in perspective rows
+    var cr = rng(60606);
+    for (var row = 0; row < 11; row++) {
+      var rd = row / 11;
+      for (var col = 0; col < 9; col++) {
+        var cp = project(-0.92 + col * 0.23 + (row % 2) * 0.1, rd);
+        ctx.fillStyle = ["rgba(255,251,235,0.35)",
+          "rgba(180,130,80,0.28)", "rgba(120,90,60,0.22)"]
+          [Math.floor(cr() * 3)];
+        ctx.beginPath();
+        ctx.ellipse(cp.x, cp.y, 30 * cp.scale, 9 * cp.scale, 0, 0, 7);
+        ctx.fill();
+      }
+    }
+    brush(ctx, 60, 300, 900, 340,
+      ["#ffffff", "#b45309", "#78716c"], 70, 7171, 0.08);
     // THE OIL LANES: gold yours (left), magenta Vex (right),
     // contested overlap where they cross mid-alley.
     if (opts.oil !== false) {
@@ -364,8 +645,11 @@
   }
 
   function shadow(ctx, x, y, w) {
-    ctx.fillStyle = "rgba(120,53,15,0.35)";
-    ctx.beginPath(); ctx.ellipse(x, y, w * 0.52, w * 0.13, 0, 0, 7);
+    ctx.fillStyle = "rgba(120,53,15,0.20)";
+    ctx.beginPath(); ctx.ellipse(x + w * 0.05, y + 4, w * 0.58, w * 0.15, 0, 0, 7);
+    ctx.fill();
+    ctx.fillStyle = "rgba(69,26,3,0.38)";
+    ctx.beginPath(); ctx.ellipse(x, y, w * 0.50, w * 0.12, 0, 0, 7);
     ctx.fill();
   }
 
@@ -472,8 +756,55 @@
     ctx.quadraticCurveTo(0, h * 0.04, -w * 0.38, -h * 0.04);
     ctx.closePath(); ctx.fill();
     pattern(ctx, spec.pattern, w, h);
+    // painterly body: lit top-left, shaded lower-right,
+    // brush highlights and oil splatter in the kart colour
+    var shade = ctx.createLinearGradient(-w * 0.4, -h * 0.6,
+      w * 0.4, 0);
+    shade.addColorStop(0, "rgba(255,255,255,0.42)");
+    shade.addColorStop(0.45, "rgba(255,255,255,0)");
+    shade.addColorStop(1, "rgba(30,10,5,0.38)");
+    ctx.fillStyle = shade;
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.38, -h * 0.04); ctx.lineTo(-w * 0.34, -h * 0.44);
+    ctx.quadraticCurveTo(-w * 0.32, -h * 0.58, -w * 0.18, -h * 0.60);
+    ctx.lineTo(w * 0.18, -h * 0.60);
+    ctx.quadraticCurveTo(w * 0.32, -h * 0.58, w * 0.34, -h * 0.44);
+    ctx.lineTo(w * 0.38, -h * 0.04);
+    ctx.quadraticCurveTo(0, h * 0.04, -w * 0.38, -h * 0.04);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,0.65)";
+    ctx.lineWidth = Math.max(2, w * 0.018); ctx.lineCap = "round";
+    [[-0.30, -0.50, -0.10, -0.55], [-0.34, -0.30, -0.16, -0.34],
+     [0.08, -0.55, 0.26, -0.50]].forEach(function (hl) {
+      ctx.beginPath();
+      ctx.moveTo(hl[0] * w, hl[1] * h);
+      ctx.quadraticCurveTo((hl[0] + hl[2]) / 2 * w,
+        (hl[1] + hl[3]) / 2 * h - h * 0.03, hl[2] * w, hl[3] * h);
+      ctx.stroke();
+    });
+    splatter(ctx, -w * 0.22, -h * 0.16, w * 0.20,
+      spec.oil || "#fbbf24", 900 + w, 16);
+    splatter(ctx, w * 0.26, -h * 0.22, w * 0.16,
+      spec.oil || "#fbbf24", 1200 + w, 12);
+    // exhaust pipes with heat glow
+    [-0.14, 0.14].forEach(function (ex) {
+      ctx.fillStyle = "#57534e";
+      rr(ctx, ex * w - w * 0.045, -h * 0.10, w * 0.09, h * 0.10,
+        w * 0.03); ctx.fill();
+      ctx.fillStyle = "#1c1917";
+      ctx.beginPath();
+      ctx.ellipse(ex * w, -h * 0.015, w * 0.032, h * 0.028, 0, 0, 7);
+      ctx.fill();
+    });
     ctx.strokeStyle = "rgba(30,10,5,0.65)"; ctx.lineWidth = Math.max(2, w * 0.016);
-    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.38, -h * 0.04); ctx.lineTo(-w * 0.34, -h * 0.44);
+    ctx.quadraticCurveTo(-w * 0.32, -h * 0.58, -w * 0.18, -h * 0.60);
+    ctx.lineTo(w * 0.18, -h * 0.60);
+    ctx.quadraticCurveTo(w * 0.32, -h * 0.58, w * 0.34, -h * 0.44);
+    ctx.lineTo(w * 0.38, -h * 0.04);
+    ctx.quadraticCurveTo(0, h * 0.04, -w * 0.38, -h * 0.04);
+    ctx.closePath(); ctx.stroke();
     // lantern pole on the right rear corner, lit in oil colour
     ctx.strokeStyle = "#451a03"; ctx.lineWidth = Math.max(2, w * 0.02);
     ctx.beginPath();
@@ -481,16 +812,43 @@
     ctx.quadraticCurveTo(w * 0.52, -h * 0.85, w * 0.40, -h * 1.02);
     ctx.stroke();
     lantern(ctx, w * 0.40, -h * 0.94, w * 0.085, spec.oil || "#fbbf24");
-    // big rear wheels + hubs
-    ctx.fillStyle = "#0b1120";
+    // big rear wheels: shaded tyre, tread bars, spoked hubs,
+    // oil spray kicked up behind them
     [[-0.52, -0.38], [0.31, -0.38]].forEach(function (wh) {
+      var tg = ctx.createLinearGradient(wh[0] * w, 0,
+        (wh[0] + 0.21) * w, 0);
+      tg.addColorStop(0, "#1f2937"); tg.addColorStop(0.5, "#030712");
+      tg.addColorStop(1, "#374151");
+      ctx.fillStyle = tg;
       rr(ctx, wh[0] * w, wh[1] * h, w * 0.21, h * 0.42, w * 0.06); ctx.fill();
+      ctx.strokeStyle = "rgba(229,231,235,0.5)";
+      ctx.lineWidth = Math.max(1.5, w * 0.012);
+      for (var tr = 0; tr < 5; tr++) {
+        var ty = wh[1] * h + h * 0.06 + tr * h * 0.085;
+        ctx.beginPath();
+        ctx.moveTo(wh[0] * w + w * 0.02, ty);
+        ctx.lineTo((wh[0] + 0.19) * w, ty - h * 0.03);
+        ctx.stroke();
+      }
     });
+    splatter(ctx, -w * 0.46, h * 0.05, w * 0.24,
+      spec.oil || "#fbbf24", 2100 + w, 20);
+    splatter(ctx, w * 0.46, h * 0.05, w * 0.24,
+      spec.oil || "#fbbf24", 2400 + w, 20);
     [-0.415, 0.415].forEach(function (hx) {
       ctx.fillStyle = "#e5e7eb";
-      ctx.beginPath(); ctx.arc(hx * w, -h * 0.17, w * 0.05, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(hx * w, -h * 0.17, w * 0.055, 0, 7); ctx.fill();
+      ctx.strokeStyle = "#6b7280"; ctx.lineWidth = Math.max(1.5, w * 0.01);
+      for (var sp = 0; sp < 5; sp++) {
+        var sa = sp / 5 * Math.PI * 2 + 0.4;
+        ctx.beginPath();
+        ctx.moveTo(hx * w, -h * 0.17);
+        ctx.lineTo(hx * w + Math.cos(sa) * w * 0.05,
+          -h * 0.17 + Math.sin(sa) * w * 0.05);
+        ctx.stroke();
+      }
       ctx.fillStyle = spec.body;
-      ctx.beginPath(); ctx.arc(hx * w, -h * 0.17, w * 0.024, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(hx * w, -h * 0.17, w * 0.026, 0, 7); ctx.fill();
     });
     // rear wing
     ctx.fillStyle = spec.trim;
@@ -510,13 +868,36 @@
     ctx.moveTo(-w * 0.12, -h * 0.62); ctx.lineTo(-w * 0.20, -h * 0.50);
     ctx.moveTo(w * 0.12, -h * 0.62); ctx.lineTo(w * 0.20, -h * 0.50);
     ctx.stroke();
-    // helmet in kart colour, white stripe, visor
-    ctx.fillStyle = spec.body;
+    // gloves on the wheel + flowing scarf in trim colour
+    ctx.fillStyle = "#fffbeb";
+    [-0.20, 0.20].forEach(function (gx) {
+      ctx.beginPath(); ctx.arc(gx * w, -h * 0.50, w * 0.042, 0, 7);
+      ctx.fill();
+    });
+    ctx.strokeStyle = spec.trim; ctx.lineWidth = w * 0.04;
+    ctx.beginPath();
+    ctx.moveTo(w * 0.10, -h * 0.70);
+    ctx.quadraticCurveTo(w * 0.28, -h * 0.76, w * 0.36, -h * 0.64);
+    ctx.stroke();
+    // helmet in kart colour: gradient shell, white stripe,
+    // visor with sky reflection, lit highlight
+    var hg = ctx.createRadialGradient(-w * 0.05, -h * 0.90,
+      w * 0.02, 0, -h * 0.82, w * 0.17);
+    hg.addColorStop(0, "#ffffff"); hg.addColorStop(0.35, spec.body);
+    hg.addColorStop(1, spec.trim);
+    ctx.fillStyle = hg;
     ctx.beginPath(); ctx.arc(0, -h * 0.82, w * 0.155, 0, 7); ctx.fill();
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(-w * 0.032, -h * 0.82 - w * 0.155, w * 0.064, w * 0.20);
-    ctx.fillStyle = "rgba(15,23,42,0.85)";
+    ctx.fillStyle = "rgba(15,23,42,0.88)";
     rr(ctx, -w * 0.13, -h * 0.82 - w * 0.045, w * 0.26, w * 0.075, w * 0.035);
+    ctx.fill();
+    ctx.fillStyle = "rgba(125,211,252,0.85)";
+    rr(ctx, -w * 0.11, -h * 0.82 - w * 0.038, w * 0.10, w * 0.028, w * 0.014);
+    ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.9)";
+    ctx.beginPath();
+    ctx.ellipse(-w * 0.07, -h * 0.90, w * 0.035, w * 0.02, -0.6, 0, 7);
     ctx.fill();
     accessory(ctx, spec.accessory, w, h);
     ctx.fillStyle = "#ffffff"; ctx.globalAlpha = 0.92;
@@ -746,34 +1127,50 @@
     return h;
   }
 
-  // Minimap: alley loop, 3 gold toll-shortcut chords, dots.
+  // Minimap shortcut finder: alley loop, all 12 gold toll
+  // cuts of this circuit as chords + coin gates, kart dots.
   function minimap(ctx, x, y, w, h) {
-    ctx.fillStyle = "rgba(255,251,235,0.95)";
+    ctx.fillStyle = "rgba(120,53,15,0.35)";
+    rr(ctx, x + 5, y + 6, w, h, 14); ctx.fill();
+    var mg = ctx.createLinearGradient(x, y, x, y + h);
+    mg.addColorStop(0, "#fffbeb"); mg.addColorStop(1, "#fde68a");
+    ctx.fillStyle = mg;
     rr(ctx, x, y, w, h, 14); ctx.fill();
-    ctx.strokeStyle = "#d97706"; ctx.lineWidth = 3;
+    ctx.strokeStyle = "#92400e"; ctx.lineWidth = 4;
     rr(ctx, x, y, w, h, 14); ctx.stroke();
+    lantern(ctx, x + 6, y + 4, 9, "#fbbf24");
+    lantern(ctx, x + w - 6, y + 4, 9, "#f472b6");
     var cx = x + w / 2, cy = y + h / 2;
     function pt(a, rad) {
       return [cx + Math.cos(a) * w * 0.38 * rad,
               cy + Math.sin(a) * h * 0.36 * rad];
     }
-    ctx.strokeStyle = "#a8a29e"; ctx.lineWidth = 6; ctx.lineCap = "round";
+    // 12 toll cuts first (under the loop): gold chords
+    for (var cut = 0; cut < 12; cut++) {
+      var a = cut / 12 * Math.PI * 2 + 0.26;
+      var p1 = pt(a, 1), p2 = pt(a + 0.52, 0.58);
+      ctx.strokeStyle = cut % 2 ? "#f59e0b" : "#b45309";
+      ctx.lineWidth = 3.5; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(p1[0], p1[1]);
+      ctx.lineTo(p2[0], p2[1]); ctx.stroke();
+    }
+    // the alley loop itself, thick and dark over the chords
+    ctx.strokeStyle = "#44403c"; ctx.lineWidth = 10; ctx.lineCap = "round";
     ctx.beginPath();
     for (var i = 0; i <= 40; i++) {
-      var a = i / 40 * Math.PI * 2;
-      var p = pt(a, 1 + 0.07 * Math.sin(a * 2));
+      var a2 = i / 40 * Math.PI * 2;
+      var p = pt(a2, 1 + 0.07 * Math.sin(a2 * 2));
       if (i === 0) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]);
     }
     ctx.stroke();
-    ctx.strokeStyle = "rgba(24,10,38,0.85)"; ctx.lineWidth = 2;
+    ctx.strokeStyle = "#fffbeb"; ctx.lineWidth = 2;
     ctx.setLineDash([5, 5]); ctx.stroke(); ctx.setLineDash([]);
-    ctx.strokeStyle = "#fbbf24"; ctx.lineWidth = 5;
-    [0.4, 2.5, 4.6].forEach(function (a) {
-      var p1 = pt(a, 1), p2 = pt(a + 0.85, 0.55);
-      ctx.beginPath(); ctx.moveTo(p1[0], p1[1]);
-      ctx.lineTo(p2[0], p2[1]); ctx.stroke();
-      coin(ctx, (p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2, 17);
-    });
+    // coin gates where each cut leaves the loop
+    for (var gate = 0; gate < 12; gate++) {
+      var ga = gate / 12 * Math.PI * 2 + 0.26;
+      var gp = pt(ga, 1);
+      coin(ctx, gp[0], gp[1], 12);
+    }
     [["#f59e0b", 5.6, 9], ["#e879f9", 5.85, 8], ["#22d3ee", 0.8, 6],
      ["#f87171", 1.7, 6], ["#34d399", 3.4, 6]].forEach(function (d) {
       var p = pt(d[1], 1);
@@ -860,7 +1257,9 @@
     star: star, driftStars: driftStars, itemBox: itemBox, coin: coin,
     gantry: gantry, sign: sign, tower: tower, minimap: minimap,
     trophy: trophy, lantern: lantern, lanterns: lanterns,
-    medal: medal, roadPaint: roadPaint,
+    medal: medal, roadPaint: roadPaint, brush: brush,
+    splatter: splatter, spinRing: spinRing, badge: badge,
+    tree: tree,
     countdownLights: countdownLights
   };
 })();
