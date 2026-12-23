@@ -227,9 +227,9 @@
     ctx.fillStyle = "#c1121f"; ctx.textAlign = "left";
     ctx.font = "900 21px system-ui, sans-serif";
     ctx.fillText("LANTERN ALLEY GP", 14, 29);
-    // No meta ticker: depth is proven in-scene (signpost, cup
-    // grandstand, corner boards in chase.js), not listed up top.
-    // Centre names where you are racing, like a real broadcast.
+    // No meta ticker: depth is one small cup banner in-scene
+    // (chase.js), not listed up top. Centre names where you are
+    // racing, like a real broadcast.
     ctx.fillStyle = "#33240a"; ctx.textAlign = "center";
     ctx.font = "900 16px system-ui, sans-serif";
     ctx.fillText(Track.circuit.cup + " · " + Track.circuit.name, 540, 28);
@@ -241,7 +241,7 @@
     drawStrip(ctx, race, W, H, {
       pos: "2ND", posSub: "OF 12",
       centre: "PAY 8 COINS · SAVE 6 SECONDS",
-      centreSub: "23 SOUP SLICKS DOWN · GAP TO VEX 0.4s",
+      centreSub: "YOUR SOUP SLICKS STAY ON THE ROAD — 23 DOWN",
       coins: "9 COINS", item: "CHILI BOOST", speed: "98", drift: 0.72
     });
     ctx.restore();
