@@ -58,6 +58,8 @@
         driftCharge: 0, drifting: false, lastPaintS: -999,
         finished: false, finishTime: 0,
         tideLine: null, tideKey: "", inTide: false,
+        form: "wheel", formT: 0, wrongForm: false,
+        wrongT: 0, lastItem: null, gateKey: "",
         tollKey: "", boxKey: "", slickCooldown: 0
       };
     });
@@ -80,6 +82,14 @@
         rivalTideSpin: false, rivalTideName: "",
         rivalHighLoss: 0, rivalHighName: "",
         choices: {}, finishPlace: null, won: false
+      },
+      neededForm: "wheel", twoPlayer: false,
+      triform: {         // transform ledger, both branches
+        transforms: 0, playerTransforms: 0,
+        wrongSeconds: 0, wrongFormNow: false,
+        rivalWinged: false, rivalWingGain: 0,
+        rivalName: "", gatesHit: 0, finishPlace: null,
+        won: false, winMargin: 0
       },
       oil: [],           // {s, lane, owner} painted tiles
       slicks: [          // soup left on the road, all race
@@ -131,6 +141,38 @@
 
   function say(msg) { race.message = msg; race.messageT = 2.6; }
 
+  // TRIFORM: section by lap fraction — wheel road,
+  // wing sky gap, fin flooded causeway, every circuit.
+  function neededForm(k) {
+    var f = lapFrac(k);
+    return f < 1 / 3 ? "wheel" : f < 2 / 3 ? "wing" : "fin";
+  }
+  function transform(k, form) {
+    if (k.form === form || k.formT > 0) return false;
+    k.form = form;
+    k.formT = D.TRANSFORM_COAST_S;   // 1.2s coasting cost
+    race.triform.transforms++;
+    if (k.idx === 0) {
+      race.triform.playerTransforms++;
+      say("TRANSFORM " + form.toUpperCase() + " — COAST 1.2s");
+    }
+    // Rival who transforms in time gains on you in-world:
+    // Vex wings the lap-2 gap and the ledger stamps -2.1s.
+    if (k.idx === 1 && form === "wing" && k.lap >= 2 &&
+        !race.triform.rivalWinged) {
+      race.triform.rivalWinged = true;
+      race.triform.rivalWingGain = 2.1;
+      race.triform.rivalName = k.name;
+      k.boostT = Math.max(k.boostT, 2.6);
+      say("VEX WINGED −2.1s — TRANSFORM!");
+    }
+    return true;
+  }
+  function cycleForm(k) {
+    var order = ["wheel", "wing", "fin"];
+    transform(k, order[(order.indexOf(k.form) + 1) % 3]);
+  }
+
   // Paint one oil tile under a drifting kart; repainting a
   // rival tile contests it to the new owner's colour.
   function paintOil(k) {
@@ -171,6 +213,7 @@
     if (k.item === null || k.spinT > 0) return;
     var it = I.ITEMS[k.item];
     var power = it.power || 1;
+    k.lastItem = it.name.split(" ")[0].toUpperCase();
     k.item = null;
     if (it.effect === "boost") {
       k.boostT = 2.2 * power;
@@ -213,7 +256,7 @@
             (!ahead || o.s < ahead.s)) ahead = o;
       });
       if (ahead && ahead.shieldT <= 0) {
-        ahead.spinT = 1.8 * power; ahead.speed *= 0.3;
+        ahead.spinT = (it.spin || 1.8) * power; ahead.speed *= 0.3;
         if (k.idx === 0) { A.spin(); say(ahead.name + " SPUN!"); }
         if (ahead.idx === 0) { A.spin(); say("SPUN BY " + k.name); }
       } else if (k.idx === 0) say(it.name.toUpperCase() + " FIZZLES");
@@ -225,11 +268,22 @@
     var isPlayer = k.idx === 0;
     var steer = 0;
     if (isPlayer && race.state === "race") {
-      if (keys.ArrowLeft || keys.KeyA) steer -= 1;
-      if (keys.ArrowRight || keys.KeyD) steer += 1;
+      if (keys.KeyA || (!race.twoPlayer && keys.ArrowLeft)) steer -= 1;
+      if (keys.KeyD || (!race.twoPlayer && keys.ArrowRight)) steer += 1;
       k.lane += steer * dt * 1.7;
-      if (keys.ShiftLeft || keys.ShiftRight) useItem(k);
-      if (keys.Space && k.item !== null) useItem(k);
+      if (keys.ShiftLeft || keys.Space) useItem(k);
+      if (keys.KeyT) { cycleForm(k); keys.KeyT = false; }
+      if (keys.Digit1) transform(k, "wheel");
+      if (keys.Digit2) transform(k, "wing");
+      if (keys.Digit3) transform(k, "fin");
+    } else if (race.twoPlayer && k.idx === 1 &&
+        race.state === "race") {
+      // 2 PLAYERS split: P2 is Vex, arrows + ShiftRight.
+      if (keys.ArrowLeft) steer -= 1;
+      if (keys.ArrowRight) steer += 1;
+      k.lane += steer * dt * 1.7;
+      if (keys.ShiftRight) useItem(k);
+      if (keys.Slash) { cycleForm(k); keys.Slash = false; }
     } else if (race.state === "race") {
       var target = Math.sin(race.time * 0.35 + k.idx * 1.7) * 0.6;
       // AI sometimes takes the toll lane, sometimes free
@@ -248,6 +302,11 @@
       steer = Math.max(-1, Math.min(1, (target - k.lane) * 2));
       k.lane += steer * dt * 1.15;
       if (k.item !== null && Math.random() < dt * 0.25) useItem(k);
+      // AI transforms at the gate; one rival per lap is
+      // caught wrong and bleeds -18 where you can see it.
+      var needAI = neededForm(k);
+      if (k.form !== needAI && k.idx % 7 !== 3)
+        transform(k, needAI);
     }
     k.lane = Math.max(-1.05, Math.min(1.05, k.lane));
 
@@ -257,6 +316,7 @@
     // EARNS an item by play, no box needed.
     var wasDrifting = k.drifting;
     k.drifting = race.state === "race" && k.spinT <= 0 &&
+      k.form === "wheel" && k.formT <= 0 &&
       Math.abs(steer) > 0.55 && k.speed > 22;
     if (k.drifting) {
       k.driftCharge = Math.min(1, k.driftCharge + dt * 0.55);
@@ -289,6 +349,32 @@
     }
 
     var top = 52 * (0.82 + k.skill * 0.24);
+    // TRIFORM state: needed form, transform coast, and
+    // the wrong-form loss (-18 km/h = -5 speed units).
+    var need = neededForm(k);
+    if (isPlayer) race.neededForm = need;
+    k.wrongForm = race.state === "race" && k.form !== need;
+    if (k.formT > 0) { k.formT -= dt; top -= 3; }
+    if (k.wrongForm) {
+      top -= D.WRONG_FORM_PENALTY_KMH / 3.6;
+      k.wrongT += dt;
+      if (isPlayer) {
+        race.triform.wrongSeconds += dt;
+        race.triform.wrongFormNow = true;
+      }
+    } else if (isPlayer) race.triform.wrongFormNow = false;
+    if (!k.wrongForm && k.form === "wing") top += 4; // glide
+    if (!k.wrongForm && k.form === "fin") top += 5;  // current
+    var gateKey = k.lap + ":" + need;
+    if (race.state === "race" && k.gateKey !== gateKey) {
+      k.gateKey = gateKey;
+      if (isPlayer) {
+        race.triform.gatesHit++;
+        say(need.toUpperCase() + " GATE — " +
+          (k.form === need ? "RIGHT FORM!"
+            : "WRONG FORM −18! PRESS T"));
+      }
+    }
     if (k.boostT > 0) { top += 14; k.boostT -= dt; }
     if (k.shieldT > 0) k.shieldT -= dt;
     if (k.slickCooldown > 0) k.slickCooldown -= dt;
@@ -497,9 +583,11 @@
           computePlace();
           race.tide.finishPlace = race.place;
           race.tide.won = race.place === 1;
+          race.triform.finishPlace = race.place;
+          race.triform.won = race.place === 1;
           race.state = "finish"; A.finish();
           say(race.place === 1
-            ? "1ST PLACE — TIDE LINE HELD, YOU WIN!"
+            ? "1ST PLACE — RIGHT FORM EVERY GATE, YOU WIN!"
             : "FINISH — P" + race.place);
           // photo-finish gap to the nearest rival, hundredths
           var rival = race.karts[1];
@@ -584,7 +672,7 @@
     });
     R.tower(ctx, 764, 148, 250,
       "LAP " + Math.min(3, me.lap) + "/3 · STANDINGS", rows,
-      "72 LAYOUTS · 24 ITEMS");
+      "24 CIRCUITS · 12 ITEMS");
     if (race.tide.tideOpen && me.lap >= 3 &&
         race.state === "race") {
       // flooded low line, left of the divider, in-world
@@ -624,10 +712,10 @@
   function drawShot(n) {
     var S = window.GGP_SCENES;
     var stubs = {
-      1: { lap: 3, place: 2, coins: 9, item: 1, kmh: 172, drift: 0.97, oil: true, message: "" },
-      2: { lap: 1, place: 8, coins: 9, item: null, kmh: 96, drift: 0.3, oil: false, message: "" },
-      3: { lap: 3, place: 2, coins: 12, item: 17, kmh: 168, drift: 0.97, oil: true, message: "" },
-      4: { lap: 3, place: 1, coins: 14, item: 15, kmh: 161, drift: 0.5, oil: false, message: "" }
+      1: { lap: 2, place: 2, coins: 9, item: 2, kmh: 184, drift: 0.97, oil: true, form: "wing", need: "wing", wrong: false, gap: 0.3 },
+      2: { lap: 1, place: 8, coins: 9, item: 0, kmh: 96, drift: 0.3, oil: false, form: "wheel", need: "wheel", wrong: false, gap: 2.4 },
+      3: { lap: 3, place: 3, coins: 12, item: 0, kmh: 141, drift: 0.4, oil: false, form: "wheel", need: "wing", wrong: true, gap: 2.1 },
+      4: { lap: 3, place: 1, coins: 14, item: 10, kmh: 176, drift: 0.97, oil: false, form: "wing", need: "wing", wrong: false, gap: 0 }
     };
     var st = stubs[n];
     if (n === 1) S.cover(ctx, shotT);
@@ -642,7 +730,12 @@
     race.driftCharge = st.drift;
     race.driftTier = st.drift >= 0.92 ? 3 : st.drift >= 0.66 ? 2 : 0;
     race.onOil = st.oil;
-    race.message = st.message;
+    race.message = "";
+    race.karts[0].form = st.form;
+    race.karts[0].wrongForm = st.wrong;
+    race.karts[0].lastItem = "SOUP";
+    race.neededForm = st.need;
+    race.comeback.gapToLeader = st.gap;
     window.GGP_HUD.strip(ctx, race);
   }
 
@@ -673,6 +766,10 @@
         .indexOf(e.code) >= 0) e.preventDefault();
     if (e.code === "Enter" && race.state === "cover") start(race.circuit);
     if (e.code === "KeyR") start(race.circuit);
+    if (e.code === "KeyP") {
+      race.twoPlayer = !race.twoPlayer;
+      say(race.twoPlayer ? "2 PLAYERS — P2 ARROWS" : "1 PLAYER");
+    }
     if (e.code === "KeyC" && race.state === "cover") {
       race = newRace((race.circuit + 1) % D.CIRCUITS.length);
       computePlace();
@@ -710,13 +807,17 @@
       c.lastSplit = race.lastSplit;
       c.comeback = race.comeback;
       c.tide = race.tide;
+      c.triform = race.triform;
+      c.twoPlayer = race.twoPlayer;
       c.namedCorners = circ().corners.filter(function (cn) {
         return cn.signposted; }).map(function (cn) {
         return cn.name; });
       return c;
     },
     start: start,
-    step: step
+    step: step,
+    transform: transform,
+    neededForm: neededForm
   };
 
   requestAnimationFrame(frame);

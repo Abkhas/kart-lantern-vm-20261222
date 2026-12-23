@@ -777,8 +777,8 @@
       coin(ctx, (p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2, 17);
     });
     // named-corner dots + labels on the racing line
-    var cornerLabels = [[0.4, "LANTERN BEND", 1],
-      [2.5, "SOUP HAIRPIN", -1], [4.6, "MARKET CHICANE", 1]];
+    var cornerLabels = [[0.4, "LIGHTHOUSE", 1],
+      [2.5, "SKY GAP", -1], [4.6, "FLOODWAY", 1]];
     cornerLabels.forEach(function (cl) {
       var p = pt(cl[0], 1);
       ctx.fillStyle = "#dc2626";

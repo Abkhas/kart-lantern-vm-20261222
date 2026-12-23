@@ -62,6 +62,20 @@
     { name: "Dawn Market", sky: "#f59e0b", gateSide: -1, mirror: -1 }
   ];
   var MEDAL_TIERS = ["Gold", "Silver", "Bronze"];
+  // TRIFORM: every circuit is 3 form-sections in order —
+  // WHEEL cliff road, WING sky gap, FIN flooded causeway.
+  // Transforming is free but coasts 1.2s; wrong form
+  // bleeds 18 km/h until you change.
+  var FORMS = [
+    { id: "wheel", name: "WHEEL", terrain: "cliff road",
+      note: "drift tiers live here" },
+    { id: "wing", name: "WING", terrain: "sky gap",
+      note: "glide, no drift, wind push" },
+    { id: "fin", name: "FIN", terrain: "flooded causeway",
+      note: "current boost" }
+  ];
+  var WRONG_FORM_PENALTY_KMH = 18;
+  var TRANSFORM_COAST_S = 1.2;
   function buildCircuit(i) {
     var cup = Math.floor(i / 3), corners = [], shortcuts = [], c, s;
     for (c = 0; c < 12; c++) corners.push({ n: c + 1,
@@ -70,17 +84,17 @@
     // Home circuit corners are signposted in-world and
     // labelled on the minimap racing line.
     if (i === 0) {
-      corners[1].name = "Lantern Bend";
-      corners[4].name = "Soup Hairpin";
-      corners[7].name = "Market Chicane";
+      corners[1].name = "Lighthouse Bend";
+      corners[4].name = "Sky Gap";
+      corners[7].name = "Flood Causeway";
       corners[1].signposted = corners[4].signposted =
         corners[7].signposted = true;
     }
     for (s = 0; s < 3; s++) shortcuts.push({ n: s + 1,
       id: i * 3 + s + 1,               // alley 1..72, discovery ledger
       name: CIRCUIT_NAMES[i].split(" ")[0] + " Hidden Alley " + (s + 1),
-      alleyMouth: ["Lantern Bend", "Soup Hairpin",
-        "Market Chicane"][s],          // corner the mouth hides at
+      alleyMouth: ["Lighthouse Bend", "Sky Gap",
+        "Flood Causeway"][s],          // corner the mouth hides at
       glowUntilFound: true,
       at: 0.18 + s * 0.31, side: s % 2 === 0 ? 1 : -1,
       tollCoins: 8, savesSeconds: 6, cutMetres: 72 + ((i + s) % 4) * 12,
@@ -103,7 +117,13 @@
           driftTier: tier === "Gold" ? 3 : tier === "Silver" ? 2 : 1 });
       });
     });
+    var sections = FORMS.map(function (f, fi) {
+      return { form: f.id, name: f.name, terrain: f.terrain,
+        from: fi / 3, to: (fi + 1) / 3,
+        gate: CIRCUIT_NAMES[i] + " " + f.name + " GATE" };
+    });
     return { idx: i, name: CIRCUIT_NAMES[i], cup: CUPS[cup].name,
+      sections: sections,
       cupIdx: cup, hue: CUPS[cup].hue, region: CUPS[cup].region,
       circuitCup: CIRCUIT_NAMES[i] + " Cup",
       length: 2600 + (i % 6) * 220, laps: 3, corners: corners,
@@ -122,11 +142,15 @@
       medals += c.medals.length;
     });
     return { circuits: CIRCUITS.length, cups: CUPS.length,
+      forms: FORMS.length, sections: CIRCUITS.length * 3,
+      players: 2,
       circuitCups: CIRCUITS.length, layouts: layouts,
       shortcuts: shortcuts, corners: corners, medals: medals,
       champions: CHAMPIONS.length, trophies: trophies };
   }
   window.GGP_DATA = { CUPS: CUPS, CIRCUITS: CIRCUITS,
+    FORMS: FORMS, WRONG_FORM_PENALTY_KMH: WRONG_FORM_PENALTY_KMH,
+    TRANSFORM_COAST_S: TRANSFORM_COAST_S,
     CHAMPIONS: CHAMPIONS, TROPHY_KINDS: TROPHY_KINDS,
     LAYOUT_VARIANTS: LAYOUT_VARIANTS, MEDAL_TIERS: MEDAL_TIERS,
     counts: counts };
