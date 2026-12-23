@@ -281,10 +281,12 @@
       ctx.font = "900 " + Math.round(28 * s) + "px system-ui, sans-serif";
       ctx.fillText(l2, cx, cy - h * 0.12);
     }
-    var s = Math.min(0.60, pc.s * 0.92);
-    sign(pl.x - 215 * s, pl.y - postH + 30 * s, s, "#ffb703", "#3a2403",
+    // kart20: signs smaller and hung higher, pushed toward the
+    // kerbs so the road centre and the pack stay uncovered.
+    var s = Math.min(0.52, pc.s * 0.82);
+    sign(pl.x - 190 * s, pl.y - postH - 6 * s, s, "#ffb703", "#3a2403",
       "PAY 8¢", "alley −6s");
-    sign(pr.x - 285 * s, pl.y - postH + 72 * s, s, "#123a5c", "#dff3ff",
+    sign(pr.x - 340 * s, pl.y - postH + 58 * s, s, "#123a5c", "#dff3ff",
       "FREE +6s", "coins inside");
   }
 
@@ -295,7 +297,7 @@
     ctx.translate(x, y); ctx.scale(s, s);
     // Spun = visibly sideways, never upright under a banner.
     var tilt = k.spin > 0 ? 0.62 + Math.sin(time * 9) * 0.16
-      : k.driftCharge > 0 ? -0.3 : (k.steerVis || 0) * 0.06;
+      : k.driftCharge > 0 ? -0.18 : (k.steerVis || 0) * 0.06;
     ctx.rotate(tilt);
     ctx.fillStyle = "rgba(255,210,160,0.22)";
     [[-58, 42, 26], [58, 42, 26]].forEach(function (d) {
@@ -306,7 +308,7 @@
     if (k.spin > 0) { // soup splash + skid ring: causality you can see
       ctx.fillStyle = "rgba(255,150,30,0.97)";
       ctx.strokeStyle = "#7a3a00"; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.ellipse(0, 40, 118, 27, 0, 0, 6.29);
+      ctx.beginPath(); ctx.ellipse(0, 40, 94, 22, 0, 0, 6.29);
       ctx.fill(); ctx.stroke();
       ctx.fillStyle = "rgba(255,240,200,0.95)";
       ctx.beginPath(); ctx.ellipse(-30, 34, 54, 12, -0.25, 0, 6.29); ctx.fill();
@@ -320,8 +322,8 @@
         ctx.fill();
       }
       ctx.strokeStyle = "rgba(30,16,48,0.85)"; ctx.lineWidth = 7;
-      ctx.beginPath(); ctx.ellipse(0, 42, 112, 24, 0, 0.3, 2.6); ctx.stroke();
-      ctx.beginPath(); ctx.ellipse(0, 42, 112, 24, 0, 3.4, 5.8); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(0, 42, 90, 20, 0, 0.3, 2.6); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(0, 42, 90, 20, 0, 3.4, 5.8); ctx.stroke();
     }
     if (k.driftCharge > 0 && k.spin <= 0) { // drift smoke + skid arcs
       ctx.strokeStyle = "rgba(30,16,48,0.8)"; ctx.lineWidth = 8;
@@ -506,14 +508,16 @@
       var text = k.spin > 0 ? "P" + k.pos + " VEX SPUN ON YOUR SOUP!" : label;
       ctx.save();
       ctx.rotate(-tilt);
-      ctx.font = "900 " + (k.spin > 0 ? 19 : 21) + "px system-ui, sans-serif";
-      var w = ctx.measureText(text).width + 26;
+      // kart20: pill smaller and tucked closer to its kart so it
+      // never floats over neighbouring karts or the road centre.
+      ctx.font = "900 " + (k.spin > 0 ? 17 : 19) + "px system-ui, sans-serif";
+      var w = ctx.measureText(text).width + 22;
       ctx.fillStyle = k.spin > 0 ? "#e63946"
         : k.isPlayer ? "rgba(255,210,63,0.97)" : "rgba(181,23,158,0.97)";
-      Render.roundRect(ctx, -w / 2, k.isVex ? -132 : -118, w, 34, 9); ctx.fill();
+      Render.roundRect(ctx, -w / 2, k.isVex ? -122 : -110, w, 30, 9); ctx.fill();
       ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2.5; ctx.stroke();
       ctx.fillStyle = k.isPlayer && k.spin <= 0 ? "#2a1e03" : "#ffffff";
-      ctx.fillText(text, 0, k.isVex ? -108 : -94);
+      ctx.fillText(text, 0, k.isVex ? -101 : -89);
       ctx.restore();
     }
     ctx.restore();
@@ -568,11 +572,11 @@
   }
 
   // ONE subtle depth cue, in play: a small cup banner hung at the
-  // left kerb — eight tiny cups, current cup lit. No grandstand,
+  // left kerb — four tiny cups, current cup lit. No grandstand,
   // no signpost stack, no corner boards: those three competed
   // with the karts and buried the pack at sheet size. The season
-  // depth (8 cups / 16 circuits) is one quiet banner; the race
-  // itself — big karts, soup pool, toll fork — owns the frame.
+  // depth (4 cups / 16 circuits) is one quiet banner; the race
+  // itself — road, pack, soup pool, toll fork — owns the frame.
   function drawDepthProps(ctx, cam, race, W) {
     var route = Track.mainRoute;
     function roadside(ahead, lat) {
@@ -595,10 +599,10 @@
       ctx.fillStyle = "#ffe9bd"; ctx.textAlign = "center";
       ctx.font = "900 " + Math.round(20 * gw) + "px system-ui, sans-serif";
       ctx.fillText(Track.circuit.cup, gs.x, gs.y - sh + 22 * gw);
-      for (var ci = 0; ci < 8; ci++) { // the eight cups, in a row
-        var cx = gs.x - sw / 2 + (ci + 0.5) * sw / 8;
+      for (var ci = 0; ci < 4; ci++) { // the four cups, in a row
+        var cx = gs.x - sw / 2 + (ci + 0.5) * sw / 4;
         var cy = gs.y - sh + 62 * gw, cr = 11 * gw;
-        var lit = Math.floor(Track.circuitIdx / 2) === ci;
+        var lit = Math.floor(Track.circuitIdx / 4) === ci;
         ctx.fillStyle = lit ? "#ffd23f" : "rgba(255,210,63,0.45)";
         ctx.beginPath();
         ctx.moveTo(cx - cr, cy - cr); ctx.lineTo(cx + cr, cy - cr);
@@ -614,7 +618,7 @@
       }
       ctx.fillStyle = "rgba(255,233,189,0.9)";
       ctx.font = "900 " + Math.round(15 * gw) + "px system-ui, sans-serif";
-      ctx.fillText("8 CUPS · 16 CIRCUITS", gs.x, gs.y - 14 * gw);
+      ctx.fillText("4 CUPS · 16 CIRCUITS", gs.x, gs.y - 14 * gw);
     }
   }
 
@@ -635,11 +639,14 @@
       // Depth + side culling: stalls on far loop arms must not pile
       // through the curve into the chase frame (declutter verdict).
       var coverScene = race.state === "cover";
-      var maxFwd = kind === "stall" || kind === "crowd" ? (coverScene ? 620 : 520)
+      // kart20: props pushed to the edges and culled sooner on the
+      // cover; coins/boxes start further out so no coin wall forms
+      // in the foreground. The road owns the centre.
+      var maxFwd = kind === "stall" || kind === "crowd" ? (coverScene ? 560 : 520)
         : kind === "kart" ? 1050 : 720;
       var maxSide = kind === "stall" || kind === "crowd"
-        ? (coverScene ? 300 : 300) : 380;
-      var minFwd = (kind === "coin" || kind === "box") ? 95 : 24;
+        ? (coverScene ? 340 : 300) : 380;
+      var minFwd = (kind === "coin" || kind === "box") ? 150 : 24;
       if (pr.fwd > minFwd && pr.fwd < maxFwd && Math.abs(pr.side) < maxSide) {
         actors.push({ pr: pr, kind: kind, obj: obj });
       }
@@ -664,7 +671,7 @@
       add(p.x, p.y, "slick", sl);
     });
     Track.crowd.forEach(function (cf, ci) {
-      if (ci % 2 === 0) add(cf.x, cf.y, "crowd", cf);
+      if (ci % 6 === 0) add(cf.x, cf.y, "crowd", cf);
     });
     race.karts.forEach(function (k) {
       if (!k.isPlayer || race.camD !== undefined) add(k.x, k.y, "kart", k);
@@ -681,10 +688,10 @@
     actors.forEach(function (a) {
       var pr = a.pr, s = pr.s;
       if (a.kind === "stall") {
-        if (s > 0.16) stall3d(ctx, pr.x, pr.y, Math.min(0.8, s * 0.72),
+        if (s > 0.16) stall3d(ctx, pr.x, pr.y, Math.min(0.62, s * 0.55),
           a.obj.hue, time, a.obj.seed);
       } else if (a.kind === "coin") {
-        var r = Math.min(22, Math.max(2, 15 * s));
+        var r = Math.min(16, Math.max(2, 11 * s));
         var squash = Math.abs(Math.cos(time * 3.4 + a.obj.spin));
         ctx.fillStyle = "#ffd23f";
         ctx.strokeStyle = "#a86e00"; ctx.lineWidth = Math.max(1, 2.4 * s);
@@ -697,7 +704,7 @@
           ctx.fillText("¢", pr.x, pr.y - r + 6 * s);
         }
       } else if (a.kind === "box") {
-        var bs = Math.min(40, Math.max(5, 27 * s));
+        var bs = Math.min(32, Math.max(5, 22 * s));
         var bob = Math.sin(time * 2.6 + a.obj.bob) * 7 * s;
         ctx.fillStyle = "#4cc9f0";
         Render.roundRect(ctx, pr.x - bs / 2, pr.y - bs - bob, bs, bs, bs * 0.24);
@@ -721,10 +728,10 @@
         // Persistent soup slick: glossy pool, coin spill, lap flag.
         var ss = Math.min(s, 0.95);
         var mine = a.obj.owner === 0;
-        var sr = Math.max(4, (mine ? 54 : 34) * ss);
-        ctx.fillStyle = mine ? "rgba(255,150,30,0.96)"
-          : "rgba(255,190,90,0.55)";
-        ctx.strokeStyle = "#7a3a00"; ctx.lineWidth = Math.max(2, 4 * s);
+        var sr = Math.max(4, (mine ? 36 : 20) * ss);
+        ctx.fillStyle = mine ? "rgba(255,140,26,0.97)"
+          : "rgba(255,170,60,0.82)";
+        ctx.strokeStyle = "#7a3a00"; ctx.lineWidth = Math.max(1.5, 3 * s);
         ctx.beginPath();
         ctx.ellipse(pr.x, pr.y, sr, sr * 0.42, 0, 0, 6.29);
         ctx.fill(); ctx.stroke();
@@ -779,10 +786,11 @@
         var k = a.obj;
         var label = k.isVex ? "P" + k.pos + " MADAME VEX"
           : k.isPlayer ? "P" + k.pos + " YOU" : null;
-        // kart19: shrink the pack (~27%) so karts sit ON the road
-        // instead of covering it — road surface, kerbs and lane
-        // paint stay visible between/around every kart.
-        kart3d(ctx, pr.x, pr.y, Math.min(0.98, s * 0.82), k, time,
+        // kart20 clean-3D: pack karts at true road proportion
+        // (~0.38 of projection scale, was 0.82) so three lanes of
+        // karts sit ON a wide road with asphalt visible between
+        // and around every kart — no overlapping mass.
+        kart3d(ctx, pr.x, pr.y, Math.min(0.72, s * 0.44), k, time,
           s > 0.42 ? label : null);
       }
     });
@@ -794,8 +802,8 @@
       var p = race.player;
       var steer = (p.steerVis || 0) * 46;
       var cover = race.state === "cover";
-      kart3d(ctx, (cover ? W / 2 - 248 : W / 2) + steer,
-        cover ? H - 168 : H - 176, cover ? 0.90 : 0.94, p, time,
+      kart3d(ctx, (cover ? W / 2 - 205 : W / 2) + steer,
+        cover ? H - 160 : H - 176, cover ? 0.82 : 0.94, p, time,
         cover ? "P2 YOU" : "P" + p.pos + " YOU");
     }
 

@@ -213,7 +213,7 @@
     placeKart(k);
   }
 
-  // 104 trophies: 6 per circuit + 4 cup-pair + 4 grand (track.js).
+  // 104 trophies: 6 per circuit + 4 cup + 4 grand (track.js).
   // Earned ids persist in localStorage across races.
   function awardTrophies() {
     var owned = [];
@@ -416,8 +416,8 @@
       banner(Track.circuit.cup + " — " + Track.circuit.name,
         "16 circuits · 48 shortcuts · 192 corners · Enter to race", "#ffd23f", 2.4);
     }
-    if (race.state === "cover" && /^Digit[1-8]$/.test(e.code)) {
-      Track.setCircuit((parseInt(e.code.slice(5), 10) - 1) * 2); newRace();
+    if (race.state === "cover" && /^Digit[1-4]$/.test(e.code)) {
+      Track.setCircuit((parseInt(e.code.slice(5), 10) - 1) * 4); newRace();
     }
     if (e.code === "KeyT") {
       race.twoPlayer = !race.twoPlayer;
@@ -491,33 +491,34 @@
       // Pack flanks the player in-frame (grid feel): rivals just
       // behind/beside you at the kerbs, Vex P1 at the gate, item
       // boxes + coin line ahead — cover camera is pulled back/up.
-      place(vex, "main", gate1 - 230, 6, 42, 2, 11, null);
+      place(vex, "main", gate1 - 158, 0, 42, 2, 11, null);
       vex.spin = 0.95; // spun on YOUR lap-1 slick, stars in-scene
-      place(p, "main", gate1 - 300, -30, 148, 2, 9, "chili");
+      place(p, "main", gate1 - 315, -30, 148, 2, 9, "chili");
       p.tollArmed = true; p.boost = 0.9; p.driftCharge = 0.9;
-      // kart19: pack spread out — wider d-gaps, alternating kerb
-      // lanes — so no kart hides another and the road surface
-      // reads between them (kart18 pack was one overlapping mass).
-      place(race.karts[2], "main", gate1 - 344, 50, 142, 2, 7, "dumpling");
-      place(race.karts[3], "main", gate1 - 384, -50, 140, 2, 6, null);
-      place(race.karts[4], "main", gate1 - 424, 48, 137, 2, 8, "firecracker");
-      place(race.karts[5], "main", gate1 - 464, -48, 134, 2, 5, null);
-      place(race.karts[6], "main", gate1 - 504, 46, 131, 2, 4, null);
-      place(race.karts[7], "main", gate1 - 544, -46, 128, 2, 3, null);
-      place(race.karts[8], "main", gate1 - 584, 44, 126, 2, 6, "magnet");
-      place(race.karts[9], "main", gate1 - 624, -44, 124, 2, 2, null);
-      place(race.karts[10], "main", gate1 - 664, 42, 122, 2, 7, "cat");
-      place(race.karts[11], "main", gate1 - 704, -42, 120, 2, 1, null);
+      // kart20 clean-3D: pack AHEAD in two separated lane queues
+      // (lapped traffic + rivals at the fork), Vex spun centre,
+      // the rest small beyond the fork. Asphalt shows between
+      // every kart; behind-camera staging made an overlapping mass.
+      place(race.karts[2], "main", gate1 - 385, -52, 142, 2, 7, "dumpling");
+      place(race.karts[3], "main", gate1 + 36, 44, 140, 2, 6, null);
+      place(race.karts[4], "main", gate1 - 255, -50, 137, 2, 8, "firecracker");
+      place(race.karts[5], "main", gate1 - 70, -44, 134, 2, 5, null);
+      place(race.karts[6], "main", gate1 - 305, 48, 131, 2, 4, null);
+      place(race.karts[7], "main", gate1 - 120, 46, 128, 2, 3, null);
+      place(race.karts[8], "main", gate1 + 52, -38, 126, 2, 6, "magnet");
+      place(race.karts[9], "main", gate1 + 128, 34, 124, 2, 2, null);
+      place(race.karts[10], "main", gate1 + 212, -26, 122, 2, 7, "cat");
+      place(race.karts[11], "main", gate1 + 302, 22, 120, 2, 1, null);
       race.soup = 62;
       race.lane = { you: 62, vex: 25, field: 13 };
       race.cameraKart = p;
       race.cornerName = "LANTERN ELBOW";
       // 23 persistent slicks on the road: yours under Vex (lap 1),
       // the rest scattered lap-1/lap-2 toll spills through the pack.
-      Items.dropSlick(race, 0, "main", gate1 - 230, 6, 1);
+      Items.dropSlick(race, 0, "main", gate1 - 158, 0, 1);
       for (var si = 0; si < 22; si++) {
         Items.dropSlick(race, si % 12, "main",
-          gate1 - 600 + si * 34, ((si * 37) % 81) - 40, si % 3 === 0 ? 2 : 1);
+          gate1 - 660 + si * 36, ((si * 53) % 121) - 60, si % 3 === 0 ? 2 : 1);
       }
       race.slicks.forEach(function (sl) { sl.arm = 0; });
     } else if (n === 2) {

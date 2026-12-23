@@ -5,10 +5,10 @@
 [![reward](https://make.fun/badge/best-kart-racer-game-20261222-1600/Abkhas/kart-lantern-vm-20261222/reward.svg)](https://make.fun/bounty/best-kart-racer-game-20261222-1600?utm_source=github&utm_medium=readme&utm_campaign=best-kart-racer-game-20261222-1600)
 
 **Pay 8 coins for the toll-alley cut or lose 6s to Madame Vex on the hairpin** —
-16 circuits in 8 cups, 64 route lines, 48 priced shortcuts, 192 named
+16 circuits in 4 cups, 64 route lines, 48 priced shortcuts, 192 named
 corners, 12 karts, 12 comeback items, 104 trophies, local 2P, 3 laps,
 24 item boxes, 72 coins, 36 daylight-market stalls and drift boost.
-Press `C` on the cover to cycle circuits, `1`–`8` to jump cups, `T` for
+Press `C` on the cover to cycle circuits, `1`–`4` to jump cups, `T` for
 local 2P (P2 drives Madame Vex). Trailing fills your comeback-soup bowl; the leader pays a
 coin tax — P1 meets every consequence first.
 
@@ -52,7 +52,7 @@ Touch buttons appear automatically on phones and tablets.
 
 ## What's in the race
 
-- **16 circuits / 8 cups / 64 routes / 48 priced shortcuts / 192 corners** —
+- **16 circuits / 4 cups / 64 routes / 48 priced shortcuts / 192 corners** —
   every circuit has a stall-lane cut, the 8-coin toll alley and a rooftop
   ramp, each with a posted coin price; arm with `E` and pay to skip the
   section. The HUD names each corner as you pass it.
@@ -71,6 +71,9 @@ Touch buttons appear automatically on phones and tablets.
   - 🏮 **Lantern shield** — absorbs one hit, then pops
   - 🥟 **Dumpling bomb** — dropped behind you; spins whoever eats it
   - 🧨 **Firecracker** — homing shot fired forward; spins the kart it catches
+  - 🧲 **Coin magnet** · ⭐ **Mooncake star** · 🎆 **Firework rain** ·
+    🪙 **Gold ingot** · 🐱 **Lucky cat** · 🪭 **Fan gust** ·
+    🕸 **Silk net** · 🍵 **Tea steam** — the other eight of the 12
 - **36 named daylight-market stalls** (Dumpling, Noodle, Tea … Charm) with
   striped awnings and swinging lanterns, plus lantern strings and a bobbing
   crowd around the whole circuit.

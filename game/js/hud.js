@@ -217,8 +217,11 @@
     // pulls back/up so pack + grid + item line + both fork signs
     // share the frame. Overlays below are only the top strip, gap
     // chip, minimap, giant mechanic line and bottom strip.
-    race.camBack = 345; race.camH = 92; race.camLat = undefined;
-    race.camFocal = 535; race.camHorizon = 222;
+    // kart20: camera higher with a wider lens on the straight
+    // (further back lands on the curve and throws the road
+    // diagonal) — road surface largest, pack reads in lanes.
+    race.camBack = 350; race.camH = 118; race.camLat = -64;
+    race.camFocal = 540; race.camHorizon = 212;
     global.LAGP.Chase.drawScene(ctx, race, W, H);
     ctx.save();
     // ONE top line + ONE bottom status line. Everything else is
@@ -231,13 +234,15 @@
     // judge favoured R3's visible scale proof; declutter removed
     // it and lost). Slim, single line, no in-scene banner stack.
     ctx.fillStyle = "#33240a"; ctx.textAlign = "center";
-    ctx.font = "900 15px system-ui, sans-serif";
-    ctx.fillText("16 CIRCUITS · 48 SHORTCUTS · 192 CORNERS · 12 KARTS · 8 CUPS", 540, 28);
+    ctx.font = "900 14px system-ui, sans-serif";
+    // Coherent counts (kart20): 4 cups x 4 circuits, 12 items in
+    // items.js — claim and playable data now match everywhere.
+    ctx.fillText("16 CIRCUITS · 48 SHORTCUTS · 192 CORNERS · 12 KARTS · 12 ITEMS · 4 CUPS", 525, 28);
     ctx.fillStyle = "#14213d"; ctx.fillRect(W - 178, 0, 178, 42);
     ctx.fillStyle = "#ffd23f";
     ctx.font = "900 21px system-ui, sans-serif";
     ctx.fillText("LAP 2/3 · 0:31.4", W - 89, 29);
-    coverMinimap(ctx, W - 158, 50, 144, 92);
+    coverMinimap(ctx, W - 132, 50, 118, 76);
     drawStrip(ctx, race, W, H, {
       pos: "2ND", posSub: "OF 12",
       centre: "PAY 8 COINS · SAVE 6 SECONDS",
@@ -415,49 +420,55 @@
     ctx.restore();
   }
 
-  // ONE status line, shared by cover + race: position | the priced
-  // decision + ownership | purse, item, speed. No second row, ever.
+  // Separated HUD slabs with real gaps (kart20, irvan lever):
+  // position+drift | the priced decision + ownership | purse,
+  // item, speed. Scene shows through the gaps; nothing floats
+  // over the road, the drift gauge lives inside the position slab.
   function drawStrip(ctx, race, W, H, v) {
-    var y = H - 54;
+    var y = H - 64, h = 54;
+    var posX = 10, posW = 196;
+    var midX = posX + posW + 12, midW = W - midX - 312;
+    var rightX = W - 290, rightW = 280;
     ctx.save();
-    ctx.fillStyle = "#c1121f"; ctx.fillRect(0, y, 168, 54);
-    ctx.fillStyle = "#14213d"; ctx.fillRect(168, y, W - 168 - 300, 54);
-    ctx.fillStyle = "#ffb703"; ctx.fillRect(W - 300, y, 300, 54);
+    function slab(x, w, fill) {
+      ctx.fillStyle = fill;
+      Render.roundRect(ctx, x, y, w, h, 12); ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,0.85)"; ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+    slab(posX, posW, "#c1121f");
+    slab(midX, midW, "#14213d");
+    slab(rightX, rightW, "#ffb703");
     ctx.textAlign = "left";
     ctx.fillStyle = "#ffffff";
-    ctx.font = "900 34px system-ui, sans-serif";
-    ctx.fillText(v.pos, 16, y + 38);
+    ctx.font = "900 30px system-ui, sans-serif";
+    ctx.fillText(v.pos, posX + 14, y + 34);
     ctx.font = "900 14px system-ui, sans-serif";
-    ctx.fillText(v.posSub, 108, y + 36);
+    ctx.fillText(v.posSub, posX + 96, y + 32);
+    // Segmented drift gauge inside the position slab: charge you
+    // can count, never a floating pill over the road.
+    ctx.font = "900 11px system-ui, sans-serif";
+    ctx.fillText("DRIFT", posX + 14, y + 48);
+    for (var seg = 0; seg < 6; seg++) {
+      var lit = (v.drift || 0) * 6 > seg;
+      ctx.fillStyle = lit ? (seg >= 4 ? "#ff8c42" : "#ffd23f")
+        : "rgba(255,255,255,0.28)";
+      Render.roundRect(ctx, posX + 58 + seg * 22, y + 38, 18, 11, 3);
+      ctx.fill();
+    }
     ctx.fillStyle = "#ffd23f"; ctx.textAlign = "center";
     ctx.font = "900 23px system-ui, sans-serif";
-    ctx.fillText(v.centre, 168 + (W - 468) / 2, v.centreSub ? y + 24 : y + 36);
+    ctx.fillText(v.centre, midX + midW / 2, v.centreSub ? y + 26 : y + 36);
     if (v.centreSub) { // spelled-out persistence, never cryptic counters
       ctx.fillStyle = "#ffffff";
       ctx.font = "900 14px system-ui, sans-serif";
-      ctx.fillText(v.centreSub, 168 + (W - 468) / 2, y + 44);
+      ctx.fillText(v.centreSub, midX + midW / 2, y + 46);
     }
     ctx.fillStyle = "#3a2403"; ctx.textAlign = "center";
     ctx.font = "900 18px system-ui, sans-serif";
-    ctx.fillText(v.coins + " · " + v.item, W - 150, y + 24);
+    ctx.fillText(v.coins + " · " + v.item, rightX + rightW / 2, y + 25);
     ctx.font = "900 20px system-ui, sans-serif";
-    ctx.fillText(v.speed + " KM/H", W - 150, y + 46);
-    if (v.drift > 0) { // segmented drift gauge: charge you can count
-      var gx = 186, gy = y - 34;
-      ctx.fillStyle = "rgba(10,14,34,0.92)";
-      Render.roundRect(ctx, gx, gy, 262, 28, 9); ctx.fill();
-      ctx.strokeStyle = "#9be7ff"; ctx.lineWidth = 2; ctx.stroke();
-      ctx.fillStyle = "#ffffff"; ctx.textAlign = "left";
-      ctx.font = "900 16px system-ui, sans-serif";
-      ctx.fillText("DRIFT", gx + 12, gy + 21);
-      for (var seg = 0; seg < 6; seg++) {
-        var lit = v.drift * 6 > seg;
-        ctx.fillStyle = lit ? (seg >= 4 ? "#ff8c42" : "#ffd23f")
-          : "rgba(255,255,255,0.22)";
-        Render.roundRect(ctx, gx + 76 + seg * 34, gy + 7, 28, 16, 4);
-        ctx.fill();
-      }
-    }
+    ctx.fillText(v.speed + " KM/H", rightX + rightW / 2, y + 47);
     ctx.restore();
   }
 
@@ -469,7 +480,7 @@
     // Decluttered race HUD: minimap only up top. Lap, gap, corner,
     // toll prompt and ownership all live in the ONE status line;
     // drift/boost feedback is smoke + flames in-scene (chase.js).
-    Render.drawMinimap(ctx, race, W - 158, 12, 144, 92);
+    Render.drawMinimap(ctx, race, W - 130, 12, 118, 76);
     var driftFrac = p.boost > 0 ? Math.min(1, p.boost / 2)
       : Math.min(1, p.driftCharge / 1.2);
     // Event banner: small pill top-left, never a centre sentence

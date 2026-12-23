@@ -9,15 +9,14 @@
   var TOTAL_LAPS = 3;
   var KART_COUNT = 12;
 
-  // --- Scale: 8 cups x 2 circuits = 16 circuits. Each circuit has
+  // --- Scale: 4 cups x 4 circuits = 16 circuits. Each circuit has
   // 4 route lines (main street + 3 priced shortcuts) = 64 routes and
-  // 48 shortcuts, plus 12 named corners each = 192 corners. Every
-  // circuit is playable: C cycles circuits on the cover, 1-8 jump
-  // cups; geometry, stall palette, shortcut/corner names and prices
-  // change per circuit. Circuit 1 is the hero frame: PAY 8 COINS
-  // toll alley -6s vs FREE HAIRPIN +6s.
-  var CUPS = ["LANTERN CUP", "MARKET CUP", "RIVER CUP", "MOON CUP",
-    "EMBER CUP", "SILK CUP", "HARBOUR CUP", "GOLDEN CUP"];
+  // 48 shortcuts, plus 12 named corners each = 192 corners, 12 karts
+  // and 12 items (items.js). Every circuit is playable: C cycles
+  // circuits on the cover, 1-4 jump cups; geometry, stall palette,
+  // shortcut/corner names and prices change per circuit. Circuit 1
+  // is the hero frame: PAY 8 COINS toll alley -6s vs FREE +6s.
+  var CUPS = ["LANTERN CUP", "MARKET CUP", "RIVER CUP", "MOON CUP"];
   var CORNER_A = ["DUMPLING", "TEA", "SKEWER", "MOCHI", "LANTERN",
     "SPICE", "MELON", "TOFU", "PASTRY", "HERB", "SILK", "BAMBOO",
     "PEPPER", "HONEY", "PLUM", "GINGER"];
@@ -40,7 +39,7 @@
       corners.push({ name: CORNER_A[(i + j) % 16] + " " + CORNER_B[j],
         frac: (j + 0.5) / 12 });
     }
-    return { idx: i, name: c[0], cup: CUPS[Math.floor(i / 2)],
+    return { idx: i, name: c[0], cup: CUPS[Math.floor(i / 4)],
       scale: c[1], rot: c[2] * Math.PI / 180, laps: c[3],
       corners: corners,
       shortcuts: [
@@ -50,7 +49,7 @@
       ] };
   });
   // --- 104 trophies: 6 challenges on each of 16 circuits (96),
-  // one champion trophy per cup pair (4) and 4 grand trophies.
+  // one champion trophy per cup (4) and 4 grand trophies.
   // Earned trophies persist in localStorage (main.js finishRace).
   var TROPHY_KINDS = ["WINNER", "PODIUM", "TOLL MASTER",
     "CLEAN RUN", "DRIFT ACE", "COIN BARON"];
@@ -61,18 +60,19 @@
         name: c.name + " " + kind, kind: kind });
     });
   });
-  ["LANTERN-MARKET", "RIVER-MOON", "EMBER-SILK", "HARBOUR-GOLDEN"]
-    .forEach(function (pair) {
-      TROPHIES.push({ id: "cup-" + pair, circuit: -1,
-        name: pair + " CUP CHAMPION", kind: "CUP" });
-    });
+  CUPS.forEach(function (cup) {
+    TROPHIES.push({ id: "cup-" + cup, circuit: -1,
+      name: cup + " CHAMPION", kind: "CUP" });
+  });
   ["ALLEY LEGEND", "SOUP SOVEREIGN", "VEX SLAYER", "GRAND CHAMPION"]
     .forEach(function (name) {
       TROPHIES.push({ id: "grand-" + name, circuit: -1,
         name: name, kind: "GRAND" });
     });
   var circuitIdx = 0;
-  var ROAD_HALF = 62; // half-width of the drivable street, world units
+  var ROAD_HALF = 76; // half-width of the drivable street, world units
+  // kart20 clean-3D: wider street so the road surface, not the pack,
+  // is the largest element in frame; stalls/crowd sit further out.
 
   // --- Centreline -------------------------------------------------------
   // Hand-placed control points, smoothed with a Catmull-Rom spline.
@@ -375,7 +375,7 @@
     CUPS: CUPS, CIRCUITS: CIRCUITS, circuit: CIRCUITS[0], circuitIdx: 0,
     TROPHIES: TROPHIES,
     shortcuts: [], corners: [], setCircuit: setCircuit, cornerAt: cornerAt,
-    COUNTS: { circuits: 16, cups: 8, routes: 64, shortcuts: 48,
+    COUNTS: { circuits: 16, cups: 4, routes: 64, shortcuts: 48,
       corners: 192, karts: 12, items: 12, trophies: 104, players: 2 },
     ROAD_HALF: ROAD_HALF,
     mainRoute: mainRoute, shortRoute: shortRoute,
