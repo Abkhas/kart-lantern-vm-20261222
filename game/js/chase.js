@@ -267,25 +267,23 @@
     ctx.fillStyle = "#7a4d00";
     ctx.fillRect(pl.x - 7 * pc.s, pl.y - postH, 14 * pc.s, postH);
     ctx.fillRect(pr.x - 7 * pc.s, pr.y - postH, 14 * pc.s, postH);
-    // Two signs high on the arch, pushed outward: pay left (gold),
-    // free right (blue) — clear of the P1 VEX tag between them.
-    function sign(cx, cy, s, bg, fg, l1, l2) {
-      var w = 196 * s, h = 78 * s;
+    // Decluttered billboards: ONE line each, smaller, riding the
+    // arch posts like real gate signage — the fork, gold lane and
+    // coin trail carry the rest. Pay left (gold), free right (blue).
+    function sign(cx, cy, s, bg, fg, text) {
+      var w = 168 * s, h = 46 * s;
       ctx.fillStyle = bg;
-      Render.roundRect(ctx, cx - w / 2, cy - h, w, h, 14 * s); ctx.fill();
-      ctx.strokeStyle = "#ffffff"; ctx.lineWidth = Math.max(2, 4 * s); ctx.stroke();
+      Render.roundRect(ctx, cx - w / 2, cy - h, w, h, 11 * s); ctx.fill();
+      ctx.strokeStyle = "#ffffff"; ctx.lineWidth = Math.max(2, 3.5 * s); ctx.stroke();
       ctx.fillStyle = fg; ctx.textAlign = "center";
-      ctx.font = "900 " + Math.round(42 * s) + "px system-ui, sans-serif";
-      ctx.fillText(l1, cx, cy - h * 0.44);
-      ctx.font = "900 " + Math.round(28 * s) + "px system-ui, sans-serif";
-      ctx.fillText(l2, cx, cy - h * 0.12);
+      ctx.font = "900 " + Math.round(31 * s) + "px system-ui, sans-serif";
+      ctx.fillText(text, cx, cy - h * 0.3);
     }
     var s = Math.min(0.74, pc.s * 1.05);
-    // Spread apart, clear of minimap (top-right) and Vex pill (centre).
-    sign(pl.x - 215 * s, pl.y - postH + 42 * s, s, "#ffb703", "#3a2403",
-      "PAY 8¢", "alley −6s");
-    sign(pr.x - 235 * s, pl.y - postH + 118 * s, s, "#123a5c", "#dff3ff",
-      "FREE +6s", "coins inside");
+    sign(pl.x - 118 * s, pl.y - postH + 58 * s, s, "#ffb703", "#3a2403",
+      "PAY 8¢ −6s");
+    sign(pr.x - 205 * s, pl.y - postH + 58 * s, s, "#123a5c", "#dff3ff",
+      "FREE +6s");
   }
 
   // Rear chase-cam kart at projected position/scale. Shape-distinct:
@@ -568,6 +566,97 @@
     });
   }
 
+  // Depth IN PLAY, not in a ticker: the championship is furniture
+  // on the street you race past — a signpost naming this circuit's
+  // three priced shortcuts with prices, a grandstand holding the
+  // eight cup trophies, and numbered corner boards. All projected
+  // from real track data (Track.shortcuts / CUPS / corners), all
+  // roadside so the racing line stays clean.
+  function drawDepthProps(ctx, cam, race, W) {
+    var route = Track.mainRoute;
+    function roadside(ahead, lat) {
+      var c = Track.pointAt(route, cam.d + ahead);
+      var nx = -Math.sin(c.ang), ny = Math.cos(c.ang);
+      return project(cam, c.x + nx * lat, c.y + ny * lat, W);
+    }
+    // Signpost (right): this circuit's 3 priced cuts, named + priced.
+    var sp = roadside(580, -(Track.ROAD_HALF + 84));
+    if (sp && sp.s > 0.3) {
+      sp.x = Math.min(sp.x, W - 18); // boards hang left of the post
+      var ss = Math.min(0.85, sp.s);
+      ctx.fillStyle = "#5b3a12";
+      ctx.fillRect(sp.x - 4 * ss, sp.y - 150 * ss, 8 * ss, 150 * ss);
+      Track.shortcuts.forEach(function (cut, i) {
+        var by = sp.y - (148 - i * 34) * ss;
+        var bw = 196 * ss, bh = 30 * ss;
+        ctx.fillStyle = i === 1 ? "#ffb703" : "#fff3d6";
+        Render.roundRect(ctx, sp.x - bw * 0.86, by, bw, bh, 7 * ss); ctx.fill();
+        ctx.strokeStyle = "#5b3a12"; ctx.lineWidth = Math.max(1.5, 2.5 * ss);
+        ctx.stroke();
+        ctx.fillStyle = "#3a2403"; ctx.textAlign = "left";
+        ctx.font = "900 " + Math.round(19 * ss) + "px system-ui, sans-serif";
+        ctx.fillText(cut.name + " " + cut.price + "¢",
+          sp.x - bw * 0.86 + 12 * ss, by + bh * 0.72);
+      });
+    }
+    // Cup grandstand (left): eight gold cups on a tiered stand under
+    // the current cup banner — the season, watching the race.
+    var gs = roadside(330, Track.ROAD_HALF + 215);
+    if (gs && gs.s > 0.18) {
+      var gw = Math.min(1.0, gs.s * 1.15), sw = 250 * gw, sh = 118 * gw;
+      ctx.fillStyle = "#4a2560";
+      ctx.fillRect(gs.x - sw / 2, gs.y - sh, sw, sh);
+      ctx.strokeStyle = "#ffd98a"; ctx.lineWidth = Math.max(1.5, 3 * gw);
+      ctx.strokeRect(gs.x - sw / 2, gs.y - sh, sw, sh);
+      ctx.fillStyle = "#c1121f";
+      ctx.fillRect(gs.x - sw / 2, gs.y - sh, sw, 30 * gw);
+      ctx.fillStyle = "#ffe9bd"; ctx.textAlign = "center";
+      ctx.font = "900 " + Math.round(20 * gw) + "px system-ui, sans-serif";
+      ctx.fillText(Track.circuit.cup, gs.x, gs.y - sh + 22 * gw);
+      for (var ci = 0; ci < 8; ci++) { // the eight cups, in a row
+        var cx = gs.x - sw / 2 + (ci + 0.5) * sw / 8;
+        var cy = gs.y - sh + 62 * gw, cr = 11 * gw;
+        var lit = Math.floor(Track.circuitIdx / 2) === ci;
+        ctx.fillStyle = lit ? "#ffd23f" : "rgba(255,210,63,0.45)";
+        ctx.beginPath();
+        ctx.moveTo(cx - cr, cy - cr); ctx.lineTo(cx + cr, cy - cr);
+        ctx.lineTo(cx + cr * 0.45, cy + cr * 0.5);
+        ctx.lineTo(cx - cr * 0.45, cy + cr * 0.5);
+        ctx.closePath(); ctx.fill();
+        ctx.fillRect(cx - 2.5 * gw, cy + cr * 0.5, 5 * gw, 9 * gw);
+        ctx.fillRect(cx - cr * 0.7, cy + cr * 0.5 + 9 * gw, cr * 1.4, 4 * gw);
+        if (lit) {
+          ctx.strokeStyle = "#ffffff"; ctx.lineWidth = Math.max(1.5, 2.5 * gw);
+          ctx.beginPath(); ctx.arc(cx, cy, cr * 1.55, 0, 6.29); ctx.stroke();
+        }
+      }
+      ctx.fillStyle = "rgba(255,233,189,0.9)";
+      ctx.font = "900 " + Math.round(15 * gw) + "px system-ui, sans-serif";
+      ctx.fillText("8 CUPS · 16 CIRCUITS", gs.x, gs.y - 14 * gw);
+    }
+    // Corner boards: the named corner ahead, numbered like a real
+    // circuit — 12 per circuit, posted at the kerb.
+    [240, 700].forEach(function (ahead, bi) {
+      var d = cam.d + ahead;
+      var corner = Track.cornerAt(d);
+      if (!corner) return;
+      var bp = roadside(ahead, (bi ? -1 : 1) * (Track.ROAD_HALF + 30));
+      if (!bp || bp.s < 0.3) return;
+      bp.x = Math.max(96, Math.min(W - 96, bp.x));
+      var bs = Math.min(0.8, bp.s);
+      ctx.fillStyle = "#14213d";
+      Render.roundRect(ctx, bp.x - 78 * bs, bp.y - 64 * bs,
+        156 * bs, 34 * bs, 7 * bs); ctx.fill();
+      ctx.strokeStyle = "#ffd23f"; ctx.lineWidth = Math.max(1.5, 2.5 * bs);
+      ctx.stroke();
+      ctx.fillStyle = "#ffd23f"; ctx.textAlign = "center";
+      ctx.font = "900 " + Math.round(18 * bs) + "px system-ui, sans-serif";
+      ctx.fillText(corner.name, bp.x, bp.y - 41 * bs);
+      ctx.fillStyle = "#5b3a12";
+      ctx.fillRect(bp.x - 3 * bs, bp.y - 30 * bs, 6 * bs, 30 * bs);
+    });
+  }
+
   // Full chase frame: sky, road, fork, then every actor far-to-near.
   function drawScene(ctx, race, W, H) {
     var cam = makeCam(race);
@@ -575,6 +664,7 @@
     skyAndTown(ctx, race, W, H, cam.horizon);
     drawRoad(ctx, cam, race, W);
     drawFork(ctx, cam, race, W);
+    drawDepthProps(ctx, cam, race, W);
 
     var actors = [];
     function add(wx, wy, kind, obj) {

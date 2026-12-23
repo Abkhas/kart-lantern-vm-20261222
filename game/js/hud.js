@@ -227,9 +227,12 @@
     ctx.fillStyle = "#c1121f"; ctx.textAlign = "left";
     ctx.font = "900 21px system-ui, sans-serif";
     ctx.fillText("LANTERN ALLEY GP", 14, 29);
+    // No meta ticker: depth is proven in-scene (signpost, cup
+    // grandstand, corner boards in chase.js), not listed up top.
+    // Centre names where you are racing, like a real broadcast.
     ctx.fillStyle = "#33240a"; ctx.textAlign = "center";
-    ctx.font = "900 15px system-ui, sans-serif";
-    ctx.fillText("16 circuits · 64 routes · 48 shortcuts · 8 cups · 104 trophies · 2P", 540, 28);
+    ctx.font = "900 16px system-ui, sans-serif";
+    ctx.fillText(Track.circuit.cup + " · " + Track.circuit.name, 540, 28);
     ctx.fillStyle = "#14213d"; ctx.fillRect(W - 178, 0, 178, 42);
     ctx.fillStyle = "#ffd23f";
     ctx.font = "900 21px system-ui, sans-serif";
