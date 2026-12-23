@@ -22,6 +22,16 @@
 // Madame Vex ahead of you and costs her 6 seconds, which
 // is how P8 becomes P3. Hidden alley mouths glow at the
 // named corners until discovered by driving them.
+// LANTERN TIDE: at lap 3 the giant floodgate at Soup
+// Hairpin opens and the low alley floods into a tide
+// channel. Steer left into the TIDE LINE (-2.4s if held,
+// but hug the deep current at the wall and it spins you)
+// or right up the dry HIGH LINE lantern stairs (+1.1s,
+// safe). Rivals choose too: a deep-tide rival visibly
+// spins in the current, a high-line rival visibly loses
+// the gap. The tide ledger records every choice, gain,
+// loss and spin, and holding the tide line to the finish
+// is how the comeback ends in 1ST PLACE.
 (function () {
   "use strict";
   var D = window.GGP_DATA;
@@ -47,6 +57,7 @@
         boostT: 0, spinT: 0, shieldT: 0, tollPass: false,
         driftCharge: 0, drifting: false, lastPaintS: -999,
         finished: false, finishTime: 0,
+        tideLine: null, tideKey: "", inTide: false,
         tollKey: "", boxKey: "", slickCooldown: 0
       };
     });
@@ -62,6 +73,13 @@
         worstPlace: 1, placeHistory: [], gapStart: 0,
         gapToLeader: 0, leaderName: "", leaderSpun: false,
         leaderSpinLoss: 0, soupOwner: null, climbed: 0
+      },
+      tide: {            // LANTERN TIDE lap-3 ledger
+        tideOpen: false, openedAtLap: 0, waterLevel: 0,
+        lineChosen: null, tideGain: 0, tideLoss: 0,
+        rivalTideSpin: false, rivalTideName: "",
+        rivalHighLoss: 0, rivalHighName: "",
+        choices: {}, finishPlace: null, won: false
       },
       oil: [],           // {s, lane, owner} painted tiles
       slicks: [          // soup left on the road, all race
@@ -218,6 +236,15 @@
       var fracA = lapFrac(k);
       if (fracA > 0.1 && fracA < 0.45)
         target = (k.idx + k.lap) % 3 === 0 ? 0.85 : -0.8;
+      // LANTERN TIDE: on lap 3 rivals visibly choose —
+      // most hold the tide channel, some climb the safe
+      // high stairs, and one greedy rival hugs the deep
+      // current at the wall, where it will spin them.
+      if (k.lap >= 3 && fracA > 0.30 && fracA < 0.66) {
+        if (k.idx % 5 === 3) target = -0.92;      // deep: spins
+        else if (k.idx % 3 === 1) target = 0.68;  // high: safe
+        else target = -0.52;                      // tide: held
+      }
       steer = Math.max(-1, Math.min(1, (target - k.lane) * 2));
       k.lane += steer * dt * 1.15;
       if (k.item !== null && Math.random() < dt * 0.25) useItem(k);
@@ -346,6 +373,78 @@
       }
     }
 
+    // LANTERN TIDE — lap 3 floodgate at Soup Hairpin.
+    // The gate opens as the field reaches lap 3 and the
+    // low alley floods (waterLevel rises 0 -> 1). In the
+    // flooded segment steering IS the decision: left of
+    // the divider is the TIDE LINE, a fast current worth
+    // -2.4s if held in the channel, but the deep water
+    // against the wall (lane < -0.82) grabs and SPINS
+    // you; right is the HIGH LINE, dry lantern stairs,
+    // safe and +1.1s slower. Every kart's choice, gain,
+    // loss and spin is written to the tide ledger once
+    // per lap, and the speed effect runs the whole
+    // segment, so the standings visibly react.
+    var td = race.tide;
+    if (!td.tideOpen && race.state === "race" &&
+        race.karts.some(function (o) { return o.lap >= 3; })) {
+      td.tideOpen = true; td.openedAtLap = 3;
+      say("LAP 3 — FLOODGATE OPENS! TIDE OR HIGH?");
+    }
+    if (td.tideOpen && td.waterLevel < 1)
+      td.waterLevel = Math.min(1, td.waterLevel + dt * 0.45);
+    k.inTide = false;
+    if (td.tideOpen && k.lap >= 3 && race.state === "race" &&
+        frac > 0.42 && frac < 0.62) {
+      var tideKey = k.lap + ":tide";
+      if (k.lane < -0.25) {              // TIDE LINE
+        k.inTide = true; top += 13;      // current carries you
+        if (k.tideKey !== tideKey) {
+          k.tideKey = tideKey; k.tideLine = "tide";
+          td.choices[k.name] = "tide";
+          if (k.lane < -0.82 && k.spinT <= 0 &&
+              k.shieldT <= 0) {          // deep current grabs
+            k.spinT = 2.4; k.speed *= 0.3;
+            if (isPlayer) {
+              td.lineChosen = "tide-deep";
+              td.tideLoss = 2.4;
+              A.spin();
+              say("DEEP CURRENT SPUN YOU — TIDE LINE LOST");
+            } else {
+              td.rivalTideSpin = true;
+              td.rivalTideName = k.name;
+              say(k.name.replace("MADAME ", "") +
+                " SPUN IN THE TIDE CURRENT!");
+            }
+          } else {
+            k.boostT = Math.max(k.boostT, 2.6);
+            k.speed += 6;
+            if (isPlayer) {
+              td.lineChosen = "tide"; td.tideGain = 2.4;
+              A.draft();
+              say("TIDE LINE HELD -2.4s — HOLD THE CHANNEL!");
+            }
+          }
+        }
+      } else if (k.lane > 0.25) {        // HIGH LINE
+        top -= 7;                        // dry stairs, slower
+        if (k.tideKey !== tideKey) {
+          k.tideKey = tideKey; k.tideLine = "high";
+          td.choices[k.name] = "high";
+          k.speed *= 0.92;
+          if (isPlayer) {
+            td.lineChosen = "high"; td.tideLoss = 1.1;
+            say("HIGH LINE +1.1s — SAFE, BUT SLOW");
+          } else if (!td.rivalHighName) {
+            td.rivalHighLoss = 1.1;
+            td.rivalHighName = k.name;
+            say(k.name.replace("MADAME ", "") +
+              " TOOK THE HIGH LINE +1.1s");
+          }
+        }
+      }
+    }
+
     // SOUP SLICKS stay: leader into one spins, place lost.
     if (race.state === "race" && k.spinT <= 0 &&
         k.slickCooldown <= 0 && k.shieldT <= 0) {
@@ -390,11 +489,18 @@
       if (isPlayer) {
         A.lap();
         say(k.lap === 2 ? "LAP 2 — YOUR OIL LANE IS DOWN"
-          : k.lap === 3 ? "LAP 3 — SOUP STILL SPINS THE LEADER"
-          : "FINISH!");
+          : k.lap === 3
+            ? "LAP 3 — FLOODGATE OPENS! TIDE OR HIGH?"
+            : "FINISH!");
         if (k.lap > 3 && !k.finished) {
           k.finished = true; k.finishTime = race.time;
+          computePlace();
+          race.tide.finishPlace = race.place;
+          race.tide.won = race.place === 1;
           race.state = "finish"; A.finish();
+          say(race.place === 1
+            ? "1ST PLACE — TIDE LINE HELD, YOU WIN!"
+            : "FINISH — P" + race.place);
           // photo-finish gap to the nearest rival, hundredths
           var rival = race.karts[1];
           race.finishGap = Math.abs(
@@ -479,10 +585,38 @@
     R.tower(ctx, 764, 148, 250,
       "LAP " + Math.min(3, me.lap) + "/3 · STANDINGS", rows,
       "72 LAYOUTS · 24 ITEMS");
+    if (race.tide.tideOpen && me.lap >= 3 &&
+        race.state === "race") {
+      // flooded low line, left of the divider, in-world
+      ctx.fillStyle = "rgba(13,148,136,0.55)";
+      ctx.beginPath();
+      ctx.moveTo(0, 592); ctx.lineTo(0, 430);
+      ctx.lineTo(330, 330); ctx.lineTo(500, 430);
+      ctx.lineTo(470, 592); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,0.85)";
+      ctx.lineWidth = 6; ctx.lineCap = "round";
+      [0, 1, 2].forEach(function (i) {
+        var ay = 400 + i * 62;
+        ctx.beginPath();
+        ctx.moveTo(150 + i * 30, ay);
+        ctx.lineTo(210 + i * 30, ay + 26);
+        ctx.lineTo(150 + i * 30, ay + 52);
+        ctx.stroke();
+      });
+      R.roadPaint(ctx, 250, 566, "TIDE -2.4s", 34,
+        "#ffffff", -0.06);
+      R.roadPaint(ctx, 770, 566, "HIGH +1.1s", 34,
+        "#fde68a", -0.06);
+    }
     if (race.state === "finish")
-      R.sign(ctx, 312, 210, 400, [
-        { text: "FINISH — P" + race.place, size: 36, colour: "#fde68a" },
-        { text: "PRESS R TO RACE AGAIN", size: 24 }
+      R.sign(ctx, 262, 190, 500, [
+        { text: race.place === 1 ? "★ 1ST PLACE ★"
+            : "FINISH — P" + race.place,
+          size: 52, colour: "#92400e" },
+        { text: race.place === 1
+            ? "TIDE LINE HELD · YOU WIN · R AGAIN"
+            : "PRESS R TO RACE AGAIN", size: 26,
+          colour: "#047857" }
       ], 60);
     window.GGP_HUD.strip(ctx, race);
   }
@@ -490,9 +624,9 @@
   function drawShot(n) {
     var S = window.GGP_SCENES;
     var stubs = {
-      1: { lap: 2, place: 3, coins: 9, item: 1, kmh: 161, drift: 0.97, oil: true, message: "" },
+      1: { lap: 3, place: 2, coins: 9, item: 1, kmh: 172, drift: 0.97, oil: true, message: "" },
       2: { lap: 1, place: 8, coins: 9, item: null, kmh: 96, drift: 0.3, oil: false, message: "" },
-      3: { lap: 2, place: 3, coins: 12, item: 17, kmh: 168, drift: 0.97, oil: true, message: "" },
+      3: { lap: 3, place: 2, coins: 12, item: 17, kmh: 168, drift: 0.97, oil: true, message: "" },
       4: { lap: 3, place: 1, coins: 14, item: 15, kmh: 161, drift: 0.5, oil: false, message: "" }
     };
     var st = stubs[n];
@@ -575,6 +709,7 @@
       c.cutsFound = Object.keys(race.cutsFound).length;
       c.lastSplit = race.lastSplit;
       c.comeback = race.comeback;
+      c.tide = race.tide;
       c.namedCorners = circ().corners.filter(function (cn) {
         return cn.signposted; }).map(function (cn) {
         return cn.name; });

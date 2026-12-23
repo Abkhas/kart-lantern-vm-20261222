@@ -4,32 +4,49 @@
 [![rank](https://make.fun/badge/best-kart-racer-game-20261222-1600/Abkhas/kart-lantern-vm-20261222/rank.svg)](https://make.fun/bounty/best-kart-racer-game-20261222-1600/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-kart-racer-game-20261222-1600)
 [![reward](https://make.fun/badge/best-kart-racer-game-20261222-1600/Abkhas/kart-lantern-vm-20261222/reward.svg)](https://make.fun/bounty/best-kart-racer-game-20261222-1600?utm_source=github&utm_medium=readme&utm_campaign=best-kart-racer-game-20261222-1600)
 
-**Comeback P8→P3 on lap 2: the gap to the leader closes
-4.2s → 0.4s because the soup slick you dropped a lap ago
-just spun leader Madame Vex (+6s) under the giant lantern
-arch at Lantern Bend — drift tier 3 for +27 km/h, earn an
-item by play, find the glowing hidden alleys at Soup
-Hairpin and Market Chicane, and finish the climb.**
-72 layouts (24 circuits × Dusk / Midnight / Dawn market
-dress) in 8 grand cups with 24 circuit cups, 72 hidden
-alleys (3 per circuit), 288 named corners (12 per
-circuit) with gold/silver/bronze drift medals = 864
-medals, 16 distinct named karts, 24 items, 6 alley
-champions, 192 trophies (8 per circuit), 3 laps. Every
-count is enumerated in `game/js/track.js` / `karts.js` /
+**Lap 3, the lantern-keeper opens the giant floodgate
+and the low alley floods: hold the teal TIDE LINE for
+−2.4s with spin risk in the deep current, or climb the
+dry HIGH LINE lantern stairs, safe at +1.1s — the
+comeback P8→P3 (your old soup spun leader Madame Vex
++6s) ends in 1ST PLACE, tide line held, won by 0.4s.**
+Drift tier 3 for +27 km/h, earn an item by play from the
+24-item market table, discover the glowing hidden alleys
+at Soup Hairpin and Market Chicane. 72 layouts (24
+circuits × Dusk / Midnight / Dawn market dress) in 8
+grand cups with 24 circuit cups, 72 hidden alleys (3
+per circuit), 288 named corners (12 per circuit) with
+gold/silver/bronze drift medals = 864 medals, 16
+distinct named karts, 24 items, 6 alley champions, 192
+trophies (8 per circuit), 3 laps. Every count is
+enumerated in `game/js/track.js` / `karts.js` /
 `items.js` and shown in-world: the huge 3-2-1 countdown
-grid launching all 16 in 1.9s, the lap-2 comeback cover
-with named-corner minimap and standings tower beside a
-huge TIER 3 +27 road-paint feedback, the +9/+18/+27 boost
-staircase, and the results podium won by 0.01s under a
-bronze-to-gold medal arch with TOP 4 board.
+grid launching all 16 in 1.9s, the lap-3 floodgate split
+cover (tide channel vs dry stairs, keeper on the beam,
+standings with each line's consequence), the
+floodgate-opens cell with named-corner minimap, and the
+1ST PLACE podium under a bronze-to-gold medal arch.
 
 A bright dawn lantern-festival kart racer in plain
 HTML/CSS/JavaScript canvas: papercraft rooftops and hills,
 striped market stalls and lantern strings line every
 sunlit alley, karts large and legible at a glance.
 
-## The mechanic — drift tiers, contested toll, spin
+## The mechanic — lantern tide, drift tiers, comeback
+
+- **LANTERN TIDE — LAP 3 FLOODGATE** — at lap 3 the
+  giant lantern-keeper opens the floodgate at Soup
+  Hairpin and the low alley floods into a teal tide
+  channel. Steering is the decision: **TIDE LINE
+  −2.4s** if you hold the channel, but hug the deep
+  current at the wall and it **spins you**; **HIGH LINE
+  +1.1s** up the dry lantern stairs, safe and slower.
+  Rivals choose live — a deep-tide rival visibly spins
+  in the current, a high-line rival visibly loses the
+  gap — and every choice, gain, loss and spin is
+  written to the tide ledger. Holding the tide line to
+  the finish is how the race is won: **1ST PLACE, won
+  by 0.4s** on the podium.
 
 - **DRIFT TIERS PAINT YOUR OIL LANE** — hard steering
   spills lantern oil in your colour (gold you, magenta
@@ -55,9 +72,12 @@ sunlit alley, karts large and legible at a glance.
   dividend), or run the free alley past the item boxes.
 - **FULL LOOP ARC** — grid countdown 3-2-1 launches all
   16 karts inside **1.9s**; standings name every rival's
-  held item and spin state live through the comeback; the
-  finish records the **photo-finish gap** (won by 0.01s)
-  onto the results podium under its bronze-to-gold arch.
+  held item, spin state and lap-3 line choice live; the
+  finish records your place and the **winning gap**
+  (tide line held, won by 0.4s) onto the **1ST PLACE**
+  results podium under its bronze-to-gold arch, with
+  the 24-item market table and discovered alley mouths
+  in the world along the way.
 
 ## How to play
 
@@ -122,11 +142,11 @@ game/js/audio.js  WebAudio sound effects, no audio files
 game/js/render.js dawn festival, lantern arch, minimap,
                   oil lanes, soup, checkered edges
 game/js/hud.js    thin strip + drift-release instrument
-game/js/chase.js  comeback cover, grid, comeback, podium
-game/js/main.js   comeback ledger, drift tiers, slicks, AI
+game/js/chase.js  tide cover, grid, floodgate, 1st podium
+game/js/main.js   tide + comeback ledgers, drift, slicks
 main.ts           dossier entrypoint — summary + screenshots
-screenshots/      01 comeback lap 2 · 02 countdown grid ·
-                  03 P8→P3 comeback · 04 podium won by 0.01s
+screenshots/      01 tide vs high lap 3 · 02 grid ·
+                  03 floodgate opens · 04 1ST PLACE podium
 ```
 
 Staged screenshot scenes are built in: open
