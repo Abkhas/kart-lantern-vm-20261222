@@ -432,11 +432,14 @@
       vex.spin = 0.95; // spun on YOUR lap-1 slick, stars in-scene
       place(p, "main", gate1 - 300, -30, 148, 2, 9, "chili");
       p.tollArmed = true; p.boost = 0.9; p.driftCharge = 0.9;
-      place(race.karts[2], "main", gate1 - 318, 52, 142, 2, 7, "dumpling");
-      place(race.karts[3], "main", gate1 - 336, -54, 140, 2, 6, null);
-      place(race.karts[4], "main", gate1 - 360, 54, 137, 2, 8, "firecracker");
-      place(race.karts[5], "main", gate1 - 384, -52, 134, 2, 5, null);
-      place(race.karts[6], "main", gate1 - 412, 50, 131, 2, 4, null);
+      // Kart21: pack strung out in separated lanes (wider d gaps,
+      // alternating kerb-to-kerb lat) so no two bodies overlap and
+      // the road shows between them; Vex spun ahead stays giant.
+      place(race.karts[2], "main", gate1 - 332, 48, 142, 2, 7, "dumpling");
+      place(race.karts[3], "main", gate1 - 362, -48, 140, 2, 6, null);
+      place(race.karts[4], "main", gate1 - 396, 46, 137, 2, 8, "firecracker");
+      place(race.karts[5], "main", gate1 - 430, -46, 134, 2, 5, null);
+      place(race.karts[6], "main", gate1 - 468, 44, 131, 2, 4, null);
       place(race.karts[7], "main", gate1 - 560, 54, 128, 2, 3, null);
       place(race.karts[8], "main", gate1 - 472, 46, 126, 2, 6, "magnet");
       place(race.karts[9], "main", gate1 - 504, -46, 124, 2, 2, null);

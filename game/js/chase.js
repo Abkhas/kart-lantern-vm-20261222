@@ -207,7 +207,9 @@
         r: project(cam, c.x - nx * half, c.y - ny * half, W, true),
         kl: project(cam, c.x + nx * (half + 17), c.y + ny * (half + 17), W, true),
         kr: project(cam, c.x - nx * (half + 17), c.y - ny * (half + 17), W, true),
-        lane: project(cam, c.x - nx * half * 0.28, c.y - ny * half * 0.28, W, true)
+        // Gold toll lane = left third of the road, so asphalt and
+        // kerbs stay dominant (rider lane flooded 64% of the road).
+        lane: project(cam, c.x + nx * half * 0.3, c.y + ny * half * 0.3, W, true)
       });
     }
     var inAlley = race.player.route === "short";
@@ -224,7 +226,7 @@
         band ? "#f7f3e8" : "#e63946");
       // Asphalt with depth banding so speed reads.
       quad(ctx, [[a.l.x, a.l.y], [a.r.x, a.r.y], [b.r.x, b.r.y], [b.l.x, b.l.y]],
-        band ? "#7787ad" : "#8494b8");
+        band ? "#5d6f9e" : "#6b7fae");
       // Golden owned lane: left half, from the fork sector onward.
       var dd = ((a.d % route.length) + route.length) % route.length;
       var laneHere = inAlley ||
@@ -232,7 +234,7 @@
       if (laneHere && a.lane && b.lane) {
         quad(ctx, [[a.l.x, a.l.y], [a.lane.x, a.lane.y],
                    [b.lane.x, b.lane.y], [b.l.x, b.l.y]],
-          band ? "rgba(255,183,3,0.92)" : "rgba(255,205,60,0.92)");
+          band ? "rgba(255,183,3,0.85)" : "rgba(255,205,60,0.85)");
       }
       // Centre dashes.
       if (band) {
@@ -277,21 +279,22 @@
     // Two signs high on the arch, pushed outward: pay left (gold),
     // free right (blue) — clear of the P1 VEX tag between them.
     function sign(cx, cy, s, bg, fg, l1, l2) {
-      var w = 196 * s, h = 78 * s;
+      var w = 178 * s, h = 66 * s;
       ctx.fillStyle = bg;
-      Render.roundRect(ctx, cx - w / 2, cy - h, w, h, 14 * s); ctx.fill();
+      Render.roundRect(ctx, cx - w / 2, cy - h, w, h, 12 * s); ctx.fill();
       ctx.strokeStyle = "#ffffff"; ctx.lineWidth = Math.max(2, 4 * s); ctx.stroke();
       ctx.fillStyle = fg; ctx.textAlign = "center";
-      ctx.font = "900 " + Math.round(42 * s) + "px system-ui, sans-serif";
-      ctx.fillText(l1, cx, cy - h * 0.44);
-      ctx.font = "900 " + Math.round(28 * s) + "px system-ui, sans-serif";
-      ctx.fillText(l2, cx, cy - h * 0.12);
+      ctx.font = "900 " + Math.round(34 * s) + "px system-ui, sans-serif";
+      ctx.fillText(l1, cx, cy - h * 0.46);
+      ctx.font = "900 " + Math.round(24 * s) + "px system-ui, sans-serif";
+      ctx.fillText(l2, cx, cy - h * 0.14);
     }
-    var s = Math.min(0.74, pc.s * 1.05);
-    // Spread apart, clear of minimap (top-right) and Vex pill (centre).
-    sign(pl.x - 215 * s, pl.y - postH + 42 * s, s, "#ffb703", "#3a2403",
+    var s = Math.min(0.66, pc.s * 0.95);
+    // Compact, spread apart, clear of minimap and the Vex pill;
+    // the spelled-out price/loss lives in the bottom slab.
+    sign(pl.x - 205 * s, pl.y - postH + 30 * s, s, "#ffb703", "#3a2403",
       "PAY 8¢", "alley −6s");
-    sign(pr.x - 235 * s, pl.y - postH + 118 * s, s, "#123a5c", "#dff3ff",
+    sign(pr.x - 315 * s, pl.y - postH + 102 * s, s, "#123a5c", "#dff3ff",
       "FREE +6s", "coins inside");
   }
 
@@ -588,7 +591,7 @@
       // Depth + side culling: stalls on far loop arms must not pile
       // through the curve into the chase frame (declutter verdict).
       var coverScene = race.state === "cover";
-      var maxFwd = kind === "stall" || kind === "crowd" ? (coverScene ? 780 : 520)
+      var maxFwd = kind === "stall" || kind === "crowd" ? (coverScene ? 680 : 520)
         : kind === "kart" ? 1050 : 720;
       var maxSide = kind === "stall" || kind === "crowd"
         ? (coverScene ? 370 : 300) : 380;
@@ -617,7 +620,7 @@
       add(p.x, p.y, "slick", sl);
     });
     Track.crowd.forEach(function (cf, ci) {
-      if (ci % 2 === 0) add(cf.x, cf.y, "crowd", cf);
+      if (ci % 3 === 0) add(cf.x, cf.y, "crowd", cf);
     });
     race.karts.forEach(function (k) {
       if (!k.isPlayer || race.camD !== undefined) add(k.x, k.y, "kart", k);
@@ -637,7 +640,7 @@
         if (s > 0.16) stall3d(ctx, pr.x, pr.y, Math.min(0.8, s * 0.72),
           a.obj.hue, time, a.obj.seed);
       } else if (a.kind === "coin") {
-        var r = Math.min(22, Math.max(2, 15 * s));
+        var r = Math.min(16, Math.max(2, 12 * s));
         var squash = Math.abs(Math.cos(time * 3.4 + a.obj.spin));
         ctx.fillStyle = "#ffd23f";
         ctx.strokeStyle = "#a86e00"; ctx.lineWidth = Math.max(1, 2.4 * s);
@@ -650,7 +653,7 @@
           ctx.fillText("¢", pr.x, pr.y - r + 6 * s);
         }
       } else if (a.kind === "box") {
-        var bs = Math.min(40, Math.max(5, 27 * s));
+        var bs = Math.min(33, Math.max(5, 23 * s));
         var bob = Math.sin(time * 2.6 + a.obj.bob) * 7 * s;
         ctx.fillStyle = "#4cc9f0";
         Render.roundRect(ctx, pr.x - bs / 2, pr.y - bs - bob, bs, bs, bs * 0.24);
@@ -674,7 +677,9 @@
         // Persistent soup slick: glossy pool, coin spill, lap flag.
         var ss = Math.min(s, 0.95);
         var mine = a.obj.owner === 0;
-        var sr = Math.max(4, (mine ? 72 : 40) * ss);
+        // Your pool still reads giant under the spun kart (splash
+        // ring in kart3d); background slicks stop flooding the road.
+        var sr = Math.max(4, (mine ? 60 : 32) * ss);
         ctx.fillStyle = mine ? "rgba(255,150,30,0.96)"
           : "rgba(255,190,90,0.55)";
         ctx.strokeStyle = "#7a3a00"; ctx.lineWidth = Math.max(2, 4 * s);
@@ -732,8 +737,11 @@
         var k = a.obj;
         var label = k.isVex ? "P" + k.pos + " MADAME VEX"
           : k.isPlayer ? "P" + k.pos + " YOU" : null;
-        kart3d(ctx, pr.x, pr.y, Math.min(1.28, s * 1.02), k, time,
-          s > 0.42 ? label : null);
+        // Pack karts a notch smaller so lanes/road show between
+        // them; the spun kart keeps rider scale — consequence big.
+        var ks = k.spin > 0 ? Math.min(1.16, s * 0.96)
+          : Math.min(0.72, s * 0.62);
+        kart3d(ctx, pr.x, pr.y, ks, k, time, s > 0.42 ? label : null);
       }
     });
 
@@ -744,8 +752,8 @@
       var p = race.player;
       var steer = (p.steerVis || 0) * 46;
       var cover = race.state === "cover";
-      kart3d(ctx, (cover ? W / 2 - 232 : W / 2) + steer,
-        cover ? H - 186 : H - 192, cover ? 1.08 : 1.12, p, time,
+      kart3d(ctx, (cover ? W / 2 - 272 : W / 2) + steer,
+        cover ? H - 176 : H - 192, cover ? 0.9 : 1.12, p, time,
         cover ? "P2 YOU" : "P" + p.pos + " YOU");
     }
 
