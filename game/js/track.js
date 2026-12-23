@@ -77,14 +77,16 @@
         corners[7].signposted = true;
     }
     for (s = 0; s < 3; s++) shortcuts.push({ n: s + 1,
-      id: i * 3 + s + 1,               // alley 1..72, discovery ledger
-      name: CIRCUIT_NAMES[i].split(" ")[0] + " Hidden Alley " + (s + 1),
+      id: i * 3 + s + 1,               // wall 1..72, breakwall ledger
+      name: CIRCUIT_NAMES[i].split(" ")[0] + " Breakwall " + (s + 1),
       alleyMouth: ["Lantern Bend", "Soup Hairpin",
-        "Market Chicane"][s],          // corner the mouth hides at
-      glowUntilFound: true,
+        "Market Chicane"][s],          // corner the wall blocks
+      wall: true, cracked: true,       // ram it: shortcut is MADE
       at: 0.18 + s * 0.31, side: s % 2 === 0 ? 1 : -1,
-      tollCoins: 8, savesSeconds: 6, cutMetres: 72 + ((i + s) % 4) * 12,
-      parSeconds: 13.2,                // free-alley par; clean cut beats it by ~6s
+      impactCostSeconds: 0.8,          // smash slows you once
+      savesSeconds: 3.2,               // cut gain every lap after
+      cutMetres: 72 + ((i + s) % 4) * 12,
+      parSeconds: 13.2,
       gain: 0.9 + ((i + s) % 4) * 0.25 });
     var layouts = LAYOUT_VARIANTS.map(function (v, vi) {
       return { name: CIRCUIT_NAMES[i] + " — " + v.name,
@@ -123,7 +125,8 @@
     });
     return { circuits: CIRCUITS.length, cups: CUPS.length,
       circuitCups: CIRCUITS.length, layouts: layouts,
-      shortcuts: shortcuts, corners: corners, medals: medals,
+      shortcuts: shortcuts, walls: shortcuts,
+      corners: corners, medals: medals,
       champions: CHAMPIONS.length, trophies: trophies };
   }
   window.GGP_DATA = { CUPS: CUPS, CIRCUITS: CIRCUITS,

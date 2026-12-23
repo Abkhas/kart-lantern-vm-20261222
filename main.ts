@@ -1,21 +1,21 @@
-// LANTERN ALLEY GP — LANTERN TIDE: lap 3 the keeper opens
-// the giant floodgate at Soup Hairpin and the low alley
-// floods. Hold the teal TIDE LINE for -2.4s with spin
-// risk in the deep current, or climb the dry HIGH LINE
-// lantern stairs, safe at +1.1s. The comeback P8→P3 (your
-// old soup spun leader Madame Vex +6s) ends in 1ST PLACE,
-// tide line held, won by 0.4s. Drift tier 3 for +27 km/h,
-// earn an item by play from the 24-item market table,
-// discover glowing hidden alleys (pay 8, cut 84m, save
-// 6s, or free alley): 72 layouts, 24 circuits, 24 circuit
-// cups in 8 grand cups, 72 hidden alleys, 288 named
-// corners, 864 medals, 16 karts, 24 items, 6 alley
+// LANTERN ALLEY GP — BREAKWALL: SMASH THE WALL -3.2s,
+// RIVALS USE IT TOO. Ram a cracked brick wall at speed
+// and you create the shortcut: impact -0.8s once, cut
+// -3.2s every lap after, hole open for everyone — lap 3
+// VEX USED YOUR CUT and gains the same 3.2s unless you
+// drop Rubble to re-block it. Soup comeback P8→P3 (your
+// old soup spins the leader +6s) ends in 1ST PLACE, won
+// by 0.4s. Drift tier 3 for +27 km/h earns an item by
+// play. 72 breakable walls (24 circuits x 3), 72 layouts,
+// 24 circuits, 24 circuit cups in 8 grand cups, 288
+// named corners, 864 medals, 16 karts, 24 items, 6 alley
 // champions, 192 trophies, 3 laps. Every count is
 // enumerated in game/js/track.js, karts.js and items.js
-// and shown in-world (countdown grid all 16 in 1.9s,
-// lap-3 floodgate split cover, floodgate-opens cell with
-// named-corner minimap, 1ST PLACE podium under a
-// bronze-to-gold medal arch).
+// and shown in-world (hero mid-smash under the giant
+// lantern arch, countdown grid all 16 in 1.9s, Vex
+// through your cut, 1ST PLACE podium; clean bottom-strip
+// HUD: minimap walls/cut line, SOUP item slot, drift
+// bar, gap to leader).
 //
 // The game is the static game/ folder beside this file (game/index.html,
 // plain canvas JavaScript, no network). This entrypoint hands it in the

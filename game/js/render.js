@@ -222,15 +222,11 @@
   }
 
   function stalls(ctx, t) {
-    var hues = ["#db2777", "#059669", "#d97706", "#7c3aed", "#0891b2"];
-    for (var i = 2; i >= 0; i--) {
-      var d = 0.10 + i * 0.30;
-      var pl = project(-1.22, d), pr = project(1.22, d);
-      stall(ctx, pl.x - 40 * pl.scale, pl.y + 8, pl.scale * 1.15, -1,
-        hues[i % 5], i * 2 + 1);
-      stall(ctx, pr.x + 40 * pr.scale, pr.y + 8, pr.scale * 1.15, 1,
-        hues[(i + 2) % 5], i * 3 + 2);
-    }
+    // Decluttered: ONE small stall per side, far away.
+    // The road and the karts own the foreground.
+    var pl = project(-1.30, 0.78), pr = project(1.30, 0.78);
+    stall(ctx, pl.x - 30, pl.y + 6, 0.55, -1, "#db2777", 1);
+    stall(ctx, pr.x + 30, pr.y + 6, 0.55, 1, "#059669", 4);
   }
 
   // Glossy oil band following a wavy lane — the continuous
@@ -287,7 +283,8 @@
       });
     }
     var ag = ctx.createLinearGradient(0, 246, 0, 648);
-    ag.addColorStop(0, "#e8dcc8"); ag.addColorStop(1, "#d9c3a5");
+    ag.addColorStop(0, "#cbd5e1"); ag.addColorStop(0.5, "#94a3b8");
+    ag.addColorStop(1, "#64748b");
     ctx.fillStyle = ag;
     ctx.beginPath();
     ptsL.forEach(function (q, j) {
@@ -306,9 +303,10 @@
     // THE OIL LANES: gold yours (left), magenta Vex (right),
     // contested overlap where they cross mid-alley.
     if (opts.oil !== false) {
-      oilBand(ctx, 0.60, 0.70, "#c026d3", 0.88, 2.2);
-      oilBand(ctx, -0.42, 0.78, "#d97706", 0.90, 0.4);
-      oilBand(ctx, 0.08, 0.26, "#fef3c7", 0.55, 1.3);
+      // Thin glossy painted lines only — never a coloured
+      // flood that swallows the road or the karts.
+      oilBand(ctx, 0.55, 0.20, "#e879f9", 0.75, 2.2);
+      oilBand(ctx, -0.45, 0.22, "#f59e0b", 0.80, 0.4);
     }
     // centre dashes scrolling toward camera
     ctx.fillStyle = "rgba(146,64,14,0.55)";
@@ -433,7 +431,11 @@
     ctx.restore();
   }
 
-  // One kart, rear 3/4. opts: lean, spin, flame.
+  // One kart, rear 3/4, BRIGHT and distinct: saturated
+  // body, contrasting trim, small slate wheels with
+  // coloured rims, white outline, glossy highlight, big
+  // driver head with hat/accessory. opts: lean, spin,
+  // flame, soup (driver holds the soup bowl up).
   function kart(ctx, spec, x, y, w, opts) {
     opts = opts || {};
     var h = w * 0.66;
@@ -453,15 +455,16 @@
         ctx.closePath(); ctx.fill();
       });
     }
-    ctx.fillStyle = "#111827";
-    [[-0.46, -0.58], [0.32, -0.58]].forEach(function (wh) {
-      rr(ctx, wh[0] * w, wh[1] * h, w * 0.14, h * 0.30, w * 0.05); ctx.fill();
+    ctx.fillStyle = "#334155";
+    [[-0.44, -0.52], [0.33, -0.52]].forEach(function (wh) {
+      rr(ctx, wh[0] * w, wh[1] * h, w * 0.11, h * 0.24, w * 0.05); ctx.fill();
     });
     ctx.fillStyle = spec.trim;
-    rr(ctx, -w * 0.44, -h * 0.52, w * 0.20, h * 0.34, w * 0.06); ctx.fill();
-    rr(ctx, w * 0.24, -h * 0.52, w * 0.20, h * 0.34, w * 0.06); ctx.fill();
+    rr(ctx, -w * 0.43, -h * 0.46, w * 0.18, h * 0.26, w * 0.06); ctx.fill();
+    rr(ctx, w * 0.25, -h * 0.46, w * 0.18, h * 0.26, w * 0.06); ctx.fill();
     var bg = ctx.createLinearGradient(0, -h * 0.62, 0, 0);
-    bg.addColorStop(0, spec.body); bg.addColorStop(1, spec.trim);
+    bg.addColorStop(0, "#ffffff"); bg.addColorStop(0.28, spec.body);
+    bg.addColorStop(1, spec.body);
     ctx.fillStyle = bg;
     ctx.beginPath();
     ctx.moveTo(-w * 0.38, -h * 0.04); ctx.lineTo(-w * 0.34, -h * 0.44);
@@ -472,52 +475,113 @@
     ctx.quadraticCurveTo(0, h * 0.04, -w * 0.38, -h * 0.04);
     ctx.closePath(); ctx.fill();
     pattern(ctx, spec.pattern, w, h);
-    ctx.strokeStyle = "rgba(30,10,5,0.65)"; ctx.lineWidth = Math.max(2, w * 0.016);
-    ctx.stroke();
-    // lantern pole on the right rear corner, lit in oil colour
-    ctx.strokeStyle = "#451a03"; ctx.lineWidth = Math.max(2, w * 0.02);
+    // glossy highlight + white outline: pseudo-3D pop
+    ctx.fillStyle = "rgba(255,255,255,0.45)";
     ctx.beginPath();
-    ctx.moveTo(w * 0.36, -h * 0.30);
-    ctx.quadraticCurveTo(w * 0.52, -h * 0.85, w * 0.40, -h * 1.02);
-    ctx.stroke();
-    lantern(ctx, w * 0.40, -h * 0.94, w * 0.085, spec.oil || "#fbbf24");
-    // big rear wheels + hubs
-    ctx.fillStyle = "#0b1120";
-    [[-0.52, -0.38], [0.31, -0.38]].forEach(function (wh) {
-      rr(ctx, wh[0] * w, wh[1] * h, w * 0.21, h * 0.42, w * 0.06); ctx.fill();
-    });
-    [-0.415, 0.415].forEach(function (hx) {
-      ctx.fillStyle = "#e5e7eb";
-      ctx.beginPath(); ctx.arc(hx * w, -h * 0.17, w * 0.05, 0, 7); ctx.fill();
-      ctx.fillStyle = spec.body;
-      ctx.beginPath(); ctx.arc(hx * w, -h * 0.17, w * 0.024, 0, 7); ctx.fill();
-    });
-    // rear wing
-    ctx.fillStyle = spec.trim;
-    ctx.fillRect(-w * 0.16, -h * 0.72, w * 0.06, h * 0.16);
-    ctx.fillRect(w * 0.10, -h * 0.72, w * 0.06, h * 0.16);
-    rr(ctx, -w * 0.44, -h * 0.84, w * 0.88, h * 0.12, w * 0.04); ctx.fill();
-    ctx.fillStyle = spec.body;
-    ctx.fillRect(-w * 0.44, -h * 0.92, w * 0.07, h * 0.20);
-    ctx.fillRect(w * 0.37, -h * 0.92, w * 0.07, h * 0.20);
-    // seat, torso, arms
-    ctx.fillStyle = "#1f2937";
-    rr(ctx, -w * 0.16, -h * 0.68, w * 0.32, h * 0.28, w * 0.08); ctx.fill();
-    ctx.fillStyle = spec.body;
-    rr(ctx, -w * 0.12, -h * 0.74, w * 0.24, h * 0.24, w * 0.09); ctx.fill();
-    ctx.strokeStyle = spec.body; ctx.lineWidth = w * 0.07; ctx.lineCap = "round";
-    ctx.beginPath();
-    ctx.moveTo(-w * 0.12, -h * 0.62); ctx.lineTo(-w * 0.20, -h * 0.50);
-    ctx.moveTo(w * 0.12, -h * 0.62); ctx.lineTo(w * 0.20, -h * 0.50);
-    ctx.stroke();
-    // helmet in kart colour, white stripe, visor
-    ctx.fillStyle = spec.body;
-    ctx.beginPath(); ctx.arc(0, -h * 0.82, w * 0.155, 0, 7); ctx.fill();
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(-w * 0.032, -h * 0.82 - w * 0.155, w * 0.064, w * 0.20);
-    ctx.fillStyle = "rgba(15,23,42,0.85)";
-    rr(ctx, -w * 0.13, -h * 0.82 - w * 0.045, w * 0.26, w * 0.075, w * 0.035);
+    ctx.ellipse(-w * 0.14, -h * 0.46, w * 0.16, h * 0.09, -0.35, 0, 7);
     ctx.fill();
+    ctx.fillStyle = spec.trim;
+    ctx.fillRect(-w * 0.38, -h * 0.14, w * 0.76, h * 0.09);
+    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = Math.max(2, w * 0.02);
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.38, -h * 0.04); ctx.lineTo(-w * 0.34, -h * 0.44);
+    ctx.quadraticCurveTo(-w * 0.32, -h * 0.58, -w * 0.18, -h * 0.60);
+    ctx.lineTo(w * 0.18, -h * 0.60);
+    ctx.quadraticCurveTo(w * 0.32, -h * 0.58, w * 0.34, -h * 0.44);
+    ctx.lineTo(w * 0.38, -h * 0.04);
+    ctx.quadraticCurveTo(0, h * 0.04, -w * 0.38, -h * 0.04);
+    ctx.closePath(); ctx.stroke();
+    // small rear wheels, slate tyre, bright rim in trim
+    [[-0.50, -0.34], [0.34, -0.34]].forEach(function (wh) {
+      ctx.fillStyle = "#334155";
+      rr(ctx, wh[0] * w, wh[1] * h, w * 0.16, h * 0.36, w * 0.06); ctx.fill();
+      ctx.strokeStyle = "#f8fafc"; ctx.lineWidth = Math.max(1.5, w * 0.012);
+      rr(ctx, wh[0] * w, wh[1] * h, w * 0.16, h * 0.36, w * 0.06); ctx.stroke();
+    });
+    [-0.42, 0.42].forEach(function (hx) {
+      ctx.fillStyle = spec.trim;
+      ctx.beginPath(); ctx.arc(hx * w, -h * 0.16, w * 0.055, 0, 7); ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath(); ctx.arc(hx * w, -h * 0.16, w * 0.028, 0, 7); ctx.fill();
+    });
+    // rear wing, low behind the seat — never a bar
+    // through the driver's head
+    ctx.fillStyle = spec.trim;
+    ctx.fillRect(-w * 0.30, -h * 0.58, w * 0.05, h * 0.14);
+    ctx.fillRect(w * 0.25, -h * 0.58, w * 0.05, h * 0.14);
+    rr(ctx, -w * 0.46, -h * 0.66, w * 0.92, h * 0.10, w * 0.04); ctx.fill();
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = Math.max(1.5, w * 0.012);
+    rr(ctx, -w * 0.46, -h * 0.66, w * 0.92, h * 0.10, w * 0.04);
+    ctx.stroke();
+    // seat, torso in trim, arms; soup option raises the
+    // left arm holding a steaming bowl — the comeback
+    // item, in hand, not a table.
+    ctx.fillStyle = "#f8fafc";
+    rr(ctx, -w * 0.16, -h * 0.68, w * 0.32, h * 0.28, w * 0.08); ctx.fill();
+    ctx.fillStyle = spec.trim;
+    rr(ctx, -w * 0.13, -h * 0.76, w * 0.26, h * 0.26, w * 0.09); ctx.fill();
+    ctx.strokeStyle = spec.trim; ctx.lineWidth = w * 0.075;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(w * 0.12, -h * 0.64); ctx.lineTo(w * 0.22, -h * 0.50);
+    if (opts.soup) {
+      ctx.moveTo(-w * 0.12, -h * 0.64);
+      ctx.lineTo(-w * 0.34, -h * 0.92);
+    } else {
+      ctx.moveTo(-w * 0.12, -h * 0.64);
+      ctx.lineTo(-w * 0.22, -h * 0.50);
+    }
+    ctx.stroke();
+    if (opts.soup) {
+      ctx.fillStyle = "#fcd9b8";
+      ctx.beginPath(); ctx.arc(-w * 0.35, -h * 0.93, w * 0.045, 0, 7);
+      ctx.fill();
+      ctx.fillStyle = "#dc2626";
+      ctx.beginPath();
+      ctx.arc(-w * 0.40, -h * 1.00, w * 0.15, 0.05 * Math.PI,
+        0.95 * Math.PI);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = "#ffffff"; ctx.lineWidth = Math.max(2, w * 0.018);
+      ctx.stroke();
+      ctx.fillStyle = "#fbbf24";
+      ctx.beginPath();
+      ctx.ellipse(-w * 0.40, -h * 0.985, w * 0.14, w * 0.04, 0, 0, 7);
+      ctx.fill();
+      ctx.fillStyle = "#fffbeb";
+      ctx.beginPath(); ctx.arc(-w * 0.40, -h * 0.92, w * 0.035, 0, 7);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,0.95)";
+      ctx.lineWidth = Math.max(2, w * 0.018);
+      [-0.05, 0.03].forEach(function (f) {
+        ctx.beginPath();
+        ctx.moveTo(-w * 0.38 + f * w, -h * 1.04);
+        ctx.quadraticCurveTo(-w * 0.40 + f * w, -h * 1.16,
+          -w * 0.36 + f * w, -h * 1.26);
+        ctx.stroke();
+      });
+    }
+    // big driver head: skin face, helmet cap in trim,
+    // white stripe — a person, not a blob
+    ctx.fillStyle = "#fcd9b8";
+    ctx.beginPath(); ctx.arc(0, -h * 0.84, w * 0.16, 0, 7); ctx.fill();
+    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = Math.max(2, w * 0.014);
+    ctx.stroke();
+    ctx.fillStyle = spec.trim;
+    ctx.beginPath();
+    ctx.arc(0, -h * 0.86, w * 0.165, Math.PI * 1.02, Math.PI * 1.98);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = spec.body;
+    ctx.fillRect(-w * 0.035, -h * 0.84 - w * 0.16, w * 0.07, w * 0.13);
+    ctx.fillStyle = "#1c1917";
+    ctx.beginPath(); ctx.arc(-w * 0.055, -h * 0.83, w * 0.018, 0, 7);
+    ctx.fill();
+    ctx.beginPath(); ctx.arc(w * 0.055, -h * 0.83, w * 0.018, 0, 7);
+    ctx.fill();
+    ctx.strokeStyle = "#1c1917"; ctx.lineWidth = Math.max(1.5, w * 0.012);
+    ctx.beginPath();
+    ctx.arc(0, -h * 0.79, w * 0.05, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.stroke();
     accessory(ctx, spec.accessory, w, h);
     ctx.fillStyle = "#ffffff"; ctx.globalAlpha = 0.92;
     star(ctx, 0, -h * 0.30, w * 0.085);

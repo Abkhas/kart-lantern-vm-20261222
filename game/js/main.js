@@ -1,6 +1,20 @@
-// LANTERN ALLEY GP — race state, drift-painted lantern-oil
-// lanes, toll decision, persistent soup slicks, AI, items,
-// input, staged scenes (?shot=1..4, all live race frames).
+// LANTERN ALLEY GP — BREAKWALL GP. Race state, the
+// breakable-wall shortcut ledger, drift tiers, persistent
+// soup slicks, AI, items, input, staged scenes
+// (?shot=1..4, all live race frames).
+//
+// BREAKWALL, the primary lever: every circuit has 3
+// cracked brick walls (24 circuits x 3 = 72 player-made
+// shortcuts, enumerated in track.js). Ram a wall at speed
+// on the wall lane and it SMASHES open permanently —
+// impact costs you 0.8s, the cut through it saves 3.2s
+// every lap after. But the hole stays for everyone:
+// rivals take YOUR cut on later laps and gain the same
+// 3.2s against you (VEX USED YOUR CUT), unless you drop
+// Rubble to re-block it for a lap. Every wall state,
+// breaker, gain, impact loss and rival use is written to
+// the breakwall ledger. Soup comeback stays secondary:
+// your old soup still spins the leader for 6s, P8 to P3.
 //
 // The continuous mechanic: drifting spills lantern oil in
 // your colour (gold you, magenta Madame Vex). The lane
@@ -66,9 +80,17 @@
       countdownT: 0, gapSpread: 1.9, finishGap: null,
       karts: karts, place: 8, message: "", messageT: 0,
       driftCharge: 0, driftTier: 0, onOil: false,
-      cutsFound: {},     // alley id -> best split seconds
-      cutTimer: null,    // {id, zone, lap, start} while in an alley
-      lastSplit: null,   // {id, split} most recent alley run
+      cutsFound: {},     // wall id -> best split seconds
+      cutTimer: null,    // {id, zone, lap, start} while in a cut
+      lastSplit: null,   // {id, split} most recent cut run
+      gapDisplay: null,  // staged HUD gap override (shots)
+      breakwall: {       // BREAKWALL ledger, 72 walls total
+        walls: {},       // wall id -> {brokenBy, lap, reblockedUntilLap}
+        total: 72, brokenCount: 0, yourCuts: [],
+        rivalUses: [],   // {name, wallId, lap, gain}
+        vexUsedYourCut: false, impactLoss: 0,
+        cutGain: 0, lastEvent: ""
+      },
       comeback: {        // live P8 -> P3 causality ledger
         worstPlace: 1, placeHistory: [], gapStart: 0,
         gapToLeader: 0, leaderName: "", leaderSpun: false,
@@ -189,13 +211,19 @@
       if (power > 1) race.slicks.push(
         { s: k.s - 90, lane: -k.lane, owner: k.idx });
       if (k.idx === 0) say("SOUP SLICK DROPPED — IT STAYS");
-    } else if (it.effect === "paint") {
-      // Oil Drum: burst-paint your lane colour under you.
-      for (var pi = 0; pi < 8; pi++) {
-        k.lastPaintS = -999; k.s += 0; paintOil(k);
-        race.oil.push({ s: k.s - pi * 26, lane: k.lane, owner: k.idx });
-      }
-      if (k.idx === 0) say("OIL DRUM — LANE PAINTED");
+    } else if (it.effect === "reblock") {
+      // Rubble Drop: re-block your nearest cut for a lap
+      // so rivals cannot use the shortcut you made.
+      var bw2 = race.breakwall, blocked = null;
+      Object.keys(bw2.walls).forEach(function (wid) {
+        if (bw2.walls[wid].brokenBy === k.idx && !blocked)
+          blocked = wid;
+      });
+      if (blocked) {
+        bw2.walls[blocked].reblockedUntilLap = k.lap + 1;
+        bw2.lastEvent = "CUT RE-BLOCKED";
+        if (k.idx === 0) say("RUBBLE — YOUR CUT RE-BLOCKED");
+      } else if (k.idx === 0) say("RUBBLE — NO CUT TO BLOCK");
     } else if (it.effect === "dividend") {
       var paid = 0;
       race.karts.forEach(function (o) {
@@ -323,43 +351,64 @@
     }
     if (zone >= 0 && race.state === "race") {
       var key = k.lap + ":" + zone;
-      if (k.lane < -0.55) {           // toll cut: save 6s
+      if (k.lane < -0.55) {           // BREAKWALL lane
+        var sc0 = c.shortcuts[zone];
+        var bw = race.breakwall;
+        var wall = bw.walls[sc0.id];
+        var reblocked = wall &&
+          wall.reblockedUntilLap >= k.lap;
         if (k.tollKey !== key) {
           k.tollKey = key;
           if (isPlayer && !race.cutTimer) {
-            var sc0 = c.shortcuts[zone];
-            var fresh = race.cutsFound[sc0.id] === undefined;
             race.cutTimer = { id: sc0.id, zone: zone, lap: k.lap,
               start: race.time, par: sc0.parSeconds };
-            if (fresh) say("HIDDEN ALLEY FOUND — " +
-              sc0.name.toUpperCase());
           }
-          if (k.tollPass) {
-            k.tollPass = false; k.boostT = Math.max(k.boostT, 2.4);
-            if (isPlayer) say("TOLL PASS — SAVE 6 SECONDS");
-          } else if (k.coins >= 8) {
-            k.coins -= 8; k.boostT = Math.max(k.boostT, 2.4);
-            // CONTESTED TOLL: whoever painted the most oil
-            // on this circuit owns the gate and collects a
-            // +1 dividend from every rival who pays it.
-            var owner = null, ownerTiles = 0;
-            race.karts.forEach(function (o) {
-              if (o === k) return;
-              var tiles = race.oil.filter(function (t) {
-                return t.owner === o.idx; }).length;
-              if (tiles > ownerTiles) { owner = o; ownerTiles = tiles; }
-            });
-            if (owner) owner.coins += 1;
+          if (!wall) {
+            // RAM IT: wall smashes open permanently.
+            // Impact costs 0.8s once; the cut then saves
+            // 3.2s a lap — for EVERYONE, rivals included.
+            bw.walls[sc0.id] = { brokenBy: k.idx, lap: k.lap,
+              reblockedUntilLap: 0 };
+            bw.brokenCount =
+              Object.keys(bw.walls).length;
+            k.speed *= 0.55;          // impact cost
+            k.boostT = Math.max(k.boostT, 1.6);
             if (isPlayer) {
-              A.coin();
-              say("ALLEY FOUND · PAID 8 — " +
-                c.shortcuts[zone].cutMetres + "m, SAVE 6s");
-            } else if (owner && owner.idx === 0) {
-              say("+1 DIVIDEND — " + k.name + " PAID YOUR GATE");
+              bw.yourCuts.push(sc0.id);
+              bw.impactLoss = sc0.impactCostSeconds;
+              bw.cutGain = sc0.savesSeconds;
+              bw.lastEvent = "YOUR CUT OPEN -3.2s";
+              race.cutsFound[sc0.id] = -3.2;
+              A.spin();
+              say("SMASH! YOUR CUT OPEN -3.2s — " +
+                "RIVALS USE IT TOO");
+            } else {
+              bw.lastEvent = k.name + " BROKE A WALL";
+              say(k.name.replace("MADAME ", "") +
+                " SMASHED A WALL OPEN!");
             }
-          } else if (isPlayer) say("NEED 8 COINS FOR THE TOLL");
+          } else if (reblocked) {
+            k.speed *= 0.7;           // rubble blocks the cut
+            if (isPlayer) say("RUBBLE BLOCKS THE CUT!");
+          } else {
+            // Cut is open: gain 3.2s. If a rival takes a
+            // cut YOU made, that is the loss, recorded.
+            k.boostT = Math.max(k.boostT, 2.4);
+            k.speed += 5;
+            if (!isPlayer && wall.brokenBy === 0) {
+              bw.rivalUses.push({ name: k.name,
+                wallId: sc0.id, lap: k.lap, gain: 3.2 });
+              if (k.idx === 1) bw.vexUsedYourCut = true;
+              bw.lastEvent = k.name + " USED YOUR CUT";
+              say(k.name.replace("MADAME ", "") +
+                " USED YOUR CUT -3.2s!");
+            } else if (isPlayer) {
+              bw.cutGain = sc0.savesSeconds;
+              say("YOUR CUT -3.2s");
+            }
+          }
         }
-        if (k.coins >= 0 && k.boostT > 0) top += 8;
+        if (!reblocked) top += 9;     // cut is the fast line
       } else if (k.lane > 0.55) {     // free alley: boxes
         top -= 3;                     // the long way round
         if (k.boxKey !== key) {
@@ -564,49 +613,26 @@
       });
       if (k.spinT > 0) R.driftStars(ctx, p.x, p.y - 6, w, t);
     });
-    var px = 392 + me.lane * 150;
-    R.shadow(ctx, px, 558, 300);
-    R.kart(ctx, K[0], px, 550, 300, {
+    var px = 452 + me.lane * 170;
+    R.shadow(ctx, px, 532, 310);
+    R.kart(ctx, K[0], px, 520, 310, {
       lean: me.drifting ? -0.10 : (keys.ArrowRight ? 0.06 : -0.03),
       flame: me.boostT > 0 || race.onOil,
+      soup: me.item === 0,
       spin: me.spinT > 0 ? t * 9 % 6.28 : 0
     });
     if (me.drifting || me.spinT > 0)
-      R.driftStars(ctx, px - 30, 544, 300, t);
-    R.minimap(ctx, 14, 148, 152, 108);
-    var rows = standings().slice(0, 5).map(function (r, i) {
-      return {
-        text: (i + 1) + " " + r.name.replace("MADAME ", "") +
-          (r.spinT > 0 ? " · SPUN " + Math.ceil(r.spinT) + "s"
-            : r.item ? " · " + r.item.toUpperCase() : ""),
-        colour: K[r.idx].oil, hot: r.idx === 0
-      };
-    });
-    R.tower(ctx, 764, 148, 250,
-      "LAP " + Math.min(3, me.lap) + "/3 · STANDINGS", rows,
-      "72 LAYOUTS · 24 ITEMS");
-    if (race.tide.tideOpen && me.lap >= 3 &&
-        race.state === "race") {
-      // flooded low line, left of the divider, in-world
-      ctx.fillStyle = "rgba(13,148,136,0.55)";
-      ctx.beginPath();
-      ctx.moveTo(0, 592); ctx.lineTo(0, 430);
-      ctx.lineTo(330, 330); ctx.lineTo(500, 430);
-      ctx.lineTo(470, 592); ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = "rgba(255,255,255,0.85)";
-      ctx.lineWidth = 6; ctx.lineCap = "round";
-      [0, 1, 2].forEach(function (i) {
-        var ay = 400 + i * 62;
-        ctx.beginPath();
-        ctx.moveTo(150 + i * 30, ay);
-        ctx.lineTo(210 + i * 30, ay + 26);
-        ctx.lineTo(150 + i * 30, ay + 52);
-        ctx.stroke();
-      });
-      R.roadPaint(ctx, 250, 566, "TIDE -2.4s", 34,
-        "#ffffff", -0.06);
-      R.roadPaint(ctx, 770, 566, "HIGH +1.1s", 34,
-        "#fde68a", -0.06);
+      R.driftStars(ctx, px - 30, 506, 310, t);
+    // Decluttered: no tower, no corner minimap panel.
+    // Instruments live in the bottom HUD strip only.
+    if (race.message) {
+      ctx.font = "900 30px system-ui, sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.strokeStyle = "rgba(69,26,3,0.9)"; ctx.lineWidth = 7;
+      ctx.lineJoin = "round";
+      ctx.strokeText(race.message, 512, 150);
+      ctx.fillStyle = "#fde047";
+      ctx.fillText(race.message, 512, 150);
     }
     if (race.state === "finish")
       R.sign(ctx, 262, 190, 500, [
@@ -624,10 +650,10 @@
   function drawShot(n) {
     var S = window.GGP_SCENES;
     var stubs = {
-      1: { lap: 3, place: 2, coins: 9, item: 1, kmh: 172, drift: 0.97, oil: true, message: "" },
-      2: { lap: 1, place: 8, coins: 9, item: null, kmh: 96, drift: 0.3, oil: false, message: "" },
-      3: { lap: 3, place: 2, coins: 12, item: 17, kmh: 168, drift: 0.97, oil: true, message: "" },
-      4: { lap: 3, place: 1, coins: 14, item: 15, kmh: 161, drift: 0.5, oil: false, message: "" }
+      1: { lap: 2, place: 3, coins: 9, item: 0, kmh: 172, drift: 0.97, oil: true, gap: 0.4, message: "" },
+      2: { lap: 1, place: 8, coins: 9, item: null, kmh: 96, drift: 0.3, oil: false, gap: 1.9, message: "" },
+      3: { lap: 3, place: 2, coins: 12, item: 0, kmh: 168, drift: 0.97, oil: true, gap: 0.4, message: "" },
+      4: { lap: 3, place: 1, coins: 14, item: 0, kmh: 161, drift: 0.5, oil: false, gap: 0, message: "" }
     };
     var st = stubs[n];
     if (n === 1) S.cover(ctx, shotT);
@@ -643,6 +669,15 @@
     race.driftTier = st.drift >= 0.92 ? 3 : st.drift >= 0.66 ? 2 : 0;
     race.onOil = st.oil;
     race.message = st.message;
+    race.gapDisplay = st.gap;
+    if (n === 1 || n === 3) {
+      // staged ledger state: your wall is already broken
+      race.breakwall.walls[1] = { brokenBy: 0, lap: 1,
+        reblockedUntilLap: 0 };
+      race.breakwall.brokenCount = 1;
+      race.breakwall.yourCuts = [1];
+      if (n === 3) race.breakwall.vexUsedYourCut = true;
+    }
     window.GGP_HUD.strip(ctx, race);
   }
 
@@ -709,6 +744,7 @@
       c.cutsFound = Object.keys(race.cutsFound).length;
       c.lastSplit = race.lastSplit;
       c.comeback = race.comeback;
+      c.breakwall = race.breakwall;
       c.tide = race.tide;
       c.namedCorners = circ().corners.filter(function (cn) {
         return cn.signposted; }).map(function (cn) {

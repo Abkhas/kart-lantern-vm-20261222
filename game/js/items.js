@@ -27,7 +27,7 @@
     { name: "Pepper Chain", icon: "≋", hue: "#ef4444", effect: "spin", power: 2 },
     { name: "Lantern Wing", icon: "≫", hue: "#fbbf24", effect: "boost", power: 2 },
     { name: "Coin Kettle", icon: "⬢", hue: "#facc15", effect: "coins", power: 2 },
-    { name: "Oil Drum", icon: "▦", hue: "#fb923c", effect: "paint" },
+    { name: "Rubble Drop", icon: "▦", hue: "#fb923c", effect: "reblock" },
     { name: "Soup Ladle", icon: "◐", hue: "#fef3c7", effect: "slick", power: 2 },
     { name: "Toll Dividend", icon: "⬣", hue: "#34d399", effect: "dividend" },
     { name: "Drift Ribbon", icon: "∿", hue: "#f472b6", effect: "tier" },
