@@ -1,4 +1,4 @@
-// GHOSTLINE GP — tiny WebAudio synth, no audio files.
+// LANTERN ALLEY GP — tiny WebAudio synth, no audio files.
 // Lazy and guarded: silent where audio is blocked, never
 // throws in headless capture.
 (function () {

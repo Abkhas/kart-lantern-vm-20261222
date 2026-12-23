@@ -1,9 +1,9 @@
-/* GHOSTLINE GP — page shell. The game itself is one
+/* LANTERN ALLEY GP — page shell. The game itself is one
    1024x640 canvas; this file only frames it, scales it,
    and shows touch controls. */
 :root {
-  --dusk: #1e1b4b;
-  --echo: #22d3ee;
+  --dusk: #240f3d;
+  --echo: #fbbf24;
 }
 * { box-sizing: border-box; }
 html, body {

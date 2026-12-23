@@ -1,10 +1,13 @@
-// GHOSTLINE GP — draft your own lap-1 echo for +18 km/h or cut
-// across for the items and watch it keep your place; lap 3 it
-// races you for the win: 24 circuits, 8 cups, 72 shortcuts, 288
-// corners, 16 karts, 16 items, 6 echo champions, 192 trophies,
-// 3 laps. Every count is enumerated in game/js/track.js,
-// karts.js and items.js and shown in-world (cup gantry + grid,
-// lap-3 standings tower, cut-line item boxes, trophy arch).
+// LANTERN ALLEY GP — pay 8 coins for the toll cut and save 6
+// seconds, or run the free alley past the item boxes, while
+// your drift paints a gold lantern-oil lane and your soup
+// slicks wait to spin Madame Vex: 24 circuits, 8 cups, 72
+// priced shortcuts, 288 corners, 16 karts, 16 items, 6 alley
+// champions, 192 trophies, 3 laps. Every count is enumerated
+// in game/js/track.js, karts.js and items.js and shown
+// in-world (cup banners + 16-kart grid, lap-3 standings tower
+// naming rival item/spin states, minimap toll chords, trophy
+// arch and TOP 6 results board).
 //
 // The game is the static game/ folder beside this file (game/index.html,
 // plain canvas JavaScript, no network). This entrypoint hands it in the
@@ -13,15 +16,15 @@
 // byte as the library writes it. Nothing here edits or reimplements the
 // vendored file.
 //
-// The continuous mechanic that runs the race: lap 1 records your
-// driven line; lap 2 your solid echo kart (same silhouette,
-// "YOU · LAP 1" plate) replays it at your pace. Draft its wake
-// cone for +18 km/h on your proven line, where there are no
-// items, or cut across to the shortcut/item line while your echo
-// keeps the place and blocks the rejoin. Lap 3 echoes hold real
-// places in the standings and can steal P1; the leader's echo
-// replays at 97% pace. Madame Vex, the Echo Champion, is blocked
-// by her own perfect echo on the cover.
+// The continuous mechanic that runs the race: drifting spills
+// lantern oil in your colour (gold you, magenta Madame Vex);
+// the lane persists all race, riding your own oil boosts,
+// rival oil drags, repainting a rival tile contests it. Each
+// fork asks again: pay 8 coins at the toll cut to save 6
+// seconds, or run the free alley (+6s) past the item boxes.
+// Soup slicks dropped laps ago stay on the road and spin
+// whoever leads into them — on the cover Vex is spun giant
+// on your soup while you drift past in P1 on lap 3.
 //
 // Run locally:  node serve.ts        then open the printed address.
 // Hand in:      MAKEFUN_OUTPUT_DIR=out node main.ts
@@ -63,7 +66,7 @@ const caps: DossierCaps = {
 try {
   writeFileSync(join(out, "dossier.json"), buildDossier(out, caps));
   console.log(
-    "GHOSTLINE GP: game/ + screenshots/ copied, dossier.json written.",
+    "LANTERN ALLEY GP: game/ + screenshots/ copied, dossier.json written.",
   );
 } catch (err) {
   if (!(err instanceof DossierError)) throw err;
