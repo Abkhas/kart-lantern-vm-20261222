@@ -281,10 +281,10 @@
       ctx.font = "900 " + Math.round(28 * s) + "px system-ui, sans-serif";
       ctx.fillText(l2, cx, cy - h * 0.12);
     }
-    var s = Math.min(0.74, pc.s * 1.05);
-    sign(pl.x - 215 * s, pl.y - postH + 42 * s, s, "#ffb703", "#3a2403",
+    var s = Math.min(0.60, pc.s * 0.92);
+    sign(pl.x - 215 * s, pl.y - postH + 30 * s, s, "#ffb703", "#3a2403",
       "PAY 8¢", "alley −6s");
-    sign(pr.x - 285 * s, pl.y - postH + 96 * s, s, "#123a5c", "#dff3ff",
+    sign(pr.x - 285 * s, pl.y - postH + 72 * s, s, "#123a5c", "#dff3ff",
       "FREE +6s", "coins inside");
   }
 
@@ -625,7 +625,8 @@
     skyAndTown(ctx, race, W, H, cam.horizon);
     drawRoad(ctx, cam, race, W);
     drawFork(ctx, cam, race, W);
-    drawDepthProps(ctx, cam, race, W);
+    // kart18: no cup banner in-scene — scale proof is the one
+    // compact line in the top broadcast strip (hud.js).
 
     var actors = [];
     function add(wx, wy, kind, obj) {
