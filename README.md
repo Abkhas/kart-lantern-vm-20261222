@@ -4,27 +4,25 @@
 [![rank](https://make.fun/badge/best-kart-racer-game-20261222-1600/Abkhas/kart-lantern-vm-20261222/rank.svg)](https://make.fun/bounty/best-kart-racer-game-20261222-1600/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-kart-racer-game-20261222-1600)
 [![reward](https://make.fun/badge/best-kart-racer-game-20261222-1600/Abkhas/kart-lantern-vm-20261222/reward.svg)](https://make.fun/bounty/best-kart-racer-game-20261222-1600?utm_source=github&utm_medium=readme&utm_campaign=best-kart-racer-game-20261222-1600)
 
-**Drift tier 3 for +27 km/h and earn an item by play,
-discover and time all 72 cuts — pay 8 coins to cut 84m
-and save 6 seconds (split board: CUT 3/72, -6.0s vs the
-free alley) while rivals who pay your gate hand you a +1
-dividend, or run the free alley past the item boxes —
-while your drift paints a gold lantern-oil lane and your
-soup slicks wait to spin Madame Vex.** 72 layouts (24
-circuits × Dusk / Midnight / Dawn market dress) in 8
-grand cups with 24 circuit cups, 72 timed shortcuts (3
-per circuit), 288 named corners (12 per circuit) with
-gold/silver/bronze drift medals = 864 medals, 16 distinct
-named karts, 24 items, 6 alley champions, 192 trophies
-(8 per circuit), 3 laps. Every count is enumerated in
-`game/js/track.js` / `karts.js` / `items.js` and shown
-in-world: the huge 3-2-1 countdown grid launching all 16
-in 1.9s, the split-timer board at the discovered cut,
-the lap-3 standings tower naming each rival's item and
-spin timer beside a huge TIER 3 +27 road-paint feedback,
-the +9/+18/+27 boost staircase at the photo finish, and
-the results podium under a bronze-to-gold medal arch
-with TOP 4 board.
+**Comeback P8→P3 on lap 2: the gap to the leader closes
+4.2s → 0.4s because the soup slick you dropped a lap ago
+just spun leader Madame Vex (+6s) under the giant lantern
+arch at Lantern Bend — drift tier 3 for +27 km/h, earn an
+item by play, find the glowing hidden alleys at Soup
+Hairpin and Market Chicane, and finish the climb.**
+72 layouts (24 circuits × Dusk / Midnight / Dawn market
+dress) in 8 grand cups with 24 circuit cups, 72 hidden
+alleys (3 per circuit), 288 named corners (12 per
+circuit) with gold/silver/bronze drift medals = 864
+medals, 16 distinct named karts, 24 items, 6 alley
+champions, 192 trophies (8 per circuit), 3 laps. Every
+count is enumerated in `game/js/track.js` / `karts.js` /
+`items.js` and shown in-world: the huge 3-2-1 countdown
+grid launching all 16 in 1.9s, the lap-2 comeback cover
+with named-corner minimap and standings tower beside a
+huge TIER 3 +27 road-paint feedback, the +9/+18/+27 boost
+staircase, and the results podium won by 0.01s under a
+bronze-to-gold medal arch with TOP 4 board.
 
 A bright dawn lantern-festival kart racer in plain
 HTML/CSS/JavaScript canvas: papercraft rooftops and hills,
@@ -41,28 +39,25 @@ sunlit alley, karts large and legible at a glance.
   race: riding your own oil boosts, rival oil drags, and
   drifting over a rival tile repaints and contests it.
   Ownership is lane colour only.
-- **PAY 8 · CUT 84m · SAVE 6s — 72 TIMED CUTS** — each
-  circuit's 3 shortcuts are toll cuts measured in metres.
-  Every cut is **discovered by driving it**: first entry
-  stamps the ledger (cut N/72) and starts the split timer;
-  leaving posts your split against the 13.2s free-alley
-  par (a clean cut reads **-6.0s** on the board). Take the
-  gold gate with 8 coins (or a Toll Pass) and save 6
-  seconds; arrive short and the gate gives you nothing.
-  The toll is **contested**: whoever painted the most oil
-  owns the gate and collects a **+1 dividend** from every
-  rival who pays it. Or run the **FREE ALLEY** (+6s, the
-  long way) past the item boxes and coins.
-- **SOUP SLICKS STAY** — slicks dropped on lap 1 are still
-  on the road on lap 3, and they spin whoever leads into
-  them. On the cover, Madame Vex is spun giant on your
-  soup while you drift past in P1.
+- **COMEBACK P8→P3 — SOUP SPINS THE LEADER** — your worst
+  place, place history and live gap to the leader are
+  tracked all race. Soup slicks dropped on lap 1 stay on
+  the road; when the leader hits yours on lap 2/3 the spin
+  is lap-scaled and costs her **6 seconds** — on the cover
+  Vex is spun giant on your soup, the gap reads
+  **4.2s → 0.4s**, and you have climbed P8→P3.
+- **NAMED CORNERS + HIDDEN ALLEYS** — Lantern Bend (giant
+  lantern arch), Soup Hairpin and Market Chicane are
+  signposted in-world and dotted/labelled on the minimap
+  racing line; each hides a glowing alley mouth. Drive it
+  to discover it: pay 8 coins to cut 84m and save 6
+  seconds (the gate's top oil painter collects a +1
+  dividend), or run the free alley past the item boxes.
 - **FULL LOOP ARC** — grid countdown 3-2-1 launches all
   16 karts inside **1.9s**; standings name every rival's
-  held item and spin timer live through the lap-3
-  8th-to-1st comeback; the finish records the
-  **photo-finish gap** (win by 0.01s) onto the results
-  podium under its bronze-to-gold medal arch.
+  held item and spin state live through the comeback; the
+  finish records the **photo-finish gap** (won by 0.01s)
+  onto the results podium under its bronze-to-gold arch.
 
 ## How to play
 
@@ -80,7 +75,7 @@ Touch buttons appear automatically on phones and tablets.
 ## What's in the race
 
 - **72 layouts / 24 circuits / 24 circuit cups in 8 grand
-  cups / 72 timed shortcuts / 288 corners / 864 medals**
+  cups / 72 hidden alleys / 288 named corners / 864 medals**
   — Lantern, Vex, Soup, Toll, Chili, Moon, Tea and Crown
   grand cups, 3 named circuits each, every circuit in
   Dusk / Midnight / Dawn layout dress (gate sides rotate,
@@ -118,18 +113,20 @@ Touch buttons appear automatically on phones and tablets.
 ```
 game/index.html   page shell + touch controls
 game/style.css    framing and scaling (canvas is 1024×640)
-game/js/track.js  72 layouts, 24 circuits/cups, 72 toll
-                  cuts, 288 corners, 864 medals, 192 trophies
+game/js/track.js  72 layouts, 24 circuits/cups, 72 hidden
+                  alleys, 288 named corners, 864 medals,
+                  192 trophies
 game/js/karts.js  16 distinct named karts (pattern+lantern)
 game/js/items.js  24 items, comeback draw, earned by play
 game/js/audio.js  WebAudio sound effects, no audio files
-game/js/render.js dawn festival, oil lanes, soup, toll fork
-game/js/hud.js    thin strip + tiered drift meter
-game/js/chase.js  cover, countdown grid, photo finish, podium
-game/js/main.js   drift tiers, contested toll, slicks, AI
+game/js/render.js dawn festival, lantern arch, minimap,
+                  oil lanes, soup, checkered edges
+game/js/hud.js    thin strip + drift-release instrument
+game/js/chase.js  comeback cover, grid, comeback, podium
+game/js/main.js   comeback ledger, drift tiers, slicks, AI
 main.ts           dossier entrypoint — summary + screenshots
-screenshots/      01 cover lap 3 · 02 countdown grid ·
-                  03 photo finish · 04 results podium
+screenshots/      01 comeback lap 2 · 02 countdown grid ·
+                  03 P8→P3 comeback · 04 podium won by 0.01s
 ```
 
 Staged screenshot scenes are built in: open

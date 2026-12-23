@@ -2,11 +2,13 @@
 // enumerated here and shown in-world: 24 circuits in 8 grand
 // cups (24 circuit cups, one per circuit), 72 layouts (each
 // circuit in Dusk / Midnight / Dawn market dress, toll gates
-// rotated), 72 timed shortcuts (3 per circuit, toll 8 coins
-// cuts 84m and saves 6s; each cut is discovered by driving
-// it and timed against the free-alley par), 288 corners
-// each with gold/silver/bronze drift medals = 864 medals,
-// 6 alley champions, 192 trophies (8 per circuit).
+// rotated), 72 hidden-alley shortcuts (3 per circuit, toll
+// 8 coins cuts 84m and saves 6s; each alley mouth glows
+// until discovered by driving it), 288 named corners —
+// Lantern Bend, Soup Hairpin and Market Chicane signposted
+// on the home circuit and dotted on the minimap — each with
+// gold/silver/bronze drift medals = 864 medals, 6 alley
+// champions, 192 trophies (8 per circuit).
 (function () {
   "use strict";
   var CUPS = [
@@ -65,9 +67,21 @@
     for (c = 0; c < 12; c++) corners.push({ n: c + 1,
       name: CORNER_FLAVOUR[(c + i) % 12] + " " + CORNER_WORDS[c],
       at: (c + 0.5) / 12, bend: ((i * 7 + c * 3) % 5 - 2) * 0.35 });
+    // Home circuit corners are signposted in-world and
+    // labelled on the minimap racing line.
+    if (i === 0) {
+      corners[1].name = "Lantern Bend";
+      corners[4].name = "Soup Hairpin";
+      corners[7].name = "Market Chicane";
+      corners[1].signposted = corners[4].signposted =
+        corners[7].signposted = true;
+    }
     for (s = 0; s < 3; s++) shortcuts.push({ n: s + 1,
-      id: i * 3 + s + 1,               // cut 1..72, discovery ledger
-      name: CIRCUIT_NAMES[i].split(" ")[0] + " Toll Cut " + (s + 1),
+      id: i * 3 + s + 1,               // alley 1..72, discovery ledger
+      name: CIRCUIT_NAMES[i].split(" ")[0] + " Hidden Alley " + (s + 1),
+      alleyMouth: ["Lantern Bend", "Soup Hairpin",
+        "Market Chicane"][s],          // corner the mouth hides at
+      glowUntilFound: true,
       at: 0.18 + s * 0.31, side: s % 2 === 0 ? 1 : -1,
       tollCoins: 8, savesSeconds: 6, cutMetres: 72 + ((i + s) % 4) * 12,
       parSeconds: 13.2,                // free-alley par; clean cut beats it by ~6s

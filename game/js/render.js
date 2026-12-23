@@ -746,7 +746,9 @@
     return h;
   }
 
-  // Minimap: alley loop, 3 gold toll-shortcut chords, dots.
+  // Minimap: racing line, 3 gold hidden-alley chords, and
+  // the named corners as labelled dots — Lantern Bend,
+  // Soup Hairpin, Market Chicane — plus kart dots.
   function minimap(ctx, x, y, w, h) {
     ctx.fillStyle = "rgba(255,251,235,0.95)";
     rr(ctx, x, y, w, h, 14); ctx.fill();
@@ -773,6 +775,20 @@
       ctx.beginPath(); ctx.moveTo(p1[0], p1[1]);
       ctx.lineTo(p2[0], p2[1]); ctx.stroke();
       coin(ctx, (p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2, 17);
+    });
+    // named-corner dots + labels on the racing line
+    var cornerLabels = [[0.4, "LANTERN BEND", 1],
+      [2.5, "SOUP HAIRPIN", -1], [4.6, "MARKET CHICANE", 1]];
+    cornerLabels.forEach(function (cl) {
+      var p = pt(cl[0], 1);
+      ctx.fillStyle = "#dc2626";
+      ctx.beginPath(); ctx.arc(p[0], p[1], 7, 0, 7); ctx.fill();
+      ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2.5; ctx.stroke();
+      ctx.font = "900 12px system-ui, sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillStyle = "#451a03";
+      var lx = Math.max(x + 62, Math.min(x + w - 62, p[0]));
+      ctx.fillText(cl[1], lx, p[1] + cl[2] * 17);
     });
     [["#f59e0b", 5.6, 9], ["#e879f9", 5.85, 8], ["#22d3ee", 0.8, 6],
      ["#f87171", 1.7, 6], ["#34d399", 3.4, 6]].forEach(function (d) {

@@ -15,10 +15,13 @@
 // dropped laps ago, still spin whoever leads into them.
 // Grid countdown 3-2-1 launches all 16 inside 1.9s, and
 // the finish records the photo-finish gap in hundredths.
-// Every one of the 72 cuts is DISCOVERED by driving it:
-// first entry stamps the discovery ledger (cut N/72) and
-// starts the split timer; leaving the cut posts the split
-// against the 13.2s free-alley par (a clean cut: -6.0s).
+// COMEBACK causality is tracked live: your worst place and
+// place history, the gap to the leader in seconds (it
+// closes as you climb), and the lap-scaled soup spin that
+// stops the leader — a slick you dropped laps ago spins
+// Madame Vex ahead of you and costs her 6 seconds, which
+// is how P8 becomes P3. Hidden alley mouths glow at the
+// named corners until discovered by driving them.
 (function () {
   "use strict";
   var D = window.GGP_DATA;
@@ -52,9 +55,14 @@
       countdownT: 0, gapSpread: 1.9, finishGap: null,
       karts: karts, place: 8, message: "", messageT: 0,
       driftCharge: 0, driftTier: 0, onOil: false,
-      cutsFound: {},     // cut id -> best split seconds
-      cutTimer: null,    // {id, zone, lap, start} while in a cut
-      lastSplit: null,   // {id, split} most recent timed cut
+      cutsFound: {},     // alley id -> best split seconds
+      cutTimer: null,    // {id, zone, lap, start} while in an alley
+      lastSplit: null,   // {id, split} most recent alley run
+      comeback: {        // live P8 -> P3 causality ledger
+        worstPlace: 1, placeHistory: [], gapStart: 0,
+        gapToLeader: 0, leaderName: "", leaderSpun: false,
+        leaderSpinLoss: 0, soupOwner: null, climbed: 0
+      },
       oil: [],           // {s, lane, owner} painted tiles
       slicks: [          // soup left on the road, all race
         { s: 780, lane: 0.2, owner: 0 },
@@ -85,6 +93,21 @@
       return b.s - a.s;
     });
     race.place = sorted.indexOf(race.karts[0]) + 1;
+    // COMEBACK ledger: worst place, every place change in
+    // order, and the live gap to the leader in seconds.
+    var cb = race.comeback, me = race.karts[0];
+    if (race.state === "race" || race.state === "finish") {
+      if (race.place > cb.worstPlace) cb.worstPlace = race.place;
+      var hist = cb.placeHistory;
+      if (!hist.length || hist[hist.length - 1] !== race.place)
+        hist.push(race.place);
+      var leader = sorted[0];
+      cb.leaderName = leader.name;
+      cb.gapToLeader = leader === me ? 0 : Math.round(
+        (leader.s - me.s) / Math.max(18, me.speed) * 10) / 10;
+      if (cb.gapToLeader > cb.gapStart) cb.gapStart = cb.gapToLeader;
+      cb.climbed = Math.max(0, cb.worstPlace - race.place);
+    }
     return sorted;
   }
 
@@ -268,7 +291,7 @@
         race.cutsFound[ct.id] = split;
       race.lastSplit = { id: ct.id, split: split,
         found: Object.keys(race.cutsFound).length };
-      say("CUT " + ct.id + "/72 TIMED " +
+      say("ALLEY " + ct.id + "/72 " +
         (split < 0 ? "" : "+") + split.toFixed(1) + "s vs FREE");
     }
     if (zone >= 0 && race.state === "race") {
@@ -281,7 +304,7 @@
             var fresh = race.cutsFound[sc0.id] === undefined;
             race.cutTimer = { id: sc0.id, zone: zone, lap: k.lap,
               start: race.time, par: sc0.parSeconds };
-            if (fresh) say("SHORTCUT " + sc0.id + "/72 FOUND — " +
+            if (fresh) say("HIDDEN ALLEY FOUND — " +
               sc0.name.toUpperCase());
           }
           if (k.tollPass) {
@@ -302,7 +325,7 @@
             if (owner) owner.coins += 1;
             if (isPlayer) {
               A.coin();
-              say("CUT " + c.shortcuts[zone].id + "/72 FOUND · PAID 8 — " +
+              say("ALLEY FOUND · PAID 8 — " +
                 c.shortcuts[zone].cutMetres + "m, SAVE 6s");
             } else if (owner && owner.idx === 0) {
               say("+1 DIVIDEND — " + k.name + " PAID YOUR GATE");
@@ -332,8 +355,23 @@
         var slickLapS = ((sl.s % L) + L) % L;
         if (sl.owner !== k.idx && Math.abs(lapS - slickLapS) < 22 &&
             Math.abs(k.lane - sl.lane) < 0.34 && k.s > L * 0.5) {
-          k.spinT = 1.9; k.speed *= 0.3; k.slickCooldown = 4;
-          if (k.idx === 1) say("VEX SPUN ON THE SOUP!");
+          // Lap-scaled: a leader who hits your old soup on
+          // lap 2/3 spins longer and loses 6 seconds of
+          // pace — the comeback swing, recorded live.
+          var sortedNow = race.karts.slice().sort(
+            function (a, b) { return b.s - a.s; });
+          var wasLeader = sortedNow[0] === k && !isPlayer;
+          k.spinT = wasLeader ? 2.2 + k.lap * 0.7 : 1.9;
+          k.speed *= 0.3; k.slickCooldown = 4;
+          if (wasLeader && sl.owner === 0) {
+            race.comeback.leaderSpun = true;
+            race.comeback.leaderSpinLoss = 6;
+            race.comeback.soupOwner = 0;
+            A.spin();
+            say(k.name.replace("MADAME ", "") +
+              " SPUN +6s — COMEBACK P" +
+              race.comeback.worstPlace + "→P" + race.place);
+          } else if (k.idx === 1) say("VEX SPUN ON THE SOUP!");
           else if (isPlayer) { A.spin(); say("SPUN ON A SOUP SLICK!"); }
           break;
         }
@@ -440,7 +478,7 @@
     });
     R.tower(ctx, 764, 148, 250,
       "LAP " + Math.min(3, me.lap) + "/3 · STANDINGS", rows,
-      "72 TIMED CUTS · 24 ITEMS");
+      "72 LAYOUTS · 24 ITEMS");
     if (race.state === "finish")
       R.sign(ctx, 312, 210, 400, [
         { text: "FINISH — P" + race.place, size: 36, colour: "#fde68a" },
@@ -452,9 +490,9 @@
   function drawShot(n) {
     var S = window.GGP_SCENES;
     var stubs = {
-      1: { lap: 3, place: 1, coins: 9, item: 1, kmh: 161, drift: 0.97, oil: true, message: "" },
+      1: { lap: 2, place: 3, coins: 9, item: 1, kmh: 161, drift: 0.97, oil: true, message: "" },
       2: { lap: 1, place: 8, coins: 9, item: null, kmh: 96, drift: 0.3, oil: false, message: "" },
-      3: { lap: 3, place: 1, coins: 12, item: 17, kmh: 168, drift: 0.97, oil: true, message: "" },
+      3: { lap: 2, place: 3, coins: 12, item: 17, kmh: 168, drift: 0.97, oil: true, message: "" },
       4: { lap: 3, place: 1, coins: 14, item: 15, kmh: 161, drift: 0.5, oil: false, message: "" }
     };
     var st = stubs[n];
@@ -536,6 +574,10 @@
       c.items = I.ITEMS.length;
       c.cutsFound = Object.keys(race.cutsFound).length;
       c.lastSplit = race.lastSplit;
+      c.comeback = race.comeback;
+      c.namedCorners = circ().corners.filter(function (cn) {
+        return cn.signposted; }).map(function (cn) {
+        return cn.name; });
       return c;
     },
     start: start,

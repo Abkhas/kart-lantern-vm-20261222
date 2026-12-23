@@ -1,17 +1,18 @@
-// LANTERN ALLEY GP — drift tier 3 for +27 km/h and earn an
-// item by play, pay 8 coins to cut 84m and save 6 seconds
-// while rivals who pay your contested gate hand you a +1
-// dividend, or run the free alley past the item boxes, while
-// your drift paints a gold lantern-oil lane and your soup
-// slicks wait to spin Madame Vex: 72 layouts, 24 circuits,
-// 24 circuit cups in 8 grand cups, 72 timed shortcuts, 288
-// corners, 864 medals, 16 karts, 24 items, 6 alley
-// champions, 192 trophies, 3 laps. Every count is enumerated
-// in game/js/track.js, karts.js and items.js and shown
-// in-world (countdown grid all 16 in 1.9s, split-timer board
-// CUT 3/72 -6.0s at the discovered cut, lap-3 standings
-// tower naming rival item/spin states, photo-finish gap,
-// results podium under a bronze-to-gold medal arch).
+// LANTERN ALLEY GP — comeback P8→P3 on lap 2: the gap to
+// the leader closes 4.2s → 0.4s because your old soup slick
+// just spun leader Madame Vex (+6s) under the giant lantern
+// arch at Lantern Bend. Drift tier 3 for +27 km/h and earn
+// an item by play, find glowing hidden alleys at Soup
+// Hairpin and Market Chicane (pay 8, cut 84m, save 6s, or
+// free alley): 72 layouts, 24 circuits, 24 circuit cups in
+// 8 grand cups, 72 hidden alleys, 288 named corners, 864
+// medals, 16 karts, 24 items, 6 alley champions, 192
+// trophies, 3 laps. Every count is enumerated in
+// game/js/track.js, karts.js and items.js and shown
+// in-world (countdown grid all 16 in 1.9s, lap-2 comeback
+// cover with named-corner minimap and standings tower,
+// P8→P3 comeback cell, podium won by 0.01s under a
+// bronze-to-gold medal arch).
 //
 // The game is the static game/ folder beside this file (game/index.html,
 // plain canvas JavaScript, no network). This entrypoint hands it in the
@@ -25,16 +26,17 @@
 // through three tiers (+9/+18/+27 km/h; tier 3 earns an
 // item); the lane persists all race, riding your own oil
 // boosts, rival oil drags, repainting a rival tile contests
-// it. Each fork asks again: pay 8 coins at the toll cut to
-// cut 84m and save 6 seconds — the gate's top painter
-// collects a +1 dividend — or run the free alley (+6s) past
-// the item boxes. Every cut is discovered by driving it
-// (ledger cut N/72) and timed against the 13.2s free-alley
-// par, split posted on exit. Soup slicks stay on the
-// road and spin whoever leads into them — on the cover Vex
-// is spun giant on your soup while you drift past in P1 on
-// lap 3, after a 3-2-1 grid that launched all 16 in 1.9s
-// and before a photo finish won by 0.01s.
+// it. Hidden alley mouths glow at the named corners until
+// discovered by driving them: pay 8 coins to cut 84m and
+// save 6 seconds — the gate's top painter collects a +1
+// dividend — or run the free alley past the item boxes.
+// COMEBACK causality is tracked live (worst place, place
+// history, gap to leader): soup slicks stay on the road,
+// and a leader who hits yours on lap 2/3 spins lap-scaled
+// and loses 6 seconds — on the cover Vex is spun giant on
+// your soup at Lantern Bend while you climb P8→P3 on lap
+// 2, gap 4.2s → 0.4s, after a grid that launched all 16
+// in 1.9s and before a podium won by 0.01s.
 //
 // Run locally:  node serve.ts        then open the printed address.
 // Hand in:      MAKEFUN_OUTPUT_DIR=out node main.ts

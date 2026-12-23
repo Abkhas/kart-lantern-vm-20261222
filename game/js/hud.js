@@ -38,6 +38,15 @@
         : "rgba(255,255,255,0.18)";
       R.rr(ctx, 372 + i * 28, y + 13, 23, 22, 5); ctx.fill();
     }
+    // drift-release timing instrument: white tick marks the
+    // tier-3 release window; fill past it, then let go.
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(372 + 0.92 * 168 - 2, y + 8, 4, 32);
+    ctx.beginPath();
+    ctx.moveTo(372 + 0.92 * 168 - 7, y + 8);
+    ctx.lineTo(372 + 0.92 * 168 + 7, y + 8);
+    ctx.lineTo(372 + 0.92 * 168, y + 1);
+    ctx.closePath(); ctx.fill();
     if (drift >= 0.92) {
       ctx.fillStyle = "#facc15";
       ctx.font = "900 22px system-ui, sans-serif";
