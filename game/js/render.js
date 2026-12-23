@@ -751,6 +751,40 @@
     return h;
   }
 
+  // KART34 mini standings: tiny corner chip, dark glass,
+  // 3-4 short rows. Never covers the track centre.
+  function miniTower(ctx, x, y, title, rows, footer) {
+    var w = 216, rowH = 27;
+    var h = 30 + rows.length * rowH + (footer ? 24 : 6);
+    ctx.fillStyle = "rgba(12,20,44,0.82)";
+    rr(ctx, x, y, w, h, 10); ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,0.35)"; ctx.lineWidth = 2;
+    rr(ctx, x, y, w, h, 10); ctx.stroke();
+    ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.font = "900 15px system-ui, sans-serif";
+    ctx.fillStyle = "#fde68a";
+    ctx.fillText(title, x + 12, y + 16);
+    rows.forEach(function (row, i) {
+      var ry = y + 30 + i * rowH + rowH / 2;
+      if (row.hot) {
+        ctx.fillStyle = "rgba(245,158,11,0.45)";
+        rr(ctx, x + 5, ry - rowH / 2 + 1, w - 10, rowH - 2, 6);
+        ctx.fill();
+      }
+      ctx.fillStyle = row.colour || "#e2e8f0";
+      ctx.beginPath(); ctx.arc(x + 20, ry, 7, 0, 7); ctx.fill();
+      ctx.font = "900 16px system-ui, sans-serif";
+      ctx.fillStyle = "#ffffff";
+      ctx.fillText(row.text, x + 34, ry);
+    });
+    if (footer) {
+      ctx.font = "800 13px system-ui, sans-serif";
+      ctx.fillStyle = "#bae6fd";
+      ctx.fillText(footer, x + 12, y + h - 13);
+    }
+    return h;
+  }
+
   // Minimap: racing line, 3 gold hidden-alley chords, and
   // the named corners as labelled dots — Lantern Bend,
   // Soup Hairpin, Market Chicane — plus kart dots.
@@ -789,10 +823,10 @@
       ctx.fillStyle = "#dc2626";
       ctx.beginPath(); ctx.arc(p[0], p[1], 7, 0, 7); ctx.fill();
       ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2.5; ctx.stroke();
-      ctx.font = "900 12px system-ui, sans-serif";
+      ctx.font = "900 11px system-ui, sans-serif";
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.fillStyle = "#451a03";
-      var lx = Math.max(x + 62, Math.min(x + w - 62, p[0]));
+      var lx = Math.max(x + 40, Math.min(x + w - 40, p[0]));
       ctx.fillText(cl[1], lx, p[1] + cl[2] * 17);
     });
     [["#f59e0b", 5.6, 9], ["#e879f9", 5.85, 8], ["#22d3ee", 0.8, 6],
@@ -923,7 +957,8 @@
     rr: rr, project: project, sky: sky, road: road, stalls: stalls,
     oilBand: oilBand, soupPool: soupPool, shadow: shadow, kart: kart,
     star: star, driftStars: driftStars, itemBox: itemBox, coin: coin,
-    gantry: gantry, sign: sign, tower: tower, minimap: minimap,
+    gantry: gantry, sign: sign, tower: tower,
+    miniTower: miniTower, minimap: minimap,
     trophy: trophy, lantern: lantern, lanterns: lanterns,
     medal: medal, roadPaint: roadPaint,
     countdownLights: countdownLights,

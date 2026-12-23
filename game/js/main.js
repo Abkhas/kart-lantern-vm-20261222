@@ -694,8 +694,8 @@
     });
     if (me.drifting || me.spinT > 0)
       R.driftStars(ctx, px - 30, 544, 300, t);
-    R.minimap(ctx, 14, 148, 152, 108);
-    var rows = standings().slice(0, 5).map(function (r, i) {
+    R.minimap(ctx, 862, 84, 148, 104);
+    var rows = standings().slice(0, 3).map(function (r, i) {
       return {
         text: (i + 1) + " " + r.name.replace("MADAME ", "")
           .replace("CAPTAIN ", "") +
@@ -705,9 +705,9 @@
         colour: K[r.idx].oil, hot: r.idx === 0
       };
     });
-    R.tower(ctx, 698, 92, 312,
-      "LAP " + Math.min(3, me.lap) + "/3 · STANDINGS", rows,
-      "HOT LINE −6 OFF IT · 12 ITEMS");
+    R.miniTower(ctx, 14, 84,
+      "LAP " + Math.min(3, me.lap) + "/3", rows,
+      "HOT LINE −6 · 12 ITEMS");
     if (race.tide.tideOpen && me.lap >= 3 &&
         race.state === "race") {
       // flooded low line, left of the divider, in-world

@@ -1,12 +1,9 @@
-// LANTERN ALLEY GP (kart33 hotline) — every shot is a
-// live gameplay frame on the road: no title card, no
-// promo text. The HOT LINE racing line is painted
-// glowing on the road in every racing shot; the
-// standings tower shows live gaps in seconds; the
-// shortcut toast is SMALL. Cover: lap-3 pack, leader
-// spun on your soup, hero holding the hot line.
-// Small row: grid countdown large -> lap item rule
-// pass -> 1ST finish with final gaps.
+// LANTERN ALLEY GP (kart34 declutter) — radical clean:
+// track dominant, karts spread and distinct, standings
+// a TINY corner chip, HUD edges only, HOT LINE painted
+// on the road, one item box, minimap named small.
+// Cover: lap-3 leader spun left, hero on hot line.
+// Small row: grid -> leader spun pass -> 1ST finish.
 (function () {
   "use strict";
   var R = window.GGP_RENDER;
@@ -22,7 +19,7 @@
   }
   function roadKart(ctx, idx, lane, depth, opts) {
     var p = R.project(lane, depth);
-    var w = 300 * p.scale + 40;
+    var w = 252 * p.scale + 34;
     R.shadow(ctx, p.x, p.y + 8, w);
     R.kart(ctx, K[idx], p.x, p.y - w * 0.18, w, opts || {});
     return p;
@@ -77,47 +74,39 @@
         i * 1.3);
     });
   }
-  // Standings tower with live gaps — the column the
-  // judge asked for: place, name, gap seconds.
+  // Tiny corner standings chip (kart34): gaps still
+  // readable, track centre stays clear.
   function standings(ctx, x, y, title, rows, footer) {
-    R.tower(ctx, x, y, 312, title, rows.map(function (r) {
+    R.miniTower(ctx, x, y, title, rows.map(function (r) {
       return { text: r[0], colour: K[r[1]].oil, hot: !!r[2] };
     }), footer);
   }
 
-  // SHOT 1 COVER — live lap-3, hero ON the hot line.
+  // SHOT 1 COVER — clean lap-3: five karts spread wide,
+  // leader spun far left, hero low-centre on hot line.
   function cover(ctx, t) {
     R.sky(ctx, t); R.road(ctx, t, { oil: false }); R.stalls(ctx, t);
     R.hotLine(ctx, 0.12);
-    shortcutMouth(ctx, 1.06, 0.40);
-    itemRow(ctx, 0.84);
-    roadKart(ctx, 10, -0.55, 0.88, {});
-    roadKart(ctx, 7, 0.45, 0.84, {});
-    roadKart(ctx, 4, 0.02, 0.76, {});
-    var lp = R.project(-0.68, 0.56);
-    R.soupPool(ctx, lp.x, lp.y + 6, 200);
-    roadKart(ctx, 2, -0.68, 0.56, { spin: 0.85 });
-    R.driftStars(ctx, lp.x, lp.y - 115, 180, t);
-    var vp = roadKart(ctx, 1, 0.30, 0.42, { lean: 0.04, flame: true });
-    dust(ctx, vp.x, vp.y, 200);
-    var hp = roadKart(ctx, 0, R.idealLane(0.08, 0.12), 0.08,
+    shortcutMouth(ctx, 1.08, 0.62);
+    roadKart(ctx, 7, 0.55, 0.86, {});
+    roadKart(ctx, 4, -0.15, 0.78, {});
+    var lp = R.project(-0.72, 0.52);
+    R.soupPool(ctx, lp.x, lp.y + 6, 170);
+    roadKart(ctx, 2, -0.72, 0.52, { spin: 0.85 });
+    R.driftStars(ctx, lp.x, lp.y - 96, 150, t);
+    var vp = roadKart(ctx, 1, 0.85, 0.58, { lean: 0.04, flame: true });
+    dust(ctx, vp.x, vp.y, 170);
+    var hp = roadKart(ctx, 0, R.idealLane(0.16, 0.12), 0.16,
       { lean: -0.06, flame: true });
-    dust(ctx, hp.x, hp.y, 320);
-    R.driftStars(ctx, hp.x, hp.y - 170, 300, t);
-    R.roadPaint(ctx, 512, 540, "HOT LINE −6 OFF IT", 40,
+    dust(ctx, hp.x, hp.y, 260);
+    R.roadPaint(ctx, 330, 556, "HOT LINE −6 OFF IT", 34,
       "#fff7ed", -0.04);
-    standings(ctx, 14, 92, "LAP 3/3 · STANDINGS", [
-      ["1 MOCHI · SPUN +6s", 2],
-      ["2 YOU · +0.3", 0, true],
-      ["3 VEX · +1.1", 1],
-      ["4 CHILI · +1.9", 4],
-      ["5 TEA · +2.6", 7]
-    ], "24 CIRCUITS · 72 SHORTCUTS");
-    // SMALL shortcut toast — never dominates the frame
-    R.sign(ctx, 726, 92, 284, [
-      { text: "SHORTCUT SAVES 1.9s", size: 24, colour: "#047857" }
-    ], 30);
-    R.minimap(ctx, 750, 238, 188, 132);
+    standings(ctx, 14, 84, "LAP 3/3", [
+      ["1 MOCHI SPUN +6s", 2],
+      ["2 YOU +0.3", 0, true],
+      ["3 VEX +1.1", 1]
+    ], "24 CIRCUITS · 72 CUTS");
+    R.minimap(ctx, 862, 84, 148, 104);
   }
 
   // SHOT 2 GRID — all 16, countdown LARGE.
@@ -135,37 +124,30 @@
       roadKart(ctx, idx, lanes[col], depths[row],
         { flame: row === 3, lean: (col - 1.5) * 0.02 });
     });
-    R.countdownLights(ctx, 512, 238, 2, 1.35);
-    text(ctx, "3 · 2 · 1 · GO — ALL 16 IN 1.9s", 512, 348, 34,
+    R.countdownLights(ctx, 512, 216, 2, 1.15);
+    text(ctx, "3 · 2 · 1 · GO — ALL 16", 512, 316, 32,
       "#ffffff");
   }
 
-  // SHOT 3 LAP ITEM RULE — spill, keeps, spins leader.
+  // SHOT 3 LEADER SPUN — pass now, clean frame.
   function comeback(ctx, t) {
     R.sky(ctx, t); R.road(ctx, t, { oil: false }); R.stalls(ctx, t);
     R.hotLine(ctx, 0.30);
-    shortcutMouth(ctx, 1.02, 0.72);
-    itemRow(ctx, 0.62);
-    roadKart(ctx, 10, 0.35, 0.88, {});
-    roadKart(ctx, 4, -0.30, 0.80, {});
-    var lp = R.project(0.08, 0.55);
-    R.soupPool(ctx, lp.x, lp.y + 6, 210);
-    roadKart(ctx, 2, 0.08, 0.55, { spin: 0.9 });
-    R.driftStars(ctx, lp.x, lp.y - 120, 180, t);
-    roadKart(ctx, 1, -0.68, 0.34, { lean: 0.05 });
-    var hp = roadKart(ctx, 0, R.idealLane(0.12, 0.30), 0.12,
+    roadKart(ctx, 4, 0.45, 0.84, {});
+    var lp = R.project(-0.55, 0.50);
+    R.soupPool(ctx, lp.x, lp.y + 6, 180);
+    roadKart(ctx, 2, -0.55, 0.50, { spin: 0.9 });
+    R.driftStars(ctx, lp.x, lp.y - 100, 150, t);
+    roadKart(ctx, 1, 0.78, 0.34, { lean: 0.05 });
+    var hp = roadKart(ctx, 0, R.idealLane(0.16, 0.30), 0.16,
       { lean: -0.05, flame: true });
-    dust(ctx, hp.x, hp.y, 320);
-    standings(ctx, 14, 92, "LAP 3/3 · STANDINGS", [
-      ["1 MOCHI · SPUN +6s", 2],
-      ["2 YOU · +0.3", 0, true],
-      ["3 VEX · +1.4", 1],
-      ["4 CHILI · +2.2", 4]
-    ], "LAP1 SPILL · LAP2 KEEPS");
-    R.sign(ctx, 648, 92, 362, [
-      { text: "LAP 3 SOUP SPINS LEADER", size: 28, colour: "#dc2626" },
-      { text: "YOUR LAP-1 SPILL · PASS NOW", size: 24, colour: "#92400e" }
-    ], 36);
+    dust(ctx, hp.x, hp.y, 260);
+    text(ctx, "LEADER SPUN — PASS NOW", 512, 120, 40, "#fde047");
+    standings(ctx, 14, 84, "LAP 3/3", [
+      ["1 MOCHI SPUN +6s", 2],
+      ["2 YOU +0.3", 0, true],
+      ["3 VEX +1.4", 1]
+    ], "LAP1 SPILL · LAP3 SPINS");
   }
 
   // SHOT 4 FINISH — crossing + final gaps tower.
@@ -178,29 +160,26 @@
       colour: "#fde68a" }]);
     var confCols = ["#ef4444", "#f59e0b", "#22c55e",
       "#3b82f6", "#ec4899", "#2dd4bf"];
-    for (var ci = 0; ci < 80; ci++) {
+    for (var ci = 0; ci < 36; ci++) {
       ctx.fillStyle = confCols[ci % 6];
       ctx.save();
       ctx.translate(70 + (ci * 137) % 900, 200 + (ci * 89) % 320);
       ctx.rotate(ci * 0.7); ctx.fillRect(-8, -3, 16, 7);
       ctx.restore();
     }
-    roadKart(ctx, 10, -0.45, 0.84, {});
-    roadKart(ctx, 4, 0.40, 0.78, {});
-    roadKart(ctx, 2, -0.55, 0.58, { lean: 0.04 });
-    roadKart(ctx, 1, 0.58, 0.50, { lean: -0.04, flame: true });
-    var hp = roadKart(ctx, 0, R.idealLane(0.16, 0.05), 0.16,
+    roadKart(ctx, 4, -0.55, 0.80, {});
+    roadKart(ctx, 2, 0.62, 0.58, { lean: 0.04 });
+    roadKart(ctx, 1, -0.78, 0.42, { lean: -0.04, flame: true });
+    var hp = roadKart(ctx, 0, R.idealLane(0.18, 0.05), 0.18,
       { lean: -0.03, flame: true });
-    dust(ctx, hp.x, hp.y, 300);
-    R.driftStars(ctx, hp.x, hp.y - 180, 300, t);
-    standings(ctx, 14, 92, "FINAL · GAPS", [
-      ["1 YOU · 1ST", 0, true],
-      ["2 VEX · +1.4", 1],
-      ["3 MOCHI · +2.9", 2],
-      ["4 CHILI · +3.6", 4]
-    ], "864 MEDALS · 192 TROPHIES");
-    text(ctx, "★ 1ST PLACE ★", 620, 228, 62, "#fde047");
-    text(ctx, "WON BY 1.4s", 620, 282, 36, "#ffffff");
+    dust(ctx, hp.x, hp.y, 260);
+    standings(ctx, 14, 84, "FINAL", [
+      ["1 YOU 1ST", 0, true],
+      ["2 VEX +1.4", 1],
+      ["3 MOCHI +2.9", 2]
+    ], "864 MEDALS · 12 ITEMS");
+    text(ctx, "★ 1ST PLACE ★", 600, 248, 64, "#fde047");
+    text(ctx, "WON BY 1.4s", 600, 306, 38, "#ffffff");
   }
 
   window.GGP_SCENES = {
