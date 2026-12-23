@@ -288,9 +288,10 @@
       ctx.fillText(l2, cx, cy - h * 0.12);
     }
     var s = Math.min(0.74, pc.s * 1.05);
-    sign(pl.x - 170 * s, pl.y - postH + 42 * s, s, "#ffb703", "#3a2403",
+    // Spread apart, clear of minimap (top-right) and Vex pill (centre).
+    sign(pl.x - 215 * s, pl.y - postH + 42 * s, s, "#ffb703", "#3a2403",
       "PAY 8¢", "alley −6s");
-    sign(pr.x - 275 * s, pr.y - postH + 42 * s, s, "#123a5c", "#dff3ff",
+    sign(pr.x - 235 * s, pl.y - postH + 118 * s, s, "#123a5c", "#dff3ff",
       "FREE +6s", "coins inside");
   }
 
@@ -299,27 +300,55 @@
   function kart3d(ctx, x, y, s, k, time, label) {
     ctx.save();
     ctx.translate(x, y); ctx.scale(s, s);
-    if (k.spin > 0) ctx.rotate(Math.sin((1.35 - k.spin) * 9) * 0.5);
-    else ctx.rotate((k.steerVis || 0) * 0.06);
+    // Spun = visibly sideways, never upright under a banner.
+    var tilt = k.spin > 0 ? 0.62 + Math.sin(time * 9) * 0.16
+      : k.driftCharge > 0 ? -0.3 : (k.steerVis || 0) * 0.06;
+    ctx.rotate(tilt);
     ctx.fillStyle = "rgba(255,210,160,0.22)";
     [[-58, 42, 26], [58, 42, 26]].forEach(function (d) {
       ctx.beginPath(); ctx.ellipse(d[0], d[1], d[2], d[2] * 0.38, 0, 0, 6.29); ctx.fill();
     });
     ctx.fillStyle = "rgba(16,8,32,0.62)";
     ctx.beginPath(); ctx.ellipse(0, 40, 82, 14, 0, 0, 6.29); ctx.fill();
-    if (k.spin > 0) { // soup splash: causality you can see
-      ctx.fillStyle = "rgba(255,176,64,0.95)";
-      for (var spl = 0; spl < 12; spl++) {
-        var sang2 = spl * 0.52 + time * 6;
-        var srad = 62 + (spl % 3) * 16;
+    if (k.spin > 0) { // soup splash + skid ring: causality you can see
+      ctx.fillStyle = "rgba(255,150,30,0.97)";
+      ctx.strokeStyle = "#7a3a00"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(0, 40, 96, 22, 0, 0, 6.29);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "rgba(255,240,200,0.95)";
+      ctx.beginPath(); ctx.ellipse(-26, 34, 44, 10, -0.25, 0, 6.29); ctx.fill();
+      ctx.fillStyle = "rgba(255,176,64,0.98)";
+      for (var spl = 0; spl < 16; spl++) {
+        var sang2 = spl * 0.39 + time * 6;
+        var srad = 78 + (spl % 3) * 20;
         ctx.beginPath();
-        ctx.ellipse(Math.cos(sang2) * srad, 34 + Math.sin(sang2) * 12,
-          9, 4.5, sang2, 0, 6.29);
+        ctx.ellipse(Math.cos(sang2) * srad, 30 + Math.sin(sang2) * 18,
+          13, 6, sang2, 0, 6.29);
         ctx.fill();
       }
-      ctx.strokeStyle = "rgba(255,220,150,0.85)"; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.ellipse(0, 38, 88, 17, 0, 0.3, 2.6); ctx.stroke();
-      ctx.beginPath(); ctx.ellipse(0, 38, 88, 17, 0, 3.4, 5.8); ctx.stroke();
+      ctx.strokeStyle = "rgba(30,16,48,0.85)"; ctx.lineWidth = 7;
+      ctx.beginPath(); ctx.ellipse(0, 42, 112, 24, 0, 0.3, 2.6); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(0, 42, 112, 24, 0, 3.4, 5.8); ctx.stroke();
+    }
+    if (k.driftCharge > 0 && k.spin <= 0) { // drift smoke + skid arcs
+      ctx.strokeStyle = "rgba(30,16,48,0.8)"; ctx.lineWidth = 8;
+      ctx.beginPath(); ctx.ellipse(-30, 46, 74, 16, 0, 2.8, 5.6); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(34, 46, 74, 16, 0, 2.8, 5.6); ctx.stroke();
+      for (var sm = 0; sm < 7; sm++) {
+        ctx.fillStyle = "rgba(255,246,230," + (0.75 - sm * 0.08) + ")";
+        ctx.beginPath();
+        ctx.ellipse(-64 + sm * 20, 44 + (sm % 2) * 10,
+          17 + sm * 3, 10 + sm * 2, 0, 0, 6.29);
+        ctx.fill();
+      }
+    }
+    if (k.boost > 0) { // speed lines: boost reads without a gauge
+      ctx.strokeStyle = "rgba(255,230,160,0.9)"; ctx.lineWidth = 5;
+      ctx.lineCap = "round";
+      [[-96, -30], [-104, 6], [96, -30], [104, 6]].forEach(function (ln) {
+        ctx.beginPath(); ctx.moveTo(ln[0], ln[1]);
+        ctx.lineTo(ln[0] * 1.25, ln[1] + 52); ctx.stroke();
+      });
     }
     if (k.boost > 0) {
       var fg = ctx.createLinearGradient(0, 16, 0, 70);
@@ -479,23 +508,19 @@
       ctx.beginPath(); ctx.arc(0, -26, 72 + Math.sin(time * 6) * 3, 0, 6.29);
       ctx.fill(); ctx.stroke();
     }
-    if (label) {
+    if (label) { // ONE pill per kart, counter-rotated so it stays level
+      var text = k.spin > 0 ? "💫 P" + k.pos + " VEX SPUN!" : label;
+      ctx.save();
+      ctx.rotate(-tilt);
       ctx.font = "900 21px system-ui, sans-serif";
-      var w = ctx.measureText(label).width + 26;
-      ctx.fillStyle = k.isPlayer ? "rgba(255,210,63,0.97)" : "rgba(181,23,158,0.97)";
+      var w = ctx.measureText(text).width + 26;
+      ctx.fillStyle = k.spin > 0 ? "#e63946"
+        : k.isPlayer ? "rgba(255,210,63,0.97)" : "rgba(181,23,158,0.97)";
       Render.roundRect(ctx, -w / 2, k.isVex ? -132 : -118, w, 34, 9); ctx.fill();
       ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2.5; ctx.stroke();
-      ctx.fillStyle = k.isPlayer ? "#2a1e03" : "#ffffff";
-      ctx.fillText(label, 0, k.isVex ? -108 : -94);
-      if (k.spin > 0) { // one banner, centred on the spun kart
-        ctx.font = "900 19px system-ui, sans-serif";
-        var sw = ctx.measureText("💫 SPUN! LAP-1 SLICK").width + 22;
-        ctx.fillStyle = "#e63946";
-        Render.roundRect(ctx, -sw / 2 - 38, k.isVex ? -166 : -152, sw, 30, 8); ctx.fill();
-        ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2.5; ctx.stroke();
-        ctx.fillStyle = "#ffffff";
-        ctx.fillText("💫 SPUN! LAP-1 SLICK", -38, k.isVex ? -144 : -130);
-      }
+      ctx.fillStyle = k.isPlayer && k.spin <= 0 ? "#2a1e03" : "#ffffff";
+      ctx.fillText(text, 0, k.isVex ? -108 : -94);
+      ctx.restore();
     }
     ctx.restore();
   }
@@ -641,10 +666,12 @@
         }
       } else if (a.kind === "slick") {
         // Persistent soup slick: glossy pool, coin spill, lap flag.
-        var ss = Math.min(s, 0.85);
-        var sr = Math.max(4, 40 * ss);
-        ctx.fillStyle = "rgba(255,170,40,0.92)";
-        ctx.strokeStyle = "#ffffff"; ctx.lineWidth = Math.max(1.5, 3 * s);
+        var ss = Math.min(s, 0.95);
+        var mine = a.obj.owner === 0;
+        var sr = Math.max(4, (mine ? 58 : 34) * ss);
+        ctx.fillStyle = mine ? "rgba(255,150,30,0.96)"
+          : "rgba(255,190,90,0.55)";
+        ctx.strokeStyle = "#7a3a00"; ctx.lineWidth = Math.max(2, 4 * s);
         ctx.beginPath();
         ctx.ellipse(pr.x, pr.y, sr, sr * 0.42, 0, 0, 6.29);
         ctx.fill(); ctx.stroke();
@@ -716,50 +743,8 @@
         cover ? "P2 YOU" : "P" + p.pos + " YOU");
     }
 
-    // Decluttered consequence chips, one slim row: gold-lane
-    // ownership % + persistent slick counter. No stacked panels.
-    var lane = race.lane || { you: 0, vex: 0, field: 0 };
-    var total = Math.max(1, lane.you + lane.vex + lane.field);
-    var youPct = Math.round(lane.you / total * 100);
-    var vexPct = Math.round(lane.vex / total * 100);
-    var slickN = (race.slicks || []).length;
-    ctx.save();
-    var coverGold = race.state === "cover";
-    if (coverGold) { // narrow two-line chip, clear of the PAY sign
-      ctx.fillStyle = "rgba(20,33,61,0.92)";
-      Render.roundRect(ctx, 14, 66, 296, 54, 11); ctx.fill();
-      ctx.strokeStyle = "#ffb703"; ctx.lineWidth = 2.5; ctx.stroke();
-      ctx.textAlign = "left";
-      ctx.font = "900 20px system-ui, sans-serif";
-      ctx.fillStyle = "#ffd23f";
-      ctx.fillText("GOLD YOU " + youPct + "%", 26, 90);
-      ctx.fillStyle = "#ff9ee7";
-      ctx.fillText("VEX " + vexPct + "%", 196, 90);
-      ctx.fillStyle = "#ffb703"; ctx.fillRect(26, 96, 180 * youPct / 100, 5);
-      ctx.fillStyle = "#b5179e";
-      ctx.fillRect(26 + 180 * youPct / 100, 96, 180 * vexPct / 100, 5);
-      ctx.fillStyle = "#ffffff";
-      ctx.font = "900 18px system-ui, sans-serif";
-      ctx.fillText("🍜 " + slickN + " SLICKS ON ROAD", 26, 115);
-    } else {
-      var gx = W - 470, gy = H - 196;
-      ctx.fillStyle = "rgba(20,33,61,0.92)";
-      Render.roundRect(ctx, gx, gy, 456, 40, 11); ctx.fill();
-      ctx.strokeStyle = "#ffb703"; ctx.lineWidth = 2.5; ctx.stroke();
-      ctx.textAlign = "left";
-      ctx.font = "900 20px system-ui, sans-serif";
-      ctx.fillStyle = "#ffd23f";
-      ctx.fillText("GOLD LANE YOU " + youPct + "%", gx + 12, gy + 27);
-      ctx.fillStyle = "#ff9ee7";
-      ctx.fillText("VEX " + vexPct + "%", gx + 218, gy + 27);
-      ctx.fillStyle = "#ffb703"; ctx.fillRect(gx + 12, gy + 32, 200 * youPct / 100, 5);
-      ctx.fillStyle = "#b5179e";
-      ctx.fillRect(gx + 12 + 200 * youPct / 100, gy + 32, 200 * vexPct / 100, 5);
-      ctx.fillStyle = "#ffffff";
-      ctx.font = "900 19px system-ui, sans-serif";
-      ctx.fillText("🍜 " + slickN + " SLICKS ON ROAD", gx + 292, gy + 27);
-    }
-    ctx.restore();
+    // No gold/slick chip: ownership lives in the ONE status line
+    // (hud.js); the gold lane + slick pools prove it in-scene.
   }
 
   global.LAGP = global.LAGP || {};

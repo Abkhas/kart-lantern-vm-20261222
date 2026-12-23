@@ -211,32 +211,24 @@
     race.camFocal = 560; race.camHorizon = 222;
     global.LAGP.Chase.drawScene(ctx, race, W, H);
     ctx.save();
-    ctx.fillStyle = "#fff3d6"; ctx.fillRect(0, 0, W, 56);
+    // ONE top line + ONE bottom status line. Everything else is
+    // in-scene: signs, gold lane, slick pool, spun kart, drift smoke.
+    ctx.fillStyle = "#fff3d6"; ctx.fillRect(0, 0, W, 42);
     ctx.fillStyle = "#c1121f"; ctx.textAlign = "left";
-    ctx.font = "900 23px system-ui, sans-serif";
-    ctx.fillText("LANTERN ALLEY GP", 14, 38);
+    ctx.font = "900 21px system-ui, sans-serif";
+    ctx.fillText("LANTERN ALLEY GP", 14, 29);
     ctx.fillStyle = "#33240a"; ctx.textAlign = "center";
-    ctx.font = "900 18px system-ui, sans-serif";
-    ctx.fillText(Track.circuit.name + " · " + Track.circuit.cup +
-      (race.cornerName ? " · " + race.cornerName : ""), 525, 25);
-    ctx.font = "bold 15px system-ui, sans-serif";
-    ctx.fillStyle = "#6b4d16";
-    ctx.fillText("16 circuits · 48 shortcuts · 192 corners · 12 karts · 12 items · 4 cups", 525, 47);
-    ctx.fillStyle = "#14213d"; ctx.fillRect(W - 224, 0, 224, 56);
-    ctx.fillStyle = "#ffd23f"; ctx.textAlign = "center";
-    ctx.font = "900 24px system-ui, sans-serif";
-    ctx.fillText("LAP 2/3 · 0:31.4", W - 112, 38);
-    coverMinimap(ctx, W - 196, 66, 182, 118);
-    ctx.fillStyle = "rgba(12,10,34,0.94)";
-    ctx.fillRect(0, H - 132, W, 54);
-    ctx.fillStyle = "#ffd23f"; ctx.textAlign = "center";
-    ctx.font = "900 33px system-ui, sans-serif";
-    ctx.fillText("Costs 8¢ now · saves 6s a lap · rivals who pay give you +1¢",
-      W / 2, H - 96);
+    ctx.font = "900 16px system-ui, sans-serif";
+    ctx.fillText("16 circuits · 48 shortcuts · 192 corners · 12 karts · 12 items · 4 cups", 540, 28);
+    ctx.fillStyle = "#14213d"; ctx.fillRect(W - 178, 0, 178, 42);
+    ctx.fillStyle = "#ffd23f";
+    ctx.font = "900 21px system-ui, sans-serif";
+    ctx.fillText("LAP 2/3 · 0:31.4", W - 89, 29);
+    coverMinimap(ctx, W - 158, 50, 144, 92);
     drawStrip(ctx, race, W, H, {
-      pos: "2ND", posSub: "OF 12 KARTS",
-      coins: "¢ 9 / 8", coinsSub: "🍜 SOUP 62% · TOLL ARMED",
-      item: "🌶 CHILI BOOST", speed: "98"
+      pos: "2ND", posSub: "OF 12",
+      centre: "PAY 8¢ SAVE 6s · GOLD 62% · 23 SLICKS",
+      coins: "¢9/8", item: "🌶 BOOST", speed: "98"
     });
     ctx.restore();
     return;
@@ -409,34 +401,27 @@
     ctx.restore();
   }
 
-  // Bottom HUD strip, shared by cover + race: position, purse, item, speed.
+  // ONE status line, shared by cover + race: position | the priced
+  // decision + ownership | purse, item, speed. No second row, ever.
   function drawStrip(ctx, race, W, H, v) {
-    var y = H - 78;
+    var y = H - 62;
     ctx.save();
-    ctx.fillStyle = "#c1121f"; ctx.fillRect(0, y, 218, 78);
-    ctx.fillStyle = "#fff3d6"; ctx.fillRect(218, y, 252, 78);
-    ctx.fillStyle = "#ffb703"; ctx.fillRect(470, y, 336, 78);
-    ctx.fillStyle = "#14213d"; ctx.fillRect(806, y, W - 806, 78);
+    ctx.fillStyle = "#c1121f"; ctx.fillRect(0, y, 168, 62);
+    ctx.fillStyle = "#14213d"; ctx.fillRect(168, y, W - 168 - 300, 62);
+    ctx.fillStyle = "#ffb703"; ctx.fillRect(W - 300, y, 300, 62);
     ctx.textAlign = "left";
     ctx.fillStyle = "#ffffff";
-    ctx.font = "900 46px system-ui, sans-serif";
-    ctx.fillText(v.pos, 18, y + 54);
-    ctx.font = "900 13px system-ui, sans-serif";
-    ctx.fillText(v.posSub, 122, y + 38);
-    ctx.fillStyle = "#3a2403";
     ctx.font = "900 38px system-ui, sans-serif";
-    ctx.fillText(v.coins, 238, y + 42);
-    ctx.font = "900 17px system-ui, sans-serif";
-    ctx.fillText(v.coinsSub, 240, y + 66);
-    ctx.fillStyle = "#3a2403";
-    ctx.font = "900 27px system-ui, sans-serif";
-    ctx.fillText(v.item, 492, y + 50);
-    ctx.fillStyle = "#ffffff"; ctx.textAlign = "center";
-    ctx.font = "900 42px system-ui, sans-serif";
-    ctx.fillText(v.speed, 914, y + 44);
-    ctx.font = "900 16px system-ui, sans-serif";
-    ctx.fillStyle = "#bcd0ff";
-    ctx.fillText("KM/H", 914, y + 68);
+    ctx.fillText(v.pos, 16, y + 43);
+    ctx.font = "900 14px system-ui, sans-serif";
+    ctx.fillText(v.posSub, 108, y + 40);
+    ctx.fillStyle = "#ffd23f"; ctx.textAlign = "center";
+    ctx.font = "900 25px system-ui, sans-serif";
+    ctx.fillText(v.centre, 168 + (W - 468) / 2, y + 41);
+    ctx.fillStyle = "#3a2403"; ctx.textAlign = "center";
+    ctx.font = "900 22px system-ui, sans-serif";
+    ctx.fillText(v.coins + "  " + v.item + "  " + v.speed + " KM/H",
+      W - 150, y + 41);
     ctx.restore();
   }
 
@@ -445,84 +430,46 @@
     var p = race.player;
     var canToll = p.coins >= Track.TOLL_COINS;
     ctx.save();
-    // Top-left: lap + clock + gap to leader.
-    panel(ctx, 14, 12, 248, 62);
-    ctx.fillStyle = "#ffd23f"; ctx.textAlign = "left";
-    ctx.font = "900 27px system-ui, sans-serif";
-    ctx.fillText("LAP " + Math.min(p.lap, Track.TOTAL_LAPS) + "/" + Track.TOTAL_LAPS, 28, 42);
-    ctx.fillStyle = "#bcd0ff";
-    ctx.font = "bold 17px system-ui, sans-serif";
-    var lead = race.karts.filter(function (k) { return k.pos === 1; })[0];
-    var gapTxt = lead && lead !== p
-      ? " · P1 " + lead.name.split(" ").pop() + " +" +
-        Math.max(0, (global.LAGP.Karts.progressScore(lead) -
-          global.LAGP.Karts.progressScore(p)) / 10000 * 24).toFixed(1) + "s"
-      : " · LEADING";
-    ctx.fillText(fmtTime(race.time) + gapTxt, 28, 65);
-    if (race.cornerName) { // named corner as you pass it (192 total)
-      ctx.fillStyle = "rgba(20,33,61,0.9)";
-      Render.roundRect(ctx, 14, 80, 248, 30, 9); ctx.fill();
-      ctx.strokeStyle = "#ffb703"; ctx.lineWidth = 2; ctx.stroke();
-      ctx.fillStyle = "#ffffff";
-      ctx.font = "900 17px system-ui, sans-serif";
-      ctx.fillText("⛳ " + race.cornerName, 26, 101);
-    }
-    // Minimap top-right with every kart; drift gauge under lap chip.
-    Render.drawMinimap(ctx, race, W - 172, 12, 158, 106);
-    // Drift charge is one slim bar under the lap chip — no extra panel.
-    if (p.driftCharge > 0 || p.boost > 0) {
-      ctx.fillStyle = "rgba(8,11,26,0.85)";
-      Render.roundRect(ctx, 14, 116, 248, 20, 9); ctx.fill();
-      ctx.fillStyle = p.boost > 0 ? "#ff8c42" : p.driftCharge > 0.45 ? "#ffd23f" : "#9be7ff";
-      var frac = p.boost > 0 ? Math.min(1, p.boost / 2) : Math.min(1, p.driftCharge / 1.2);
-      Render.roundRect(ctx, 20, 121, 236 * frac, 10, 5);
-      ctx.fill();
+    // Decluttered race HUD: minimap only up top. Lap, gap, corner,
+    // toll prompt and ownership all live in the ONE status line;
+    // drift/boost feedback is smoke + flames in-scene (chase.js).
+    Render.drawMinimap(ctx, race, W - 158, 12, 144, 92);
+    if (p.driftCharge > 0 || p.boost > 0) { // slim charge edge
+      ctx.fillStyle = p.boost > 0 ? "#ff8c42" : "#9be7ff";
+      var frac = p.boost > 0 ? Math.min(1, p.boost / 2)
+        : Math.min(1, p.driftCharge / 1.2);
+      ctx.fillRect(0, H - 68, W * frac, 6);
     }
     // Centre banner: one idea, huge.
     if (race.banner && race.banner.ttl > 0) {
       ctx.save();
       ctx.globalAlpha = Math.min(1, race.banner.ttl);
       ctx.textAlign = "center";
-      ctx.font = "900 38px system-ui, sans-serif";
+      ctx.font = "900 34px system-ui, sans-serif";
       ctx.strokeStyle = "rgba(0,0,0,0.8)"; ctx.lineWidth = 8;
-      ctx.strokeText(race.banner.text, W / 2, 132);
+      ctx.strokeText(race.banner.text, W / 2, 84);
       ctx.fillStyle = race.banner.color || "#ffffff";
-      ctx.fillText(race.banner.text, W / 2, 132);
-      if (race.banner.sub) {
-        ctx.font = "900 21px system-ui, sans-serif";
-        ctx.strokeText(race.banner.sub, W / 2, 162);
-        ctx.fillStyle = "#ffe9bd";
-        ctx.fillText(race.banner.sub, W / 2, 162);
-      }
+      ctx.fillText(race.banner.text, W / 2, 84);
       ctx.restore();
     }
-    // Toll approach prompt above the strip: now vs later, priced.
+    var lane = race.lane || { you: 0, vex: 0, field: 0 };
+    var youPct = Math.round(lane.you /
+      Math.max(1, lane.you + lane.vex + lane.field) * 100);
     var toGate = Track.branchDist - p.d;
-    if (race.state === "racing" && p.route === "main" && toGate > -10 && toGate < 620) {
-      var label = p.tollArmed
-        ? "TOLL ARMED — costs 8¢ now, saves 6s this lap"
-        : canToll
-          ? "TOLL " + Math.max(0, Math.round(toGate / 10)) + "m — E: pay 8¢ now, save 6s"
-          : "TOLL " + Math.max(0, Math.round(toGate / 10)) + "m — only " + p.coins +
-            "¢: FREE HAIRPIN +6s";
-      ctx.save();
-      ctx.textAlign = "center";
-      ctx.font = "900 24px system-ui, sans-serif";
-      var w = ctx.measureText(label).width + 48;
-      ctx.fillStyle = p.tollArmed || canToll ? "#ffb703" : "#123a5c";
-      Render.roundRect(ctx, W / 2 - w / 2, H - 142, w, 50, 12); ctx.fill();
-      ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 3; ctx.stroke();
-      ctx.fillStyle = p.tollArmed || canToll ? "#3a2403" : "#ffffff";
-      ctx.fillText(label, W / 2, H - 109);
-      ctx.restore();
-    }
+    var centre = p.tollArmed ? "TOLL ARMED · PAY 8¢ SAVE 6s"
+      : race.state === "racing" && p.route === "main" &&
+        toGate > -10 && toGate < 620
+        ? (canToll ? "E: PAY 8¢ SAVE 6s" : "FREE HAIRPIN +6s")
+        : youPct > 0 ? "GOLD YOU " + youPct + "% · " +
+            (race.slicks || []).length + " SLICKS"
+          : "PAY 8¢ SAVE 6s · GOLD LANE OPEN";
     drawStrip(ctx, race, W, H, {
-      pos: ordinal(p.pos), posSub: "OF 12 KARTS",
-      coins: "¢ " + p.coins + " / " + Track.TOLL_COINS,
-      coinsSub: "🍜 SOUP " + Math.round(race.soup || 0) + "% · " +
-        (canToll ? "TOLL READY — E" : "NEED " + (Track.TOLL_COINS - p.coins) + " MORE"),
-      item: p.item ? Items.ITEMS[p.item].icon + " " + Items.ITEMS[p.item].name
-                   : "? ITEM BOX AHEAD",
+      pos: ordinal(p.pos),
+      posSub: "LAP " + Math.min(p.lap, Track.TOTAL_LAPS) + "/3",
+      centre: centre + " · " + fmtTime(race.time),
+      coins: "¢" + p.coins + "/" + Track.TOLL_COINS,
+      item: p.item ? Items.ITEMS[p.item].icon + " " +
+        Items.ITEMS[p.item].name.split(" ")[0] : "? BOX",
       speed: String(Math.round(Math.abs(p.speed) * 0.62))
     });
     ctx.restore();

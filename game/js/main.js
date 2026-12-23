@@ -428,10 +428,10 @@
       // Pack flanks the player in-frame (grid feel): rivals just
       // behind/beside you at the kerbs, Vex P1 at the gate, item
       // boxes + coin line ahead — cover camera is pulled back/up.
-      place(vex, "main", gate1 - 140, 18, 42, 2, 11, null);
+      place(vex, "main", gate1 - 118, -40, 42, 2, 11, null);
       vex.spin = 0.95; // spun on YOUR lap-1 slick, stars in-scene
       place(p, "main", gate1 - 300, -30, 148, 2, 9, "chili");
-      p.tollArmed = true; p.boost = 0.9;
+      p.tollArmed = true; p.boost = 0.9; p.driftCharge = 0.9;
       place(race.karts[2], "main", gate1 - 318, 52, 142, 2, 7, "dumpling");
       place(race.karts[3], "main", gate1 - 336, -54, 140, 2, 6, null);
       place(race.karts[4], "main", gate1 - 360, 54, 137, 2, 8, "firecracker");
@@ -448,13 +448,12 @@
       race.cornerName = "LANTERN ELBOW";
       // 23 persistent slicks on the road: yours under Vex (lap 1),
       // the rest scattered lap-1/lap-2 toll spills through the pack.
-      Items.dropSlick(race, 0, "main", gate1 - 140, -8, 1);
+      Items.dropSlick(race, 0, "main", gate1 - 118, -40, 1);
       for (var si = 0; si < 22; si++) {
         Items.dropSlick(race, si % 12, "main",
           gate1 - 600 + si * 34, ((si * 37) % 81) - 40, si % 3 === 0 ? 2 : 1);
       }
       race.slicks.forEach(function (sl) { sl.arm = 0; });
-      race.floaters.push({ x: vex.x - 40, y: vex.y + 104, text: "💫 VEX SPUN ON YOUR LAP-1 SLICK!", color: "#ff8fab", ttl: 9 });
     } else if (n === 2) {
       // Grid launch: all 12 karts big on the chequer band, GO!
       race.state = "racing"; race.time = 0.4;
@@ -482,7 +481,7 @@
       race.zoom = 1.32; race.camOffX = 0; race.camOffY = 30;
       var mid = Track.branchDist + 190; // inside the golden alley
       place(p, "short", mid, -14, 158, 2, 3, "firecracker");
-      p.shield = 7; p.boost = 1.1;
+      p.shield = 7; p.boost = 1.1; p.driftCharge = 0.8;
       place(vex, "short", mid + 86, 22, 40, 2, 5, null);
       vex.spin = 0.9;
       place(race.karts[2], "short", mid - 120, 26, 146, 2, 2, "chili");
@@ -506,8 +505,7 @@
       }
       race.slicks.forEach(function (sl) { sl.arm = 0; });
       race.cornerName = "SPICE LOOP";
-      race.floaters.push({ x: vex.x, y: vex.y - 96, text: "💫 VEX SPUN ON YOUR LAP-1 SLICK!", color: "#ff8fab", ttl: 9 });
-      banner("VEX SPUN ON YOUR LAP-1 SLICK!", "17 slicks still on the road — take P1!", "#ffb703", 9);
+      banner("VEX SPUN ON YOUR LAP-1 SLICK!", "", "#ffb703", 9);
     } else {
       // Finish: chequer band, you and Vex wheel to wheel for the win.
       race.state = "racing"; race.time = 58.9;
