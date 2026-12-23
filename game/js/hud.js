@@ -210,8 +210,10 @@
     // Kart21 rider polish: camera a step higher/farther than the
     // R2 rider frame so the road (not overlapping kart bodies)
     // dominates, while Vex spun on the giant soup pool stays big.
-    race.camBack = 338; race.camH = 98; race.camLat = undefined;
-    race.camFocal = 598; race.camHorizon = 208;
+    // Kart22: camera over your gold oil lane (camLat -34) and a step
+    // closer/wider so the painted lanes fill the road foreground.
+    race.camBack = 305; race.camH = 90; race.camLat = -34;
+    race.camFocal = 645; race.camHorizon = 202;
     global.LAGP.Chase.drawScene(ctx, race, W, H);
     ctx.save();
     // ONE top line + ONE bottom status line. Everything else is
@@ -229,11 +231,10 @@
     ctx.fillText("LAP 2/3 · 0:31.4", W - 89, 29);
     coverMinimap(ctx, W - 158, 50, 144, 92);
     drawStrip(ctx, race, W, H, {
-      pos: "2ND", posSub: "OF 12", gap: "VEX +0.4s AHEAD",
+      pos: "2ND", posSub: "OF 12",
       centre: "PAY 8 COINS · SAVE 6 SECONDS",
-      centreSub: "YOUR SOUP SLICKS STAY ON THE ROAD — 23 DOWN",
-      coins: "9 COINS", item: "CHILI BOOST", speed: "98",
-      drift: 0.72, boost: 0.85
+      centreSub: "DRIFT PAINTS YOUR OIL LANE — RIDE IT TO BOOST",
+      coins: "9 COINS", speed: "98"
     });
     ctx.restore();
     return;
@@ -428,44 +429,33 @@
     Render.roundRect(ctx, x, y, w, h, 13); ctx.fill();
     ctx.strokeStyle = "rgba(255,255,255,0.75)"; ctx.lineWidth = 2; ctx.stroke();
   }
+  // Kart22: three slim slabs, road showing between them, minimal
+  // text — position | the priced decision | purse + speed. Drift,
+  // boost and ownership are demonstrated on the asphalt itself
+  // (oil lanes, flames, lanterns), not as HUD counters.
   function drawStrip(ctx, race, W, H, v) {
-    var y = H - 82, h = 72;
+    var y = H - 66, h = 56;
     ctx.save();
-    slab(ctx, 10, y, 228, h, "#c1121f");
-    slab(ctx, 248, y, W - 248 - 322, h, "#14213d");
-    slab(ctx, W - 312, y, 302, h, "#ffb703");
+    slab(ctx, 10, y, 168, h, "#c1121f");
+    slab(ctx, 188, y, W - 188 - 252, h, "#14213d");
+    slab(ctx, W - 242, y, 232, h, "#ffb703");
     ctx.textAlign = "left";
     ctx.fillStyle = "#ffffff";
-    ctx.font = "900 34px system-ui, sans-serif";
-    ctx.fillText(v.pos, 24, y + 36);
+    ctx.font = "900 32px system-ui, sans-serif";
+    ctx.fillText(v.pos, 24, y + 39);
     ctx.font = "900 14px system-ui, sans-serif";
-    ctx.fillText(v.posSub, 104, y + 34);
-    if (v.gap) { // gap instrument top-right of the slab, clear of gauge
-      ctx.font = "900 13px system-ui, sans-serif";
-      ctx.fillStyle = "#ffe9bd";
-      ctx.textAlign = "right";
-      ctx.fillText(v.gap, 226, y + 20);
-      ctx.textAlign = "left";
-    }
-    gauge(ctx, 24, y + 50, "DRIFT", v.drift || 0,
-      "#ffffff", "rgba(255,255,255,0.28)");
+    ctx.fillText(v.posSub, 100, y + 37);
     ctx.fillStyle = "#ffd23f"; ctx.textAlign = "center";
-    ctx.font = "900 25px system-ui, sans-serif";
-    ctx.fillText(v.centre, 248 + (W - 570) / 2, v.centreSub ? y + 32 : y + 46);
-    if (v.centreSub) { // spelled-out persistence, never cryptic counters
+    ctx.font = "900 26px system-ui, sans-serif";
+    ctx.fillText(v.centre, 188 + (W - 440) / 2, v.centreSub ? y + 27 : y + 38);
+    if (v.centreSub) {
       ctx.fillStyle = "#ffffff";
-      ctx.font = "900 15px system-ui, sans-serif";
-      ctx.fillText(v.centreSub, 248 + (W - 570) / 2, y + 57);
+      ctx.font = "900 14.5px system-ui, sans-serif";
+      ctx.fillText(v.centreSub, 188 + (W - 440) / 2, y + 48);
     }
     ctx.fillStyle = "#3a2403"; ctx.textAlign = "center";
-    ctx.font = "900 19px system-ui, sans-serif";
-    ctx.fillText(v.coins + " · " + v.item, W - 161, y + 28);
-    ctx.font = "900 20px system-ui, sans-serif";
-    ctx.textAlign = "right";
-    ctx.fillText(v.speed + " KM/H", W - 24, y + 56);
-    ctx.textAlign = "center";
-    gauge(ctx, W - 296, y + 44, "BOOST", v.boost || 0,
-      "#3a2403", "rgba(58,36,3,0.25)");
+    ctx.font = "900 21px system-ui, sans-serif";
+    ctx.fillText(v.coins + " · " + v.speed + " KM/H", W - 126, y + 37);
     ctx.restore();
   }
 
@@ -503,21 +493,17 @@
           : "FREE HAIRPIN LOSES 6 SECONDS")
         : "PAY 8 COINS · SAVE 6 SECONDS";
     var centreSub = youPct > 0
-      ? "GOLD LANE: YOU OWN " + youPct + "% · " +
-        (race.slicks || []).length + " SOUP SLICKS ON ROAD"
-      : "YOUR SOUP SLICKS STAY ON THE ROAD";
-    var vexGap = (race.karts[1].d - p.d) / 160;
+      ? "OIL LANE: YOU " + youPct + "% · VEX " +
+        Math.round(lane.vex / Math.max(1,
+          lane.you + lane.vex + lane.field) * 100) +
+        "% — DRIFT TO PAINT MORE"
+      : "DRIFT PAINTS YOUR OIL LANE — RIDE IT TO BOOST";
     drawStrip(ctx, race, W, H, {
       pos: ordinal(p.pos),
       posSub: "LAP " + Math.min(p.lap, Track.TOTAL_LAPS) + "/3",
-      gap: vexGap >= 0 ? "VEX +" + vexGap.toFixed(1) + "s AHEAD"
-        : "VEX " + vexGap.toFixed(1) + "s BEHIND",
       centre: centre, centreSub: centreSub,
       coins: p.coins + " COINS",
-      item: p.item ? Items.ITEMS[p.item].name.toUpperCase() : "ITEM BOX",
-      speed: String(Math.round(Math.abs(p.speed) * 0.62)),
-      drift: driftFrac,
-      boost: Math.min(1, Math.max(0, p.boost / 1.2))
+      speed: String(Math.round(Math.abs(p.speed) * 0.62))
     });
     ctx.restore();
   }

@@ -188,10 +188,96 @@
     });
   }
 
-  // Road strips from the projected centreline, far to near. The golden
-  // toll lane is painted on the left half wherever the alley sector is
-  // ahead (or while you are in it): ownership you can see, sized by
-  // how much of the lane your tolls have bought this race.
+  // Oil-lane colours: your lantern oil glows gold, Vex's burns
+  // magenta, the field's is a muted teal. Painted ON the asphalt.
+  function oilColour(owner, band) {
+    if (owner === 0) return band ? "rgba(255,166,0,0.97)" : "rgba(255,196,26,0.97)";
+    if (owner === 1) return band ? "rgba(206,24,172,0.95)" : "rgba(238,72,200,0.95)";
+    return band ? "rgba(24,150,140,0.85)" : "rgba(48,182,166,0.85)";
+  }
+  function oilGlow(owner) {
+    if (owner === 0) return "rgba(255,180,20,0.5)";
+    if (owner === 1) return "rgba(230,50,195,0.45)";
+    return "rgba(50,190,175,0.3)";
+  }
+  function oilEdge(owner) {
+    if (owner === 0) return "#8a5200";
+    if (owner === 1) return "#6d0a5c";
+    return "#0b4f47";
+  }
+
+  // One oil tile as a projected quad lying on the road surface, with
+  // a wider glow pass under it and a painted chevron every few tiles
+  // pointing up-road: the lane reads as paint, not a HUD bar.
+  function drawOilTile(ctx, cam, route, tile, W) {
+    var half = 29, len = 16;
+    function pt(d, lat) {
+      var c = Track.kartPos(route, d, lat);
+      return project(cam, c.x, c.y, W, true);
+    }
+    var glow = [pt(tile.d - len, tile.lat - half - 9),
+      pt(tile.d - len, tile.lat + half + 9),
+      pt(tile.d + len, tile.lat + half + 9),
+      pt(tile.d + len, tile.lat - half - 9)];
+    var body = [pt(tile.d - len, tile.lat - half),
+      pt(tile.d - len, tile.lat + half),
+      pt(tile.d + len, tile.lat + half),
+      pt(tile.d + len, tile.lat - half)];
+    if (glow.indexOf(null) >= 0 || body.indexOf(null) >= 0) return;
+    quad(ctx, glow.map(function (p) { return [p.x, p.y]; }), oilGlow(tile.owner));
+    var band = Math.round(tile.d / 26) % 2 === 0;
+    quad(ctx, body.map(function (p) { return [p.x, p.y]; }),
+      oilColour(tile.owner, band));
+    // Dark painted edges so the band reads as a lane with borders.
+    ctx.strokeStyle = oilEdge(tile.owner);
+    ctx.lineWidth = Math.max(1.5, 3.2 * body[0].s);
+    ctx.beginPath();
+    ctx.moveTo(body[0].x, body[0].y); ctx.lineTo(body[3].x, body[3].y);
+    ctx.moveTo(body[1].x, body[1].y); ctx.lineTo(body[2].x, body[2].y);
+    ctx.stroke();
+    // Wet shine streak down the middle of your gold paint.
+    if (tile.owner === 0) {
+      var s1 = pt(tile.d - len, tile.lat - 6), s2 = pt(tile.d - len, tile.lat + 6);
+      var s3 = pt(tile.d + len, tile.lat + 6), s4 = pt(tile.d + len, tile.lat - 6);
+      if (s1 && s2 && s3 && s4)
+        quad(ctx, [[s1.x, s1.y], [s2.x, s2.y], [s3.x, s3.y], [s4.x, s4.y]],
+          "rgba(255,246,200,0.55)");
+    }
+    if (Math.round(tile.d / 26) % 4 === 0) { // painted >> chevron
+      var tip = pt(tile.d + 12, tile.lat);
+      var bl = pt(tile.d - 8, tile.lat - 15), br = pt(tile.d - 8, tile.lat + 15);
+      var mid = pt(tile.d - 1, tile.lat);
+      if (tip && bl && br && mid) {
+        ctx.fillStyle = "rgba(255,255,255,0.85)";
+        ctx.beginPath();
+        ctx.moveTo(bl.x, bl.y); ctx.lineTo(tip.x, tip.y);
+        ctx.lineTo(br.x, br.y); ctx.lineTo(mid.x, mid.y);
+        ctx.closePath(); ctx.fill();
+      }
+    }
+  }
+
+  // Text painted flat on the asphalt (foreshortened like real road
+  // paint), anchored to a track position so it sits in the world.
+  function roadPaintText(ctx, cam, route, d, lat, text, size, fg, W) {
+    var c = Track.kartPos(route, d, lat);
+    var pr = project(cam, c.x, c.y, W);
+    if (!pr || pr.s < 0.3) return;
+    var sc = Math.min(pr.s, 1.35); // foreground paint stays legible
+    ctx.save();
+    ctx.translate(pr.x, pr.y);
+    ctx.scale(sc, sc * 0.42); // lie flat on the road plane
+    ctx.font = "900 " + size + "px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.lineWidth = 7; ctx.strokeStyle = "rgba(40,20,0,0.85)";
+    ctx.strokeText(text, 0, 0);
+    ctx.fillStyle = fg;
+    ctx.fillText(text, 0, 0);
+    ctx.restore();
+  }
+
+  // Road strips from the projected centreline, far to near, with the
+  // drift-painted oil lanes lying on the asphalt between the kerbs.
   function drawRoad(ctx, cam, race, W) {
     var route = cam.route;
     var STEP = 46, N = 26;
@@ -207,12 +293,12 @@
         r: project(cam, c.x - nx * half, c.y - ny * half, W, true),
         kl: project(cam, c.x + nx * (half + 17), c.y + ny * (half + 17), W, true),
         kr: project(cam, c.x - nx * (half + 17), c.y - ny * (half + 17), W, true),
-        // Gold toll lane = left third of the road, so asphalt and
-        // kerbs stay dominant (rider lane flooded 64% of the road).
-        lane: project(cam, c.x + nx * half * 0.3, c.y + ny * half * 0.3, W, true)
+        // Lantern posts just outside each kerb: gold left, magenta
+        // right, lit in proportion to oil-lane ownership.
+        pl: project(cam, c.x + nx * (half + 30), c.y + ny * (half + 30), W, true),
+        pr2: project(cam, c.x - nx * (half + 30), c.y - ny * (half + 30), W, true)
       });
     }
-    var inAlley = race.player.route === "short";
     for (var j = rows.length - 2; j >= 0; j--) {
       var a = rows[j], b = rows[j + 1];
       if (!a.l || !a.r || !b.l || !b.r) continue;
@@ -227,15 +313,7 @@
       // Asphalt with depth banding so speed reads.
       quad(ctx, [[a.l.x, a.l.y], [a.r.x, a.r.y], [b.r.x, b.r.y], [b.l.x, b.l.y]],
         band ? "#5d6f9e" : "#6b7fae");
-      // Golden owned lane: left half, from the fork sector onward.
       var dd = ((a.d % route.length) + route.length) % route.length;
-      var laneHere = inAlley ||
-        (dd > Track.branchDist - 760 && dd < Track.rejoinDistMain + 200);
-      if (laneHere && a.lane && b.lane) {
-        quad(ctx, [[a.l.x, a.l.y], [a.lane.x, a.lane.y],
-                   [b.lane.x, b.lane.y], [b.l.x, b.l.y]],
-          band ? "rgba(255,183,3,0.85)" : "rgba(255,205,60,0.85)");
-      }
       // Centre dashes.
       if (band) {
         var mx1 = (a.l.x + a.r.x) / 2, mx2 = (b.l.x + b.r.x) / 2;
@@ -256,7 +334,65 @@
         }
       }
     }
+    // Drift-painted oil lanes ON the asphalt, far to near. Only the
+    // tiles on this route within sight of the camera are drawn; the
+    // rest of the painted road waits around the circuit, persistent.
+    var routeName = route === Track.shortRoute ? "short" : "main";
+    var tiles = (race.oilTiles || []).filter(function (t) {
+      return t.route === routeName && t.d > cam.d - 240 &&
+        t.d < cam.d + 1250;
+    }).sort(function (a, b) { return b.d - a.d; });
+    tiles.forEach(function (t) { drawOilTile(ctx, cam, route, t, W); });
+    // Roadside lanterns: left posts burn gold, right posts magenta,
+    // and how many are lit IS the ownership score — count the lights.
+    var lane = race.lane || { you: 0, vex: 0 };
+    for (var li = rows.length - 2; li >= 0; li -= 2) {
+      var row = rows[li], slot = Math.abs(Math.round(row.d / 92)) % 10;
+      [["pl", lane.you, "#ffb703"], ["pr2", lane.vex, "#f05acd"]]
+        .forEach(function (side) {
+          var pp = row[side[0]];
+          if (!pp || pp.s < 0.18 || pp.s > 1.45) return;
+          var lit = slot * 10 < side[1];
+          var postH = 74 * pp.s;
+          ctx.strokeStyle = "#3a2403";
+          ctx.lineWidth = Math.max(1.5, 4 * pp.s);
+          ctx.beginPath();
+          ctx.moveTo(pp.x, pp.y); ctx.lineTo(pp.x, pp.y - postH);
+          ctx.stroke();
+          if (lit) {
+            var lg = ctx.createRadialGradient(pp.x, pp.y - postH, 2,
+              pp.x, pp.y - postH, 34 * pp.s);
+            lg.addColorStop(0, side[2]);
+            lg.addColorStop(1, "rgba(255,190,40,0)");
+            ctx.globalAlpha = 0.75; ctx.fillStyle = lg;
+            ctx.beginPath();
+            ctx.arc(pp.x, pp.y - postH, 34 * pp.s, 0, 6.29); ctx.fill();
+            ctx.globalAlpha = 1;
+          }
+          ctx.fillStyle = lit ? side[2] : "rgba(90,80,110,0.85)";
+          ctx.beginPath();
+          ctx.ellipse(pp.x, pp.y - postH, 12 * pp.s, 16 * pp.s, 0, 0, 6.29);
+          ctx.fill();
+          ctx.strokeStyle = "rgba(60,30,10,0.8)";
+          ctx.lineWidth = Math.max(1, 1.8 * pp.s); ctx.stroke();
+        });
+    }
+    race._oilTilesVisible = tiles.length;
     return rows;
+  }
+
+  // Painted-on-asphalt labels, drawn after the pack so the road
+  // paint stays legible: the mechanic explained by the road itself,
+  // contested shares as markings on each coloured lane.
+  function drawOilLabels(ctx, cam, race, W) {
+    if (!(race._oilTilesVisible > 6)) return;
+    var p = race.player, lane = race.lane || { you: 0, vex: 0 };
+    roadPaintText(ctx, cam, cam.route, p.d - 105, -38,
+      "YOUR OIL LANE → BOOST", 36, "#fff7d6", W);
+    roadPaintText(ctx, cam, cam.route, p.d + 6, 52,
+      "YOU " + lane.you + "%", 42, "#fff7d6", W);
+    roadPaintText(ctx, cam, cam.route, p.d + 128, -52,
+      "VEX " + lane.vex + "%", 42, "#ffe0f7", W);
   }
 
   // Fork arch + signs, projected at the real gate position.
@@ -640,7 +776,7 @@
         if (s > 0.16) stall3d(ctx, pr.x, pr.y, Math.min(0.8, s * 0.72),
           a.obj.hue, time, a.obj.seed);
       } else if (a.kind === "coin") {
-        var r = Math.min(16, Math.max(2, 12 * s));
+        var r = Math.min(12, Math.max(2, 10 * s));
         var squash = Math.abs(Math.cos(time * 3.4 + a.obj.spin));
         ctx.fillStyle = "#ffd23f";
         ctx.strokeStyle = "#a86e00"; ctx.lineWidth = Math.max(1, 2.4 * s);
@@ -679,7 +815,7 @@
         var mine = a.obj.owner === 0;
         // Your pool still reads giant under the spun kart (splash
         // ring in kart3d); background slicks stop flooding the road.
-        var sr = Math.max(4, (mine ? 60 : 32) * ss);
+        var sr = Math.max(4, (mine ? 50 : 24) * ss);
         ctx.fillStyle = mine ? "rgba(255,150,30,0.96)"
           : "rgba(255,190,90,0.55)";
         ctx.strokeStyle = "#7a3a00"; ctx.lineWidth = Math.max(2, 4 * s);
@@ -737,13 +873,15 @@
         var k = a.obj;
         var label = k.isVex ? "P" + k.pos + " MADAME VEX"
           : k.isPlayer ? "P" + k.pos + " YOU" : null;
-        // Pack karts a notch smaller so lanes/road show between
-        // them; the spun kart keeps rider scale — consequence big.
+        // Pack karts big and distinct, lanes showing between them;
+        // the spun kart keeps rider scale — consequence big.
         var ks = k.spin > 0 ? Math.min(1.16, s * 0.96)
-          : Math.min(0.72, s * 0.62);
+          : Math.min(0.8, s * 0.7);
         kart3d(ctx, pr.x, pr.y, ks, k, time, s > 0.42 ? label : null);
       }
     });
+
+    drawOilLabels(ctx, cam, race, W);
 
     // Player kart foreground-left on the cover (pack + fork stay
     // visible centre/right), centred in-race. Label always on:
@@ -752,8 +890,8 @@
       var p = race.player;
       var steer = (p.steerVis || 0) * 46;
       var cover = race.state === "cover";
-      kart3d(ctx, (cover ? W / 2 - 272 : W / 2) + steer,
-        cover ? H - 176 : H - 192, cover ? 0.9 : 1.12, p, time,
+      kart3d(ctx, (cover ? W / 2 - 256 : W / 2) + steer,
+        cover ? H - 176 : H - 192, cover ? 1.0 : 1.12, p, time,
         cover ? "P2 YOU" : "P" + p.pos + " YOU");
     }
 

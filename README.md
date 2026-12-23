@@ -14,11 +14,15 @@ coin tax — P1 meets every consequence first.
 A bright daylight market street-circuit kart racer in plain
 HTML/CSS/JavaScript canvas, rendered in a true perspective chase-cam:
 road, kerbs, stalls, crowd and distinct driver karts are projected from
-live race state. Every toll anyone pays paints more of the golden lane in
-their colour AND drops a soup slick / coin spill that stays on the road
-all race, lap-flagged — any kart, leader included, can spin on a lap-1
-toll on lap 3. Lane ownership and the slick counter persist in-scene.
-No build step, no dependencies: open `game/index.html` and race.
+live race state. Drifting spills glowing lantern oil onto the asphalt,
+painting a wide lane in your colour (gold for you, magenta for Madame
+Vex) that stays on the road all race: ride your own oil lane to boost,
+rival oil drags you down, and drifting over a rival's paint repaints it
+yours — the contested ownership % is painted on the road itself and the
+roadside lanterns light up in proportion. Every toll anyone pays also
+drops a soup slick / coin spill that stays on the road all race,
+lap-flagged — any kart, leader included, can spin on a lap-1 toll on
+lap 3. No build step, no dependencies: open `game/index.html` and race.
 
 ## The decision
 
@@ -43,7 +47,7 @@ kart, crowned in lanterns — pays the toll every single lap.
 | `↑ ↓ ← →` / `W A S D` | Drive (gentle auto-throttle; brake and steer manually) |
 | `E` | Arm / disarm the 8-coin toll alley |
 | `Space` | Use held item |
-| `Shift` | Drift through corners — release for a boost |
+| `Shift` | Drift through corners — paints your oil lane; release for a boost |
 | `R` | Restart race |
 | `Enter` / click | Start |
 
@@ -55,6 +59,10 @@ Touch buttons appear automatically on phones and tablets.
   every circuit has a stall-lane cut, the 8-coin toll alley and a rooftop
   ramp, each with a posted coin price; arm with `E` and pay to skip the
   section. The HUD names each corner as you pass it.
+- **Lantern-oil lanes** — drifting paints a persistent glowing lane on
+  the asphalt in your colour. Your own lane boosts you, a rival's lane
+  drags, and drifting across rival paint repaints it yours, so the
+  YOU/VEX ownership shares painted on the road move all race.
 - **Persistent toll slicks** — every toll paid drops a lap-flagged soup
   slick that never expires; anyone hitting it spins, leader included.
 - **12 karts** — you plus 11 AI rivals led by Madame Vex. AI follows a

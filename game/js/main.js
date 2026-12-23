@@ -1,6 +1,8 @@
 // LANTERN ALLEY GP — race state, input, lap/toll/pickup logic, main loop.
 // One decision runs the whole race: pay 8 coins for the toll-alley cut
 // (−6s) or take the free hairpin (+6s) while Madame Vex pays every lap.
+// Drifting paints a persistent lantern-oil lane on the asphalt in your
+// colour: ride your own lane to boost, rival oil drags, repaints contest.
 (function () {
   "use strict";
   var Track = window.LAGP.Track;
@@ -32,6 +34,7 @@
       camOffX: 250, camOffY: -140, // grid sits below the decision panels
       vexTauntedLap: 0, finalLapShown: false, soup: 0, leaderTax: 0,
       lane: { you: 0, vex: 0, field: 0 }, // persistent gold-lane ownership
+      oilTiles: [], oilMap: {}, // lantern-oil lanes painted by drifting
       onItemUsed: onItemUsed, onShieldPop: onShieldPop,
       onSpin: onSpin, onDriftBoost: onDriftBoost,
       rubberBand: rubberBand
@@ -84,6 +87,82 @@
   }
   function onDriftBoost(k) {
     if (k.isPlayer) { Sfx.boost(); floater(k, "DRIFT BOOST!", "#9be7ff"); }
+  }
+
+  // --- Lantern-oil lanes ---------------------------------------------------
+  // Drifting spills glowing lantern oil onto the asphalt: every ~26
+  // units of drift paints one wide tile in the drifter's colour. Tiles
+  // never expire — a lane laid on lap 1 is still there on lap 3, like
+  // the soup slicks. Riding your OWN oil boosts you; riding a rival's
+  // oil drags. Drifting over a rival tile repaints it yours, so the
+  // two lanes contest the same road and ownership % moves all race.
+  var OIL_STEP = 26, OIL_HALF = 25; // tile pitch / half-width (lat units)
+  function oilKey(route, d, lat) {
+    return route + "|" + Math.round(d / OIL_STEP) + "|" +
+      Math.round(lat / (OIL_HALF * 2));
+  }
+  function paintOil(owner, route, d, lat, lap) {
+    var key = oilKey(route, d, lat);
+    var tile = race.oilMap[key];
+    if (tile) { tile.owner = owner; tile.lap = lap; return tile; }
+    tile = { owner: owner, route: route, d: d, lat: lat, lap: lap };
+    race.oilMap[key] = tile;
+    race.oilTiles.push(tile);
+    if (race.oilTiles.length > 1400) { // oldest paint finally wears off
+      var old = race.oilTiles.shift();
+      delete race.oilMap[oilKey(old.route, old.d, old.lat)];
+    }
+    return tile;
+  }
+  function oilShares() {
+    var you = 0, vex = 0, field = 0;
+    race.oilTiles.forEach(function (t) {
+      if (t.owner === 0) you++; else if (t.owner === 1) vex++; else field++;
+    });
+    var total = Math.max(1, you + vex + field);
+    return { you: Math.round(you / total * 100),
+      vex: Math.round(vex / total * 100),
+      field: Math.round(field / total * 100),
+      tiles: race.oilTiles.length };
+  }
+  function oilTileUnder(k) {
+    var bd = Math.round(k.d / OIL_STEP), bl = Math.round(k.lat / (OIL_HALF * 2));
+    for (var dd = -1; dd <= 1; dd++)
+      for (var dl = -1; dl <= 1; dl++) {
+        var t = race.oilMap[k.route + "|" + (bd + dd) + "|" + (bl + dl)];
+        if (t && Math.abs(k.d - t.d) < OIL_STEP &&
+            Math.abs(k.lat - t.lat) < OIL_HALF) return t;
+      }
+    return null;
+  }
+  function stepOil(k, dt) {
+    if (k.oilCd > 0) k.oilCd -= dt;
+    // Lay paint while drifting (charge held = oil still spilling).
+    if ((k.drifting || k.driftCharge > 0.15) && k.spin <= 0 &&
+        Math.abs(k.speed) > 55) {
+      var mark = k.lap * 100000 + k.d;
+      if (k.lastOilMark === undefined || mark - k.lastOilMark >= OIL_STEP) {
+        k.lastOilMark = mark;
+        paintOil(k.idx, k.route, k.d, k.lat, k.lap);
+      }
+    }
+    var tile = oilTileUnder(k);
+    k.onOil = tile ? tile.owner : -1;
+    if (!tile || k.spin > 0 || k.finished) return;
+    if (tile.owner === k.idx) {
+      // Your own lane carries you: a rolling boost while you hold it.
+      k.boost = Math.max(k.boost, 0.4);
+      if (k.isPlayer && !(k.oilCd > 0)) {
+        k.oilCd = 6; floater(k, "YOUR OIL LANE — BOOST!", "#ffd23f");
+      }
+    } else if (k.shield <= 0 && k.star <= 0) {
+      k.speed = Math.max(40, k.speed - 26 * dt); // rival oil drags
+      if (k.isPlayer && !(k.oilCd > 0)) {
+        k.oilCd = 6;
+        floater(k, tile.owner === 1 ? "VEX'S OIL — DRAGGING!" :
+          "RIVAL OIL — DRAGGING!", "#ff9ee7");
+      }
+    }
   }
 
   function updateStandings() {
@@ -428,7 +507,7 @@
       // Pack flanks the player in-frame (grid feel): rivals just
       // behind/beside you at the kerbs, Vex P1 at the gate, item
       // boxes + coin line ahead — cover camera is pulled back/up.
-      place(vex, "main", gate1 - 230, 6, 42, 2, 11, null);
+      place(vex, "main", gate1 - 230, 30, 42, 2, 11, null);
       vex.spin = 0.95; // spun on YOUR lap-1 slick, stars in-scene
       place(p, "main", gate1 - 300, -30, 148, 2, 9, "chili");
       p.tollArmed = true; p.boost = 0.9; p.driftCharge = 0.9;
@@ -446,15 +525,26 @@
       place(race.karts[10], "main", gate1 - 540, 42, 122, 2, 7, "cat");
       place(race.karts[11], "main", gate1 - 576, -42, 120, 2, 1, null);
       race.soup = 62;
-      race.lane = { you: 62, vex: 25, field: 13 };
       race.cameraKart = p;
       race.cornerName = "LANTERN ELBOW";
+      // Oil lanes already painted by lap-1/lap-2 drifting, ON the
+      // asphalt: your wide gold lane down the left (you are riding
+      // it, boosting), Vex's magenta lane down the right, and a
+      // contested strip between them where repaints alternate.
+      for (var od = gate1 - 660; od <= gate1 - 140; od += OIL_STEP)
+        paintOil(0, "main", od, -30 + Math.sin(od / 130) * 5, 1);
+      for (var vd = gate1 - 560; vd <= gate1 - 150; vd += OIL_STEP)
+        paintOil(1, "main", vd, 30 + Math.cos(vd / 150) * 5, 1);
+      for (var cd = gate1 - 430, ci = 0; cd <= gate1 - 220;
+           cd += OIL_STEP, ci++)
+        paintOil(ci % 2 ? 1 : 0, "main", cd, 0, 2);
+      race.lane = oilShares();
       // 23 persistent slicks on the road: yours under Vex (lap 1),
       // the rest scattered lap-1/lap-2 toll spills through the pack.
-      Items.dropSlick(race, 0, "main", gate1 - 230, 6, 1);
+      Items.dropSlick(race, 0, "main", gate1 - 230, 30, 1);
       for (var si = 0; si < 22; si++) {
         Items.dropSlick(race, si % 12, "main",
-          gate1 - 600 + si * 34, ((si * 37) % 81) - 40, si % 3 === 0 ? 2 : 1);
+          gate1 - 980 + si * 52, ((si * 37) % 81) - 40, si % 3 === 0 ? 2 : 1);
       }
       race.slicks.forEach(function (sl) { sl.arm = 0; });
     } else if (n === 2) {
@@ -498,7 +588,11 @@
       place(race.karts[10], "main", Track.branchDist + 700, 14, 84, 2, 11, "ingot");
       place(race.karts[11], "main", Track.branchDist - 700, 24, 130, 2, 3, null);
       race.soup = 84;
-      race.lane = { you: 71, vex: 18, field: 11 };
+      for (var od3 = mid - 520; od3 <= mid + 220; od3 += OIL_STEP)
+        paintOil(0, "short", od3, -18 + Math.sin(od3 / 120) * 6, 1);
+      for (var vd3 = mid - 380; vd3 <= mid + 160; vd3 += OIL_STEP)
+        paintOil(1, "short", vd3, 26 + Math.cos(vd3 / 140) * 5, 2);
+      race.lane = oilShares();
       race.hazards.push({ route: "short", d: mid + 40, lat: 20, owner: 0, ttl: 20, arm: 0, wobble: 1 });
       Items.dropSlick(race, 0, "short", mid + 86, 22, 1);
       for (var sj = 0; sj < 16; sj++) {
@@ -527,7 +621,11 @@
       place(race.karts[9], "main", -712, -24, 131, 3, 2, null);
       place(race.karts[10], "main", -790, 16, 129, 3, 9, null);
       place(race.karts[11], "main", -868, -12, 127, 3, 4, null);
-      race.lane = { you: 78, vex: 14, field: 8 };
+      for (var od4 = -760; od4 <= 160; od4 += OIL_STEP)
+        paintOil(0, "main", od4, -24 + Math.sin(od4 / 130) * 6, 2);
+      for (var vd4 = -640; vd4 <= 120; vd4 += OIL_STEP)
+        paintOil(1, "main", vd4, 26 + Math.cos(vd4 / 150) * 5, 2);
+      race.lane = oilShares();
       for (var sk = 0; sk < 29; sk++) {
         Items.dropSlick(race, sk % 12, "main", -820 + sk * 30,
           ((sk * 43) % 79) - 39, 1 + (sk % 3));
@@ -584,6 +682,7 @@
       if (k.cat > 0) k.cat -= dt;
       if (k.star > 0) k.star -= dt;
       Karts.stepKart(k, input, dt, race);
+      stepOil(k, dt); // drift paints oil; own lane boosts, rival drags
       checkShortcuts(k, prevD);
       checkToll(k, prevD);
       checkLap(k, prevD);

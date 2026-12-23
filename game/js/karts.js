@@ -149,7 +149,8 @@
       }
     }
     var steer = Math.max(-1, Math.min(1, (targetLat - k.lat) / 30));
-    var drift = Math.abs(ahead.turn) > 0.34 && k.speed > 80;
+    // AI drifts through real corners, spilling its oil lane as it goes.
+    var drift = Math.abs(ahead.turn) > 0.2 && k.speed > 68;
     return { throttle: 1, steer: steer, drift: drift };
   }
 
