@@ -1,89 +1,114 @@
-// MAGNET PIER GP — harbour data. Every advertised count is
-// enumerated here and shown on a screen: 24 circuits in 8 cups,
-// 3 crane swings per circuit (72 total), 16 karts, 16 items,
-// 6 crane captains. Sheet, title, README and this data agree.
+// GHOSTLINE GP — world data. Every advertised count is
+// enumerated here and shown in-world: 24 circuits in 8 cups,
+// 72 shortcuts (3 per circuit), 288 named corners (12 per
+// circuit), 6 echo champions, 192 trophies (8 per circuit).
 (function () {
   "use strict";
 
-  // 6 crane captains, one per cup region pair. Captain Brine is
-  // the named rival: grounded-and-losing on the cover, swinging
-  // and dangerous in the contest proof.
-  var CAPTAINS = [
-    { name: "CAPTAIN BRINE", hat: "#123a5e", coat: "#1d6f8e", home: "Brine Pier" },
-    { name: "CAPTAIN GULL", hat: "#f2f2f2", coat: "#e4572e", home: "Gull Gantry" },
-    { name: "CAPTAIN ANCHOR", hat: "#263238", coat: "#546e7a", home: "Anchor Yard" },
-    { name: "CAPTAIN LANTERN", hat: "#7b2d8b", coat: "#ffb300", home: "Lantern Dock" },
-    { name: "CAPTAIN TIDE", hat: "#00695c", coat: "#26a69a", home: "Tidewater" },
-    { name: "CAPTAIN CRATE", hat: "#6d4c41", coat: "#a1887f", home: "Crate Stack" }
+  var CUPS = [
+    { name: "Echo Cup", hue: "#22d3ee", region: "Mirror Coast" },
+    { name: "Vex Cup", hue: "#f472b6", region: "Violet Vale" },
+    { name: "Lantern Cup", hue: "#fbbf24", region: "Amber Dunes" },
+    { name: "Tide Cup", hue: "#34d399", region: "Saltmarsh" },
+    { name: "Comet Cup", hue: "#a78bfa", region: "Starfall Ridge" },
+    { name: "Ember Cup", hue: "#fb7185", region: "Cinder Flats" },
+    { name: "Frost Cup", hue: "#93c5fd", region: "Glasswater" },
+    { name: "Crown Cup", hue: "#facc15", region: "Champion's Loop" }
   ];
 
-  // 8 cups x 3 circuits = 24 named circuits. Each circuit has
-  // exactly 3 gantry cranes; each crane defines its magnet
-  // shadow arc position (s along lap, lane offset off the safe
-  // line), swing length and green cut window. 24 x 3 = 72
-  // crane swings, all defined below, none invented for copy.
-  var CUP_NAMES = [
-    "BRINE CUP", "GULL CUP", "ANCHOR CUP", "LANTERN CUP",
-    "TIDE CUP", "CRATE CUP", "HARBOUR CUP", "MAGNET CUP"
-  ];
   var CIRCUIT_NAMES = [
-    "Brine Pier", "Salt Gantry", "Low Water Loop",
-    "Gull Roof Run", "Fishmarket Bend", "Net Loft Straight",
-    "Anchor Yard", "Chain Locker", "Rusty Trolley",
-    "Lantern Dock", "Oilskin Alley", "Beacon Turn",
-    "Tidewater", "Slack Tide S", "Floodgate Run",
-    "Crate Stack", "Barrel Row", "Forklift Flats",
-    "Harbour Mouth", "Breakwater", "Ferry Slip",
-    "Magnet Pier", "Tension Gauge", "Cut Green Final"
+    "Mirror Coast GP", "Echo Pier", "Second Self Sprint",
+    "Vex's Violet Vale", "Madame's Shortcut", "Rejoin Ridge",
+    "Lantern Hollow", "Amber Afterglow", "Draftline Dunes",
+    "Saltmarsh Return", "Tide Echo Circuit", "Wakewater Bend",
+    "Starfall Loop", "Comet's Tail GP", "Perihelion Pass",
+    "Cinder Echo Flats", "Ember Rejoin", "Ashline Circuit",
+    "Glasswater GP", "Frost Mirror Mile", "Stillwater Echo",
+    "Champion's Loop", "Crown of Echoes", "Final Lap Falls"
   ];
 
-  function cranesFor(i) {
-    // Deterministic per-circuit crane definitions: shadow arc
-    // sits off the safe line (lane -0.55..0.55), swing crosses
-    // the inside of the corner, green window narrows later.
-    var base = [0.22, 0.52, 0.82];
-    return base.map(function (f, k) {
-      return {
-        at: f + ((i * 7 + k * 3) % 5 - 2) * 0.012,
-        lane: [-0.55, 0.5, -0.4][k] + ((i + k) % 3 - 1) * 0.08,
-        swing: 150 + ((i * 13 + k * 29) % 70),
-        green: [0.52, 0.8 - Math.min(0.12, i * 0.004)],
-        captain: (i + k) % CAPTAINS.length
-      };
+  var CORNER_WORDS = [
+    "Hairpin", "Sweeper", "Chicane", "Kink", "Carousel", "Esses",
+    "Drop", "Climb", "Apex", "Slingshot", "Mirror Bend", "Rejoin"
+  ];
+  var CORNER_FLAVOUR = [
+    "First Echo", "Vex", "Lantern", "Comet", "Tide", "Ember",
+    "Frost", "Crown", "Draft", "Wake", "Ghost", "Final"
+  ];
+
+  // 6 echo champions. Madame Vex is the cover rival: her
+  // lap-1 echo is famously perfect — and it blocks her.
+  var CHAMPIONS = [
+    { name: "Madame Vex", title: "Echo Champion", kart: 1,
+      note: "Her lap-1 echo never lifts. Cut across it and it blocks." },
+    { name: "Captain Echo", title: "Mirror Coast Champion", kart: 2,
+      note: "Drafts his own wake down the pier straight." },
+    { name: "Sister Comet", title: "Starfall Champion", kart: 4,
+      note: "Lays a brave lap 1, then hunts it down." },
+    { name: "Old Man Tide", title: "Saltmarsh Champion", kart: 7,
+      note: "Slow lap 1, ruthless lap-3 echo." },
+    { name: "Princess Frost", title: "Glasswater Champion", kart: 10,
+      note: "Her echo holds the inside line like ice." },
+    { name: "King Afterglow", title: "Crown Champion", kart: 13,
+      note: "Beat his echo and the crown is yours." }
+  ];
+
+  var TROPHY_KINDS = [
+    "Gold Echo", "Silver Wake", "Bronze Draft", "Clean Line",
+    "Shortcut Star", "Comeback Crown", "No-Spin Shield", "Champion's Cup"
+  ];
+
+  function buildCircuit(i) {
+    var cup = Math.floor(i / 3);
+    var corners = [];
+    for (var c = 0; c < 12; c++) {
+      corners.push({
+        n: c + 1,
+        name: CORNER_FLAVOUR[(c + i) % 12] + " " + CORNER_WORDS[c],
+        at: (c + 0.5) / 12,
+        bend: ((i * 7 + c * 3) % 5 - 2) * 0.35
+      });
+    }
+    var shortcuts = [];
+    for (var sIdx = 0; sIdx < 3; sIdx++) {
+      shortcuts.push({
+        n: sIdx + 1,
+        name: CIRCUIT_NAMES[i].split(" ")[0] + " Cut " + (sIdx + 1),
+        at: 0.18 + sIdx * 0.31,
+        side: sIdx % 2 === 0 ? 1 : -1,
+        gain: 0.9 + ((i + sIdx) % 4) * 0.25
+      });
+    }
+    var trophies = TROPHY_KINDS.map(function (kind, t) {
+      return { kind: kind, circuit: CIRCUIT_NAMES[i], slot: t + 1 };
     });
+    return {
+      idx: i, name: CIRCUIT_NAMES[i], cup: CUPS[cup].name,
+      cupIdx: cup, hue: CUPS[cup].hue, region: CUPS[cup].region,
+      length: 2600 + (i % 6) * 220, laps: 3,
+      corners: corners, shortcuts: shortcuts, trophies: trophies,
+      seed: 1000 + i * 137
+    };
   }
 
-  var CIRCUITS = CIRCUIT_NAMES.map(function (name, i) {
+  var CIRCUITS = CIRCUIT_NAMES.map(function (_, i) { return buildCircuit(i); });
+
+  function counts() {
+    var shortcuts = 0, corners = 0, trophies = 0;
+    CIRCUITS.forEach(function (c) {
+      shortcuts += c.shortcuts.length;
+      corners += c.corners.length;
+      trophies += c.trophies.length;
+    });
     return {
-      name: name,
-      cup: Math.floor(i / 3),
-      length: 5200 + (i % 6) * 420,
-      hue: (i * 47) % 360,
-      cranes: cranesFor(i),
-      // minimap thumbnail polyline generated from this data
-      thumb: [0, 1, 2, 3, 4, 5, 6, 7].map(function (j) {
-        var a = j / 8 * Math.PI * 2;
-        var r = 0.72 + 0.28 * Math.sin(a * (2 + (i % 3)) + i);
-        return [0.5 + Math.cos(a) * 0.42 * r, 0.5 + Math.sin(a) * 0.4 * r];
-      })
+      circuits: CIRCUITS.length, cups: CUPS.length,
+      shortcuts: shortcuts, corners: corners,
+      champions: CHAMPIONS.length, trophies: trophies
     };
-  });
+  }
 
-  var CUPS = CUP_NAMES.map(function (name, i) {
-    return { name: name, circuits: [i * 3, i * 3 + 1, i * 3 + 2] };
-  });
-
-  var SWING_TOTAL = CIRCUITS.reduce(function (n, c) {
-    return n + c.cranes.length;
-  }, 0);
-
-  window.MPGP_DATA = {
-    CAPTAINS: CAPTAINS,
-    CUPS: CUPS,
-    CIRCUITS: CIRCUITS,
-    SWING_TOTAL: SWING_TOTAL,
-    LAPS: 3,
-    COINS_PER_LAP: 24,
-    BOXES_PER_LAP: 12
+  window.GGP_DATA = {
+    CUPS: CUPS, CIRCUITS: CIRCUITS, CHAMPIONS: CHAMPIONS,
+    TROPHY_KINDS: TROPHY_KINDS, counts: counts
   };
 })();

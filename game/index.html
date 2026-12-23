@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>MAGNET PIER GP — latch, swing, cut green</title>
-<meta name="description" content="Harbour crane kart racer: latch the gantry magnet, swing two-wheels-up over the water and cut in the green for the slingshot — cut late and eat the crate stack. 24 circuits, 8 cups, 72 crane swings, 16 karts, 16 items, 6 crane captains.">
+<title>GHOSTLINE GP — draft your echo, don't let it win</title>
+<meta name="description" content="Echo kart racer: lap 1 lay your line, lap 2 draft your solid lap-1 echo for +18 km/h or cut for the items while it keeps your place, lap 3 it races you for the win. 24 circuits, 8 cups, 72 shortcuts, 288 corners, 16 karts, 16 items, 6 echo champions, 192 trophies.">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <main id="stage">
-  <canvas id="game" width="1024" height="640" aria-label="Magnet Pier GP game canvas"></canvas>
+  <canvas id="game" width="1024" height="640" aria-label="Ghostline GP game canvas"></canvas>
 
   <div id="touch" aria-hidden="false">
     <div class="cluster left">
@@ -18,20 +18,21 @@
       <button data-key="ShiftLeft" aria-label="Use item">ITEM</button>
     </div>
     <div class="cluster right">
-      <button data-key="Space" class="latch" aria-label="Latch or cut">🧲 LATCH / CUT</button>
+      <button data-key="Enter" class="start" aria-label="Start race">START</button>
       <button data-key="ArrowUp" aria-label="Accelerate">▲</button>
       <button data-key="ArrowDown" aria-label="Brake">▼</button>
     </div>
   </div>
 
   <p id="fallback">
-    MAGNET PIER GP — latch the harbour crane, swing two-wheels-up over
-    the water and <strong>cut in the green</strong> for the slingshot;
-    cut late and eat the <strong>crate stack</strong>.
-    24 circuits · 8 cups · 72 crane swings · 16 karts · 16 items ·
-    6 crane captains · 3 laps. Drive with arrow keys / WASD,
-    <kbd>Space</kbd> latches and cuts, <kbd>Shift</kbd> uses an item.
-    If the canvas stays blank, enable JavaScript.
+    GHOSTLINE GP — <strong>lap 1 lay your line, lap 2 draft your
+    echo</strong> for +18 km/h, or cut across for the items while
+    your echo keeps your place; <strong>lap 3 it races you</strong>
+    for the win. 24 circuits · 8 cups · 72 shortcuts · 288 corners ·
+    16 karts · 16 items · 6 echo champions · 192 trophies · 3 laps.
+    Drive with arrow keys / WASD, <kbd>Shift</kbd> uses an item,
+    <kbd>Enter</kbd> starts. If the canvas stays blank, enable
+    JavaScript.
   </p>
 </main>
 
