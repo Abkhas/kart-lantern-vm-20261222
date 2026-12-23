@@ -2,13 +2,14 @@
 // arc in bright dawn daylight: grid countdown 3-2-1 huge
 // with all 16 in 1.9s, cover lap 3 drifting tier 3 (huge
 // TIER 3 +27 road paint) past Madame Vex spun giant on
-// your soup with the toll fork ahead (pay 8, cut 84m,
-// contested dividend coin arc), photo-finish comeback won
-// by 0.01s beside the +9/+18/+27 boost staircase, results
-// podium under a bronze-to-gold medal arch. Subtraction
-// pass: no minimap on the cover, 4 standings rows in big
-// type, <=3 cover text blocks, zero text over any kart,
-// one huge state per small-row cell.
+// your soup, the timed cut you just discovered ahead
+// (pay 8, cut 84m, split board CUT 3/72 -6.0s, contested
+// dividend coin arc), photo-finish comeback won by 0.01s
+// beside the +9/+18/+27 boost staircase, results podium
+// under a bronze-to-gold medal arch. Subtraction pass:
+// no minimap on the cover, 4 standings rows in big type,
+// <=3 cover text blocks, zero text over any kart, one
+// huge state per small-row cell.
 (function () {
   "use strict";
   var R = window.GGP_RENDER;
@@ -65,6 +66,38 @@
     R.itemBox(ctx, pb.x, pb.y - 30, 48, t);
   }
 
+  // Split-timer board at the cut gate: the discovery
+  // ledger made physical — cut number of 72, live split
+  // vs the free-alley par, checkered timer arch. This is
+  // the discovered/timed-shortcut proof, in-world.
+  function splitBoard(ctx, x, y) {
+    ctx.fillStyle = "rgba(69,26,3,0.28)";
+    ctx.fillRect(x - 92, y - 64, 196, 128);
+    ctx.fillStyle = "#451a03";
+    ctx.fillRect(x - 100, y - 72, 196, 128);
+    for (var i = 0; i < 8; i++) {
+      ctx.fillStyle = i % 2 ? "#fffbeb" : "#1c1917";
+      ctx.fillRect(x - 100 + i * 24.5, y - 72, 24.5, 16);
+      ctx.fillStyle = i % 2 ? "#1c1917" : "#fffbeb";
+      ctx.fillRect(x - 100 + i * 24.5, y - 56, 24.5, 16);
+    }
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillStyle = "#fde68a";
+    ctx.font = "900 34px system-ui, sans-serif";
+    ctx.fillText("CUT 3/72", x - 2, y - 16);
+    ctx.fillStyle = "#4ade80";
+    ctx.font = "900 46px system-ui, sans-serif";
+    ctx.fillText("-6.0s", x - 2, y + 28);
+    // gold dashed route line from the board up to the gate
+    ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 9;
+    ctx.setLineDash([22, 16]); ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(x + 96, y - 30);
+    ctx.quadraticCurveTo(x + 230, y - 86, x + 322, y - 58);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
   // Boost-tier staircase: three ascending gold steps,
   // +9 then +18 then +27, numerals growing with the tier.
   function boostStairs(ctx, x, yBase) {
@@ -115,19 +148,18 @@
     // THE feedback, huge in the scene between the karts:
     // tier 3 release = +27, not buried in a dense bar
     R.roadPaint(ctx, 532, 574, "TIER 3 +27", 50, "#ffffff", -0.10);
-    // item earned by the tier-3 drift, bursting clear of you
-    R.itemBox(ctx, 112, 356, 64, t);
-    R.driftStars(ctx, 112, 356, 100, t + 1);
+    // split-timer board: cut discovered + timed, in-world
+    splitBoard(ctx, 112, 348);
     R.sign(ctx, 176, 186, 524, [
       { text: "PAY 8 · CUT 84m · SAVE 6s", size: 35, colour: "#92400e" },
-      { text: "FREE +6s · DRIFT EARNS ITEMS", size: 29, colour: "#047857" }
+      { text: "CUT 3/72 FOUND · FREE +6s", size: 29, colour: "#047857" }
     ], 40);
     R.tower(ctx, 736, 142, 276, "LAP 3/3 · STANDINGS", [
       { text: "1 YOU · CHILI", colour: "#d97706", hot: true },
       { text: "2 VEX · SPUN 2s", colour: "#c026d3" },
       { text: "3 MOCHI · SOUP", colour: "#0891b2" },
       { text: "4 MOON · MAGNET", colour: "#2563eb" }
-    ], "72 LAYOUTS · 24 ITEMS");
+    ], "72 TIMED CUTS · 24 ITEMS");
   }
 
   // SHOT 2 — GRID COUNTDOWN, one huge state: 3-2-1 lights
@@ -149,7 +181,7 @@
     R.countdownLights(ctx, 322, 258, 2, 1.35);
     R.sign(ctx, 588, 196, 400, [
       { text: "ALL 16 IN 1.9s", size: 46, colour: "#92400e" },
-      { text: "24 CUPS · 24 ITEMS", size: 30, colour: "#047857" }
+      { text: "72 TIMED CUTS · 24 CUPS", size: 30, colour: "#047857" }
     ], 64);
   }
 
@@ -171,7 +203,7 @@
     boostStairs(ctx, 26, 590);
     R.sign(ctx, 300, 190, 424, [
       { text: "WIN BY 0.01s", size: 52, colour: "#92400e" },
-      { text: "8TH → 1ST · LAP 3", size: 31, colour: "#047857" }
+      { text: "8TH → 1ST · CUT -6.0s", size: 31, colour: "#047857" }
     ], 48);
     R.tower(ctx, 14, 150, 268, "LAP 3 · GAPS", [
       { text: "1 YOU +0.01", colour: "#d97706", hot: true },

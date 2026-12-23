@@ -2,8 +2,9 @@
 // enumerated here and shown in-world: 24 circuits in 8 grand
 // cups (24 circuit cups, one per circuit), 72 layouts (each
 // circuit in Dusk / Midnight / Dawn market dress, toll gates
-// rotated), 72 priced shortcuts (3 per circuit, toll 8 coins
-// cuts 84m and saves 6s), 288 named corners (12 per circuit)
+// rotated), 72 timed shortcuts (3 per circuit, toll 8 coins
+// cuts 84m and saves 6s; each cut is discovered by driving
+// it and timed against the free-alley par), 288 corners
 // each with gold/silver/bronze drift medals = 864 medals,
 // 6 alley champions, 192 trophies (8 per circuit).
 (function () {
@@ -65,9 +66,11 @@
       name: CORNER_FLAVOUR[(c + i) % 12] + " " + CORNER_WORDS[c],
       at: (c + 0.5) / 12, bend: ((i * 7 + c * 3) % 5 - 2) * 0.35 });
     for (s = 0; s < 3; s++) shortcuts.push({ n: s + 1,
+      id: i * 3 + s + 1,               // cut 1..72, discovery ledger
       name: CIRCUIT_NAMES[i].split(" ")[0] + " Toll Cut " + (s + 1),
       at: 0.18 + s * 0.31, side: s % 2 === 0 ? 1 : -1,
       tollCoins: 8, savesSeconds: 6, cutMetres: 72 + ((i + s) % 4) * 12,
+      parSeconds: 13.2,                // free-alley par; clean cut beats it by ~6s
       gain: 0.9 + ((i + s) % 4) * 0.25 });
     var layouts = LAYOUT_VARIANTS.map(function (v, vi) {
       return { name: CIRCUIT_NAMES[i] + " — " + v.name,

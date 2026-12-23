@@ -15,6 +15,10 @@
 // dropped laps ago, still spin whoever leads into them.
 // Grid countdown 3-2-1 launches all 16 inside 1.9s, and
 // the finish records the photo-finish gap in hundredths.
+// Every one of the 72 cuts is DISCOVERED by driving it:
+// first entry stamps the discovery ledger (cut N/72) and
+// starts the split timer; leaving the cut posts the split
+// against the 13.2s free-alley par (a clean cut: -6.0s).
 (function () {
   "use strict";
   var D = window.GGP_DATA;
@@ -48,6 +52,9 @@
       countdownT: 0, gapSpread: 1.9, finishGap: null,
       karts: karts, place: 8, message: "", messageT: 0,
       driftCharge: 0, driftTier: 0, onOil: false,
+      cutsFound: {},     // cut id -> best split seconds
+      cutTimer: null,    // {id, zone, lap, start} while in a cut
+      lastSplit: null,   // {id, split} most recent timed cut
       oil: [],           // {s, lane, owner} painted tiles
       slicks: [          // soup left on the road, all race
         { s: 780, lane: 0.2, owner: 0 },
@@ -250,11 +257,33 @@
     c.shortcuts.forEach(function (sc, i) {
       if (Math.abs(frac - sc.at) < 0.09) zone = i;
     });
+    // SPLIT TIMER: leaving a timed cut posts the split vs
+    // the free-alley par and stamps the discovery ledger.
+    if (isPlayer && race.cutTimer && zone !== race.cutTimer.zone) {
+      var ct = race.cutTimer; race.cutTimer = null;
+      var cutTime = Math.max(1.2, race.time - ct.start);
+      var split = Math.round((cutTime - ct.par) * 10) / 10;
+      if (race.cutsFound[ct.id] === undefined ||
+          split < race.cutsFound[ct.id])
+        race.cutsFound[ct.id] = split;
+      race.lastSplit = { id: ct.id, split: split,
+        found: Object.keys(race.cutsFound).length };
+      say("CUT " + ct.id + "/72 TIMED " +
+        (split < 0 ? "" : "+") + split.toFixed(1) + "s vs FREE");
+    }
     if (zone >= 0 && race.state === "race") {
       var key = k.lap + ":" + zone;
       if (k.lane < -0.55) {           // toll cut: save 6s
         if (k.tollKey !== key) {
           k.tollKey = key;
+          if (isPlayer && !race.cutTimer) {
+            var sc0 = c.shortcuts[zone];
+            var fresh = race.cutsFound[sc0.id] === undefined;
+            race.cutTimer = { id: sc0.id, zone: zone, lap: k.lap,
+              start: race.time, par: sc0.parSeconds };
+            if (fresh) say("SHORTCUT " + sc0.id + "/72 FOUND — " +
+              sc0.name.toUpperCase());
+          }
           if (k.tollPass) {
             k.tollPass = false; k.boostT = Math.max(k.boostT, 2.4);
             if (isPlayer) say("TOLL PASS — SAVE 6 SECONDS");
@@ -273,8 +302,8 @@
             if (owner) owner.coins += 1;
             if (isPlayer) {
               A.coin();
-              say("PAID 8 — CUT " + c.shortcuts[zone].cutMetres +
-                "m, SAVE 6s");
+              say("CUT " + c.shortcuts[zone].id + "/72 FOUND · PAID 8 — " +
+                c.shortcuts[zone].cutMetres + "m, SAVE 6s");
             } else if (owner && owner.idx === 0) {
               say("+1 DIVIDEND — " + k.name + " PAID YOUR GATE");
             }
@@ -411,7 +440,7 @@
     });
     R.tower(ctx, 764, 148, 250,
       "LAP " + Math.min(3, me.lap) + "/3 · STANDINGS", rows,
-      "72 LAYOUTS · 24 ITEMS");
+      "72 TIMED CUTS · 24 ITEMS");
     if (race.state === "finish")
       R.sign(ctx, 312, 210, 400, [
         { text: "FINISH — P" + race.place, size: 36, colour: "#fde68a" },
@@ -505,6 +534,8 @@
       var c = D.counts();
       c.karts = K.length;
       c.items = I.ITEMS.length;
+      c.cutsFound = Object.keys(race.cutsFound).length;
+      c.lastSplit = race.lastSplit;
       return c;
     },
     start: start,

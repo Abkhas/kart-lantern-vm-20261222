@@ -4,24 +4,27 @@
 [![rank](https://make.fun/badge/best-kart-racer-game-20261222-1600/Abkhas/kart-lantern-vm-20261222/rank.svg)](https://make.fun/bounty/best-kart-racer-game-20261222-1600/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-kart-racer-game-20261222-1600)
 [![reward](https://make.fun/badge/best-kart-racer-game-20261222-1600/Abkhas/kart-lantern-vm-20261222/reward.svg)](https://make.fun/bounty/best-kart-racer-game-20261222-1600?utm_source=github&utm_medium=readme&utm_campaign=best-kart-racer-game-20261222-1600)
 
-**Drift tier 3 for +27 km/h and earn an item by play, pay
-8 coins to cut 84m and save 6 seconds while rivals who
-pay your gate hand you a +1 dividend, or run the free
-alley past the item boxes — while your drift paints a
-gold lantern-oil lane and your soup slicks wait to spin
-Madame Vex.** 72 layouts (24 circuits × Dusk / Midnight /
-Dawn market dress) in 8 grand cups with 24 circuit cups,
-72 priced shortcuts (3 per circuit), 288 named corners
-(12 per circuit) with gold/silver/bronze drift medals =
-864 medals, 16 distinct named karts, 24 items, 6 alley
-champions, 192 trophies (8 per circuit), 3 laps. Every
-count is enumerated in `game/js/track.js` / `karts.js` /
-`items.js` and shown in-world: the huge 3-2-1 countdown
-grid launching all 16 in 1.9s, the lap-3 standings tower
-naming each rival's item and spin timer beside a huge
-TIER 3 +27 road-paint feedback, the +9/+18/+27 boost
-staircase at the photo finish, and the results podium
-under a bronze-to-gold medal arch with TOP 4 board.
+**Drift tier 3 for +27 km/h and earn an item by play,
+discover and time all 72 cuts — pay 8 coins to cut 84m
+and save 6 seconds (split board: CUT 3/72, -6.0s vs the
+free alley) while rivals who pay your gate hand you a +1
+dividend, or run the free alley past the item boxes —
+while your drift paints a gold lantern-oil lane and your
+soup slicks wait to spin Madame Vex.** 72 layouts (24
+circuits × Dusk / Midnight / Dawn market dress) in 8
+grand cups with 24 circuit cups, 72 timed shortcuts (3
+per circuit), 288 named corners (12 per circuit) with
+gold/silver/bronze drift medals = 864 medals, 16 distinct
+named karts, 24 items, 6 alley champions, 192 trophies
+(8 per circuit), 3 laps. Every count is enumerated in
+`game/js/track.js` / `karts.js` / `items.js` and shown
+in-world: the huge 3-2-1 countdown grid launching all 16
+in 1.9s, the split-timer board at the discovered cut,
+the lap-3 standings tower naming each rival's item and
+spin timer beside a huge TIER 3 +27 road-paint feedback,
+the +9/+18/+27 boost staircase at the photo finish, and
+the results podium under a bronze-to-gold medal arch
+with TOP 4 board.
 
 A bright dawn lantern-festival kart racer in plain
 HTML/CSS/JavaScript canvas: papercraft rooftops and hills,
@@ -38,8 +41,12 @@ sunlit alley, karts large and legible at a glance.
   race: riding your own oil boosts, rival oil drags, and
   drifting over a rival tile repaints and contests it.
   Ownership is lane colour only.
-- **PAY 8 · CUT 84m · SAVE 6s** — each circuit's 3
-  shortcuts are toll cuts measured in metres. Take the
+- **PAY 8 · CUT 84m · SAVE 6s — 72 TIMED CUTS** — each
+  circuit's 3 shortcuts are toll cuts measured in metres.
+  Every cut is **discovered by driving it**: first entry
+  stamps the ledger (cut N/72) and starts the split timer;
+  leaving posts your split against the 13.2s free-alley
+  par (a clean cut reads **-6.0s** on the board). Take the
   gold gate with 8 coins (or a Toll Pass) and save 6
   seconds; arrive short and the gate gives you nothing.
   The toll is **contested**: whoever painted the most oil
@@ -73,7 +80,7 @@ Touch buttons appear automatically on phones and tablets.
 ## What's in the race
 
 - **72 layouts / 24 circuits / 24 circuit cups in 8 grand
-  cups / 72 priced shortcuts / 288 corners / 864 medals**
+  cups / 72 timed shortcuts / 288 corners / 864 medals**
   — Lantern, Vex, Soup, Toll, Chili, Moon, Tea and Crown
   grand cups, 3 named circuits each, every circuit in
   Dusk / Midnight / Dawn layout dress (gate sides rotate,

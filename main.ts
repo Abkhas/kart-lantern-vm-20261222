@@ -4,14 +4,14 @@
 // dividend, or run the free alley past the item boxes, while
 // your drift paints a gold lantern-oil lane and your soup
 // slicks wait to spin Madame Vex: 72 layouts, 24 circuits,
-// 24 circuit cups in 8 grand cups, 72 priced shortcuts, 288
+// 24 circuit cups in 8 grand cups, 72 timed shortcuts, 288
 // corners, 864 medals, 16 karts, 24 items, 6 alley
 // champions, 192 trophies, 3 laps. Every count is enumerated
 // in game/js/track.js, karts.js and items.js and shown
-// in-world (countdown grid with 24-cup wall and 24-item row,
-// lap-3 standings tower naming rival item/spin states,
-// minimap toll chords, photo-finish gap, results podium
-// with medal wall and TOP 6 board).
+// in-world (countdown grid all 16 in 1.9s, split-timer board
+// CUT 3/72 -6.0s at the discovered cut, lap-3 standings
+// tower naming rival item/spin states, photo-finish gap,
+// results podium under a bronze-to-gold medal arch).
 //
 // The game is the static game/ folder beside this file (game/index.html,
 // plain canvas JavaScript, no network). This entrypoint hands it in the
@@ -28,7 +28,9 @@
 // it. Each fork asks again: pay 8 coins at the toll cut to
 // cut 84m and save 6 seconds — the gate's top painter
 // collects a +1 dividend — or run the free alley (+6s) past
-// the item boxes. Soup slicks dropped laps ago stay on the
+// the item boxes. Every cut is discovered by driving it
+// (ledger cut N/72) and timed against the 13.2s free-alley
+// par, split posted on exit. Soup slicks stay on the
 // road and spin whoever leads into them — on the cover Vex
 // is spun giant on your soup while you drift past in P1 on
 // lap 3, after a 3-2-1 grid that launched all 16 in 1.9s
