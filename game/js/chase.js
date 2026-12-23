@@ -721,7 +721,7 @@
         // Persistent soup slick: glossy pool, coin spill, lap flag.
         var ss = Math.min(s, 0.95);
         var mine = a.obj.owner === 0;
-        var sr = Math.max(4, (mine ? 72 : 40) * ss);
+        var sr = Math.max(4, (mine ? 54 : 34) * ss);
         ctx.fillStyle = mine ? "rgba(255,150,30,0.96)"
           : "rgba(255,190,90,0.55)";
         ctx.strokeStyle = "#7a3a00"; ctx.lineWidth = Math.max(2, 4 * s);
@@ -779,7 +779,10 @@
         var k = a.obj;
         var label = k.isVex ? "P" + k.pos + " MADAME VEX"
           : k.isPlayer ? "P" + k.pos + " YOU" : null;
-        kart3d(ctx, pr.x, pr.y, Math.min(1.4, s * 1.12), k, time,
+        // kart19: shrink the pack (~27%) so karts sit ON the road
+        // instead of covering it — road surface, kerbs and lane
+        // paint stay visible between/around every kart.
+        kart3d(ctx, pr.x, pr.y, Math.min(0.98, s * 0.82), k, time,
           s > 0.42 ? label : null);
       }
     });
@@ -791,8 +794,8 @@
       var p = race.player;
       var steer = (p.steerVis || 0) * 46;
       var cover = race.state === "cover";
-      kart3d(ctx, (cover ? W / 2 - 232 : W / 2) + steer,
-        cover ? H - 186 : H - 192, cover ? 1.16 : 1.18, p, time,
+      kart3d(ctx, (cover ? W / 2 - 248 : W / 2) + steer,
+        cover ? H - 168 : H - 176, cover ? 0.90 : 0.94, p, time,
         cover ? "P2 YOU" : "P" + p.pos + " YOU");
     }
 

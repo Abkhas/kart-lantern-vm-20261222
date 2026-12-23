@@ -495,16 +495,19 @@
       vex.spin = 0.95; // spun on YOUR lap-1 slick, stars in-scene
       place(p, "main", gate1 - 300, -30, 148, 2, 9, "chili");
       p.tollArmed = true; p.boost = 0.9; p.driftCharge = 0.9;
-      place(race.karts[2], "main", gate1 - 318, 52, 142, 2, 7, "dumpling");
-      place(race.karts[3], "main", gate1 - 336, -54, 140, 2, 6, null);
-      place(race.karts[4], "main", gate1 - 360, 54, 137, 2, 8, "firecracker");
-      place(race.karts[5], "main", gate1 - 384, -52, 134, 2, 5, null);
-      place(race.karts[6], "main", gate1 - 412, 50, 131, 2, 4, null);
-      place(race.karts[7], "main", gate1 - 560, 54, 128, 2, 3, null);
-      place(race.karts[8], "main", gate1 - 472, 46, 126, 2, 6, "magnet");
-      place(race.karts[9], "main", gate1 - 504, -46, 124, 2, 2, null);
-      place(race.karts[10], "main", gate1 - 540, 42, 122, 2, 7, "cat");
-      place(race.karts[11], "main", gate1 - 576, -42, 120, 2, 1, null);
+      // kart19: pack spread out — wider d-gaps, alternating kerb
+      // lanes — so no kart hides another and the road surface
+      // reads between them (kart18 pack was one overlapping mass).
+      place(race.karts[2], "main", gate1 - 344, 50, 142, 2, 7, "dumpling");
+      place(race.karts[3], "main", gate1 - 384, -50, 140, 2, 6, null);
+      place(race.karts[4], "main", gate1 - 424, 48, 137, 2, 8, "firecracker");
+      place(race.karts[5], "main", gate1 - 464, -48, 134, 2, 5, null);
+      place(race.karts[6], "main", gate1 - 504, 46, 131, 2, 4, null);
+      place(race.karts[7], "main", gate1 - 544, -46, 128, 2, 3, null);
+      place(race.karts[8], "main", gate1 - 584, 44, 126, 2, 6, "magnet");
+      place(race.karts[9], "main", gate1 - 624, -44, 124, 2, 2, null);
+      place(race.karts[10], "main", gate1 - 664, 42, 122, 2, 7, "cat");
+      place(race.karts[11], "main", gate1 - 704, -42, 120, 2, 1, null);
       race.soup = 62;
       race.lane = { you: 62, vex: 25, field: 13 };
       race.cameraKart = p;
