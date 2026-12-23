@@ -1,15 +1,13 @@
 // LANTERN ALLEY GP — scene primitives: painterly dawn
-// lantern-festival alley. Brush-stroke texture over sky,
-// hills, rooftops, plaza and road; layered papercraft
-// depth with torn-edge shadows; detailed shaded karts
-// with accessories, treaded wheels, drivers, lantern glow
-// and oil splatter; drift-painted lantern-oil lanes (gold
-// yours, magenta Vex) with splatter edges and spray, the
-// oil-thief steal / steal-back badges and splatter spin
-// ring, soup slick pools, toll fork, FINISH gantry,
-// standings tower, 12-cut minimap finder, distinct named
-// karts. No HUD lives here; every cue is an object in the
-// world. Zero text is ever drawn over a kart.
+// lantern-festival alley, decluttered for track depth.
+// The dark perspective road fills the lower frame and
+// converges to one vanishing point under layered hills
+// and rooftops; glossy oil lanes (gold yours, magenta
+// Vex) run as perspective bands on the asphalt, never
+// as panels. Brush texture, shaded karts with cast
+// shadows and scale depth, splatter only on the road,
+// one sign, one thin standings strip. Zero text is
+// ever drawn over a kart.
 (function () {
   "use strict";
 
@@ -25,11 +23,13 @@
   }
 
   // Road projection: lane -1..1, depth 0 foreground, 1 far.
+  // Wide trapezoid to a high vanishing point, so the
+  // track fills most of the frame below the rooftops.
   function project(lane, depth) {
     var d = Math.max(0, Math.min(1.05, depth));
-    var y = 648 - 402 * Math.pow(d, 0.72);
-    var halfW = 492 * (1 - d) + 64 * d;
-    var cx = 492 + 150 * d * d;
+    var y = 648 - 432 * Math.pow(d, 0.72);
+    var halfW = 500 * (1 - d) + 108 * d;
+    var cx = 500 + 128 * d * d;
     return { x: cx + lane * halfW, y: y, halfW: halfW, cx: cx,
              scale: 1 - d * 0.8 };
   }
@@ -79,21 +79,23 @@
     }
     ctx.restore();
   }
-  // Splatter spin ring around a spun kart: two broken
-  // droplet rings, gold outside, magenta inside.
+  // Splatter spin ring ON THE ROAD around a spun kart's
+  // wheels: two flat broken droplet ellipses in road
+  // perspective, gold outside, magenta inside. It never
+  // rises over the kart body or any panel.
   function spinRing(ctx, x, y, w, t) {
     var r = rng(777);
     ctx.save();
-    [["#d97706", 1.0], ["#c026d3", 0.82]].forEach(function (ring) {
+    [["#f59e0b", 1.0], ["#e879f9", 0.80]].forEach(function (ring) {
       ctx.fillStyle = ring[0];
-      for (var i = 0; i < 24; i++) {
-        var a = i / 24 * Math.PI * 2 + t * 0.7 * ring[1];
+      for (var i = 0; i < 30; i++) {
+        var a = i / 30 * Math.PI * 2 + t * 0.7 * ring[1];
         var rad = 2.5 + r() * 5;
-        ctx.globalAlpha = 0.65 + r() * 0.35;
+        ctx.globalAlpha = 0.70 + r() * 0.30;
         ctx.beginPath();
-        ctx.ellipse(x + Math.cos(a) * w * 0.58 * ring[1],
-          y + Math.sin(a) * w * 0.20 * ring[1],
-          rad * 1.6, rad, a, 0, 7);
+        ctx.ellipse(x + Math.cos(a) * w * 0.62 * ring[1],
+          y + Math.sin(a) * w * 0.115 * ring[1],
+          rad * 1.9, rad * 0.8, a, 0, 7);
         ctx.fill();
       }
     });
@@ -467,14 +469,16 @@
     ctx.restore();
   }
 
+  // Roadside stalls pushed to the far edges and shrunk:
+  // recession dressing only, the track owns the frame.
   function stalls(ctx, t) {
     var hues = ["#db2777", "#059669", "#d97706", "#7c3aed", "#0891b2"];
     for (var i = 2; i >= 0; i--) {
-      var d = 0.10 + i * 0.30;
-      var pl = project(-1.22, d), pr = project(1.22, d);
-      stall(ctx, pl.x - 40 * pl.scale, pl.y + 8, pl.scale * 1.15, -1,
+      var d = 0.34 + i * 0.26;
+      var pl = project(-1.30, d), pr = project(1.30, d);
+      stall(ctx, pl.x - 58 * pl.scale, pl.y + 6, pl.scale * 0.78, -1,
         hues[i % 5], i * 2 + 1);
-      stall(ctx, pr.x + 40 * pr.scale, pr.y + 8, pr.scale * 1.15, 1,
+      stall(ctx, pr.x + 58 * pr.scale, pr.y + 6, pr.scale * 0.78, 1,
         hues[(i + 2) % 5], i * 3 + 2);
     }
   }
@@ -551,8 +555,12 @@
         ctx.closePath(); ctx.fill();
       });
     }
+    // Dark plum asphalt against the pale dawn plaza, so
+    // the track itself reads at a glance and fills the
+    // lower frame to the vanishing point.
     var ag = ctx.createLinearGradient(0, 246, 0, 648);
-    ag.addColorStop(0, "#e8dcc8"); ag.addColorStop(1, "#d9c3a5");
+    ag.addColorStop(0, "#6d5a73"); ag.addColorStop(0.45, "#4c3a56");
+    ag.addColorStop(1, "#33263f");
     ctx.fillStyle = ag;
     ctx.beginPath();
     ptsL.forEach(function (q, j) {
@@ -560,22 +568,28 @@
     });
     for (i = 20; i >= 0; i--) ctx.lineTo(ptsR[i].x, ptsR[i].y);
     ctx.closePath(); ctx.fill();
-    // cobble arcs
-    ctx.strokeStyle = "rgba(146,64,14,0.16)"; ctx.lineWidth = 2;
-    for (i = 0; i < 12; i++) {
-      var d = i / 12, a2 = project(-1, d), b2 = project(1, d);
-      ctx.beginPath(); ctx.moveTo(a2.x, a2.y);
-      ctx.quadraticCurveTo((a2.x + b2.x) / 2, a2.y + 14 * a2.scale,
-        b2.x, b2.y); ctx.stroke();
-    }
-    // cobble shading: varied stone ovals in perspective rows
+    // converging lane lines: every line runs to the same
+    // vanishing point, the depth cue the eye follows
+    [-0.66, -0.22, 0.22, 0.66].forEach(function (lane) {
+      ctx.strokeStyle = "rgba(255,251,235,0.50)";
+      ctx.lineCap = "round";
+      for (var seg = 0; seg < 10; seg++) {
+        var d0 = seg / 10, d1 = d0 + 0.055;
+        var pa = project(lane, d0), pb = project(lane, d1);
+        ctx.lineWidth = 2 + pa.scale * 5;
+        ctx.beginPath(); ctx.moveTo(pa.x, pa.y);
+        ctx.lineTo(pb.x, pb.y); ctx.stroke();
+      }
+    });
+    // pale stone ovals worn into the asphalt, in
+    // perspective rows shrinking to the horizon
     var cr = rng(60606);
     for (var row = 0; row < 11; row++) {
       var rd = row / 11;
       for (var col = 0; col < 9; col++) {
         var cp = project(-0.92 + col * 0.23 + (row % 2) * 0.1, rd);
-        ctx.fillStyle = ["rgba(255,251,235,0.35)",
-          "rgba(180,130,80,0.28)", "rgba(120,90,60,0.22)"]
+        ctx.fillStyle = ["rgba(255,251,235,0.16)",
+          "rgba(216,180,254,0.14)", "rgba(251,191,36,0.10)"]
           [Math.floor(cr() * 3)];
         ctx.beginPath();
         ctx.ellipse(cp.x, cp.y, 30 * cp.scale, 9 * cp.scale, 0, 0, 7);
@@ -583,16 +597,16 @@
       }
     }
     brush(ctx, 60, 300, 900, 340,
-      ["#ffffff", "#b45309", "#78716c"], 70, 7171, 0.08);
-    // THE OIL LANES: gold yours (left), magenta Vex (right),
-    // contested overlap where they cross mid-alley.
+      ["#ffffff", "#f59e0b", "#a78bfa"], 60, 7171, 0.07);
+    // THE OIL LANES as glossy perspective bands on the
+    // asphalt: gold yours (left), magenta Vex (right),
+    // dark road still visible between and around them.
     if (opts.oil !== false) {
-      oilBand(ctx, 0.60, 0.70, "#c026d3", 0.88, 2.2);
-      oilBand(ctx, -0.42, 0.78, "#d97706", 0.90, 0.4);
-      oilBand(ctx, 0.08, 0.26, "#fef3c7", 0.55, 1.3);
+      oilBand(ctx, 0.58, 0.52, "#c026d3", 0.88, 2.2);
+      oilBand(ctx, -0.44, 0.58, "#d97706", 0.92, 0.4);
     }
     // centre dashes scrolling toward camera
-    ctx.fillStyle = "rgba(146,64,14,0.55)";
+    ctx.fillStyle = "rgba(253,224,171,0.85)";
     for (i = 0; i < 12; i++) {
       var dd = ((i / 12) + (t * 0.14 % (1 / 12))) % 1;
       p = project(0.02, dd);
@@ -1029,7 +1043,7 @@
 
   // FINISH gantry: checkered beam, lantern posts, pennants.
   function gantry(ctx, lines) {
-    var l = project(-1.08, 0.88), r = project(1.08, 0.88), topY = 118;
+    var l = project(-1.08, 0.88), r = project(1.08, 0.88), topY = 96;
     ctx.fillStyle = "#451a03";
     ctx.fillRect(l.x - 11, topY, 22, l.y - topY);
     ctx.fillRect(r.x - 11, topY, 22, r.y - topY);
@@ -1251,6 +1265,104 @@
     ctx.restore();
   }
 
+  // ONE thin standings strip: a single dark band, rivals
+  // named with item/spin state, counts small at its end.
+  // Replaces the old standings tower panel entirely.
+  function standingsStrip(ctx, rows, footer) {
+    ctx.fillStyle = "rgba(24,10,38,0.88)";
+    rr(ctx, 12, 8, 1000, 40, 10); ctx.fill();
+    ctx.strokeStyle = "rgba(251,191,36,0.85)"; ctx.lineWidth = 2;
+    rr(ctx, 12, 8, 1000, 40, 10); ctx.stroke();
+    ctx.textBaseline = "middle"; ctx.textAlign = "left";
+    var x = 24;
+    rows.forEach(function (row) {
+      ctx.fillStyle = row.colour;
+      ctx.beginPath(); ctx.arc(x + 7, 28, 7, 0, 7); ctx.fill();
+      ctx.font = "900 19px system-ui, sans-serif";
+      ctx.fillStyle = row.hot ? "#fde68a" : "#fffbeb";
+      ctx.fillText(row.text, x + 20, 29);
+      x += 20 + ctx.measureText(row.text).width + 22;
+    });
+    if (footer) {
+      ctx.textAlign = "right";
+      ctx.font = "900 16px system-ui, sans-serif";
+      ctx.fillStyle = "#fbbf24";
+      ctx.fillText(footer, 996, 29);
+    }
+  }
+
+  // Huge simple loop arc for the small row: the alley
+  // loop with its 12 gold toll cuts, no panel behind it.
+  function loopArc(ctx, cx, cy, rx, ry) {
+    ctx.save(); ctx.lineCap = "round";
+    function pt(a, rad) {
+      return [cx + Math.cos(a) * rx * rad,
+              cy + Math.sin(a) * ry * rad];
+    }
+    for (var cut = 0; cut < 12; cut++) {
+      var a = cut / 12 * Math.PI * 2 + 0.26;
+      var p1 = pt(a, 1), p2 = pt(a + 0.52, 0.55);
+      ctx.strokeStyle = cut % 2 ? "#f59e0b" : "#b45309";
+      ctx.lineWidth = 7;
+      ctx.beginPath(); ctx.moveTo(p1[0], p1[1]);
+      ctx.lineTo(p2[0], p2[1]); ctx.stroke();
+    }
+    ctx.strokeStyle = "#292524"; ctx.lineWidth = 17;
+    ctx.beginPath();
+    for (var i = 0; i <= 48; i++) {
+      var a2 = i / 48 * Math.PI * 2;
+      var p = pt(a2, 1 + 0.06 * Math.sin(a2 * 2));
+      if (i === 0) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]);
+    }
+    ctx.stroke();
+    ctx.strokeStyle = "#fffbeb"; ctx.lineWidth = 3;
+    ctx.setLineDash([9, 9]); ctx.stroke(); ctx.setLineDash([]);
+    for (var gate = 0; gate < 12; gate++) {
+      var gp = pt(gate / 12 * Math.PI * 2 + 0.26, 1);
+      coin(ctx, gp[0], gp[1], 20);
+    }
+    [["#f59e0b", 5.6, 13], ["#e879f9", 5.9, 11],
+     ["#22d3ee", 0.8, 9]].forEach(function (d) {
+      var p = pt(d[1], 1);
+      ctx.fillStyle = d[0];
+      ctx.beginPath(); ctx.arc(p[0], p[1], d[2], 0, 7); ctx.fill();
+      ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 3; ctx.stroke();
+    });
+    ctx.restore();
+  }
+
+  // Fat curved arrow in the scene, for the steal chain:
+  // gold lane -> Vex steals -> repaint back -> spin.
+  function chainArrow(ctx, x0, y0, cx, cy, x1, y1, colour) {
+    ctx.save(); ctx.lineCap = "round";
+    // white halo underlay so the arrow reads on any lane
+    ctx.strokeStyle = "rgba(255,251,235,0.92)"; ctx.lineWidth = 21;
+    ctx.beginPath(); ctx.moveTo(x0, y0);
+    ctx.quadraticCurveTo(cx, cy, x1, y1); ctx.stroke();
+    ctx.strokeStyle = colour; ctx.fillStyle = colour;
+    ctx.lineWidth = 13;
+    ctx.beginPath(); ctx.moveTo(x0, y0);
+    ctx.quadraticCurveTo(cx, cy, x1, y1); ctx.stroke();
+    var ang = Math.atan2(y1 - cy, x1 - cx);
+    ctx.fillStyle = "rgba(255,251,235,0.92)";
+    ctx.beginPath();
+    ctx.moveTo(x1 + Math.cos(ang) * 34, y1 + Math.sin(ang) * 34);
+    ctx.lineTo(x1 + Math.cos(ang + 2.55) * 38,
+      y1 + Math.sin(ang + 2.55) * 38);
+    ctx.lineTo(x1 + Math.cos(ang - 2.55) * 38,
+      y1 + Math.sin(ang - 2.55) * 38);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = colour;
+    ctx.beginPath();
+    ctx.moveTo(x1 + Math.cos(ang) * 26, y1 + Math.sin(ang) * 26);
+    ctx.lineTo(x1 + Math.cos(ang + 2.55) * 30,
+      y1 + Math.sin(ang + 2.55) * 30);
+    ctx.lineTo(x1 + Math.cos(ang - 2.55) * 30,
+      y1 + Math.sin(ang - 2.55) * 30);
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+
   window.GGP_RENDER = {
     rr: rr, project: project, sky: sky, road: road, stalls: stalls,
     oilBand: oilBand, soupPool: soupPool, shadow: shadow, kart: kart,
@@ -1259,7 +1371,8 @@
     trophy: trophy, lantern: lantern, lanterns: lanterns,
     medal: medal, roadPaint: roadPaint, brush: brush,
     splatter: splatter, spinRing: spinRing, badge: badge,
-    tree: tree,
+    tree: tree, standingsStrip: standingsStrip,
+    loopArc: loopArc, chainArrow: chainArrow,
     countdownLights: countdownLights
   };
 })();

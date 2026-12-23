@@ -1,16 +1,13 @@
-// LANTERN ALLEY GP — in-world live scenes, the full loop
-// arc in painterly dawn daylight: grid countdown 3-2-1
-// huge with all 16 in 1.9s, cover lap 3 drifting tier 3
-// (huge TIER 3 +27 road paint) past Madame Vex spun giant
-// in a splatter spin ring on your soup, the oil-thief
-// chain acted in-scene (Vex stole your gold lane +7, you
-// repaint and steal back +11, place swap in standings),
-// toll fork ahead (pay 8, cut 84m, dividend coin arc),
-// 12-cut minimap finder, photo-finish comeback won by
-// 0.01s beside the +9/+18/+27 boost staircase, results
-// podium under a bronze-to-gold medal arch. 4 standings
-// rows in big type, <=4 cover text blocks, zero text over
-// any kart, one huge state per small-row cell.
+// LANTERN ALLEY GP — in-world live scenes, decluttered
+// so the track owns the frame. Cover: dark perspective
+// road to the vanishing point, hero kart huge and
+// unoccluded centre, Vex spun in a splatter ring on the
+// road, ONE steal chain with fat arrows (gold lane ->
+// Vex steals +7 -> repaint steal-back +11 -> Vex spins),
+// ONE thin standings strip, ONE roadside sign, toll
+// fork small at the horizon. No minimap on the cover:
+// the huge simple loop arc lives in the small row.
+// <=3 cover text blocks, zero text over any kart.
 (function () {
   "use strict";
   var R = window.GGP_RENDER;
@@ -29,42 +26,42 @@
     R.stalls(ctx, t);
   }
 
-  // Toll fork: booth island between a gold toll gate (left,
-  // coin line) and the free alley (right, item box). The
-  // sign above it is the cover's one diegetic legend.
+  // Toll fork small at the horizon: booth island between
+  // a gold toll gate and the free alley, deep in the
+  // vanishing point so it never crowds the hero kart.
   function tollFork(ctx, t) {
-    var booth = R.project(0.08, 0.52);
+    var booth = R.project(0.10, 0.80);
     [[-0.52, "#d97706"], [0.68, "#059669"]].forEach(function (g) {
-      var p = R.project(g[0], 0.50);
-      ctx.strokeStyle = g[1]; ctx.lineWidth = 12; ctx.lineCap = "round";
+      var p = R.project(g[0], 0.79);
+      ctx.strokeStyle = g[1]; ctx.lineWidth = 7; ctx.lineCap = "round";
       ctx.beginPath();
-      ctx.moveTo(p.x - 78, p.y);
-      ctx.quadraticCurveTo(p.x, p.y - 142, p.x + 78, p.y);
+      ctx.moveTo(p.x - 42, p.y);
+      ctx.quadraticCurveTo(p.x, p.y - 76, p.x + 42, p.y);
       ctx.stroke();
-      R.lantern(ctx, p.x, p.y - 126, 15, g[1]);
+      R.lantern(ctx, p.x, p.y - 68, 9, g[1]);
     });
     ctx.fillStyle = "#92400e";
-    ctx.fillRect(booth.x - 34, booth.y - 62, 68, 62);
+    ctx.fillRect(booth.x - 19, booth.y - 36, 38, 36);
     ctx.fillStyle = "#fef3c7";
-    ctx.fillRect(booth.x - 24, booth.y - 54, 48, 30);
+    ctx.fillRect(booth.x - 13, booth.y - 31, 26, 17);
     ctx.fillStyle = "#451a03";
-    ctx.beginPath(); ctx.arc(booth.x, booth.y - 42, 11, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(booth.x, booth.y - 24, 6, 0, 7); ctx.fill();
     for (var i = 0; i < 5; i++) {
       ctx.fillStyle = i % 2 ? "#fff7ed" : "#db2777";
       ctx.beginPath();
-      ctx.moveTo(booth.x - 46 + i * 19, booth.y - 62);
-      ctx.lineTo(booth.x - 27 + i * 19, booth.y - 62);
-      ctx.lineTo(booth.x - 20 + i * 19, booth.y - 88);
-      ctx.lineTo(booth.x - 39 + i * 19, booth.y - 88);
+      ctx.moveTo(booth.x - 26 + i * 11, booth.y - 36);
+      ctx.lineTo(booth.x - 15 + i * 11, booth.y - 36);
+      ctx.lineTo(booth.x - 11 + i * 11, booth.y - 51);
+      ctx.lineTo(booth.x - 22 + i * 11, booth.y - 51);
       ctx.closePath(); ctx.fill();
     }
-    R.coin(ctx, booth.x, booth.y - 104, 34);
-    [0.34, 0.48].forEach(function (d) {
-      var p = R.project(-0.40, d);
-      R.coin(ctx, p.x, p.y - 18 * p.scale, 36 * p.scale + 10);
+    R.coin(ctx, booth.x, booth.y - 62, 20);
+    [0.62, 0.72].forEach(function (d) {
+      var p = R.project(-0.44, d);
+      R.coin(ctx, p.x, p.y - 14 * p.scale, 30 * p.scale + 8);
     });
-    var pb = R.project(0.92, 0.42);
-    R.itemBox(ctx, pb.x, pb.y - 30, 48, t);
+    var pb = R.project(0.92, 0.70);
+    R.itemBox(ctx, pb.x, pb.y - 18, 30, t);
   }
 
   // Boost-tier staircase: three ascending gold steps,
@@ -91,73 +88,61 @@
     });
   }
 
-  // SHOT 1 — COVER, LAP 3/3: you large drifting the gold
-  // oil lane, huge TIER 3 +27 feedback painted in-scene,
-  // Vex spun giant in her splatter spin ring on the soup
-  // pool right, oil-thief chain acted (magenta steal
-  // splatter +7 over her lane, gold repaint arc back to
-  // you +11), toll fork + FINISH ahead, 12-cut minimap
-  // finder top-left, 4-row standings in big type.
+  // THE ONE CHAIN, shared by cover and comeback: magenta
+  // steal arrow from your gold lane to Vex (+7 badge at
+  // its apex), gold repaint arrow back toward you (+11
+  // badge clear in the gap between the karts, over road).
+  function stealChain(ctx) {
+    R.chainArrow(ctx, 512, 446, 632, 356, 736, 412, "#e879f9");
+    R.badge(ctx, 612, 306, 42, "+7", "#e879f9", "#701a75", 6161);
+    R.chainArrow(ctx, 706, 458, 616, 508, 528, 486, "#f59e0b");
+    R.badge(ctx, 638, 548, 44, "+11", "#fbbf24", "#451a03", 8383);
+  }
+
+  // SHOT 1 — COVER, LAP 3/3: the track fills the frame,
+  // hero kart huge centre unoccluded on the gold lane,
+  // Vex spun right in a splatter ring on the road. ONE
+  // chain, fat arrows: gold lane -> Vex steals +7 ->
+  // repaint steal-back +11 -> Vex spins. One thin
+  // standings strip, one small roadside sign, no minimap.
   function cover(ctx, t) {
     base(ctx, t, {});
     R.gantry(ctx, [{ text: "★ FINISH ★", size: 28, colour: "#fde68a" }]);
     tollFork(ctx, t);
-    at(ctx, 10, 0.42, 0.60, 96, {});                   // Princess Moon
-    R.soupPool(ctx, 736, 532, 310);
-    R.shadow(ctx, 736, 538, 250);
-    R.kart(ctx, K[1], 736, 522, 252, { spin: 0.52 });
-    R.spinRing(ctx, 736, 528, 252, t);
-    R.driftStars(ctx, 736, 506, 252, t);
-    // OIL THIEF, acted: Vex's magenta splatter stole your
-    // gold lane (+7 badge over her stolen stretch, clear
-    // of her kart); your gold repaint arc splatters back
-    // across it toward you (+11 steal-back badge).
-    R.splatter(ctx, 624, 470, 80, "#c026d3", 5150, 18);
-    R.badge(ctx, 616, 408, 40, "+7", "#e879f9", "#701a75", 6161);
-    ctx.save();
-    ctx.strokeStyle = "#d97706"; ctx.lineWidth = 11;
-    ctx.lineCap = "round"; ctx.setLineDash([2, 20]);
-    ctx.beginPath();
-    ctx.moveTo(592, 420);
-    ctx.quadraticCurveTo(540, 366, 496, 368);
-    ctx.stroke(); ctx.setLineDash([]);
-    ctx.restore();
-    R.splatter(ctx, 492, 392, 80, "#d97706", 7272, 24);
-    R.badge(ctx, 478, 356, 44, "+11", "#fbbf24", "#451a03", 8383);
-    // contested toll: a rival paid the gate, your +1
-    // dividend coins arc from the booth toward your kart
-    for (var ci = 0; ci < 3; ci++) {
-      var cf = ci / 2;
-      R.coin(ctx, 584 - cf * 132, 386 - Math.sin(cf * 3.14) * 40 +
-        cf * 84, 36 - ci * 3);
-    }
-    R.shadow(ctx, 306, 566, 340);
-    R.kart(ctx, K[0], 306, 556, 340, { lean: -0.10, flame: true });
-    R.driftStars(ctx, 272, 550, 340, t);
-    R.splatter(ctx, 150, 588, 130, "#d97706", 9494, 36);
-    // THE feedback, huge in the scene between the karts:
-    // tier 3 release = +27, not buried in a dense bar
-    R.roadPaint(ctx, 532, 574, "TIER 3 +27", 50, "#ffffff", -0.10);
-    // item earned by the tier-3 drift, bursting clear of you
-    R.itemBox(ctx, 104, 372, 60, t);
-    R.driftStars(ctx, 104, 372, 94, t + 1);
-    // minimap shortcut finder: 12 gold cuts on the loop
-    R.minimap(ctx, 14, 150, 150, 106);
-    R.sign(ctx, 196, 186, 504, [
-      { text: "PAY 8 · CUT 84m · SAVE 6s", size: 35, colour: "#92400e" },
-      { text: "STEAL-BACK +11 · EARNS ITEMS", size: 29, colour: "#047857" }
-    ], 40);
-    R.tower(ctx, 736, 142, 276, "LAP 3/3 · STANDINGS", [
+    // distant pack shrinking to the vanishing point
+    at(ctx, 10, 0.30, 0.74, 62, {});                  // Princess Moon
+    at(ctx, 2, -0.28, 0.66, 78, {});                  // Mochi
+    at(ctx, 5, 0.62, 0.58, 92, {});
+    // Vex spun on the magenta lane, ring flat on the road
+    R.soupPool(ctx, 800, 516, 230);
+    R.shadow(ctx, 800, 522, 220);
+    R.spinRing(ctx, 800, 518, 228, t);
+    R.kart(ctx, K[1], 800, 508, 228, { spin: 0.52 });
+    stealChain(ctx);
+    // hero kart huge, centre, nothing over it
+    R.shadow(ctx, 372, 574, 392);
+    R.kart(ctx, K[0], 372, 562, 392, { lean: -0.10, flame: true });
+    R.driftStars(ctx, 330, 556, 360, t);
+    // tier feedback painted on the road, clear of karts
+    R.roadPaint(ctx, 138, 574, "TIER 3 +27", 36, "#ffffff", -0.16);
+    // ONE sign, roadside left, clear of the road centre
+    R.sign(ctx, 16, 176, 308, [
+      { text: "PAY 8 · CUT 84m · SAVE 6s", size: 27, colour: "#92400e" },
+      { text: "STEAL-BACK +11 SPINS VEX", size: 24, colour: "#047857" }
+    ], 54);
+    // ONE thin standings strip across the top
+    R.standingsStrip(ctx, [
       { text: "1 YOU · CHILI", colour: "#d97706", hot: true },
-      { text: "2 VEX · SPUN 2s", colour: "#c026d3" },
-      { text: "3 MOCHI · SOUP", colour: "#0891b2" },
-      { text: "4 MOON · MAGNET", colour: "#2563eb" }
-    ], "96 LAYOUTS · 288 CUTS");
+      { text: "2 VEX · SPUN 2s", colour: "#e879f9" },
+      { text: "3 MOCHI · SOUP", colour: "#22d3ee" },
+      { text: "4 MOON · MAGNET", colour: "#60a5fa" }
+    ], "96 · 288 · 24 · 1536");
   }
 
-  // SHOT 2 — GRID COUNTDOWN, one huge state: 3-2-1 lights
-  // big enough to read in the small row, all 16 karts on
-  // the grid launching inside 1.9s, counts in one sign.
+  // SHOT 2 — GRID + LOOP ARC: all 16 launching inside
+  // 1.9s on the visible track, the huge simple loop arc
+  // (12 gold toll cuts) top-left where the minimap used
+  // to crowd the cover, counts as one small footer sign.
   function grid(ctx, t) {
     base(ctx, t, { checker: 0.04, oil: false });
     R.gantry(ctx, [{ text: "LANTERN CUP · GRID", size: 28,
@@ -171,43 +156,41 @@
       at(ctx, idx, lanes[col], depths[row], widths[row],
         { flame: row === 3, lean: (col - 1.5) * 0.02 });
     });
-    R.countdownLights(ctx, 322, 258, 2, 1.35);
-    R.sign(ctx, 588, 196, 400, [
-      { text: "ALL 16 IN 1.9s", size: 46, colour: "#92400e" },
-      { text: "96 LAYOUTS · 288 CUTS", size: 30, colour: "#047857" }
-    ], 64);
+    R.loopArc(ctx, 196, 238, 168, 104);
+    R.countdownLights(ctx, 560, 238, 2, 1.15);
+    R.sign(ctx, 648, 330, 360, [
+      { text: "ALL 16 IN 1.9s", size: 42, colour: "#92400e" }
+    ], 40);
+    R.standingsStrip(ctx, [
+      { text: "GRID · 16 KARTS", colour: "#d97706", hot: true }
+    ], "96 LAYOUTS · 288 CUTS · 24 ITEMS");
   }
 
   // SHOT 3 — PHOTO-FINISH COMEBACK: 8th to 1st on lap 3,
-  // nose to nose with Vex at the checker, won by 0.01s,
-  // boost staircase acted at the kerb. One big number.
+  // won by 0.01s, same one-chain arrows, boost staircase
+  // at the kerb, one sign, one thin strip. Track visible.
   function comeback(ctx, t) {
     base(ctx, t, { checker: 0.16 });
     R.gantry(ctx, [{ text: "★ PHOTO FINISH ★", size: 28,
       colour: "#fde68a" }]);
-    at(ctx, 2, -0.62, 0.58, 104, { lean: -0.05 });     // Mochi
-    R.soupPool(ctx, 742, 524, 300);
-    R.shadow(ctx, 742, 530, 246);
-    R.kart(ctx, K[1], 742, 514, 246, { spin: -0.42, flame: true });
-    R.spinRing(ctx, 742, 520, 246, t);
-    R.driftStars(ctx, 742, 500, 246, t);
-    // thief chain resolves here: her +7 steal, your +11
-    // repaint steal-back, places swapped at the checker
-    R.badge(ctx, 640, 398, 38, "+7", "#e879f9", "#701a75", 6161);
-    R.splatter(ctx, 560, 452, 100, "#d97706", 7272, 38);
-    R.badge(ctx, 548, 404, 44, "+11", "#fbbf24", "#451a03", 8383);
-    R.shadow(ctx, 408, 566, 330);
-    R.kart(ctx, K[0], 408, 556, 330, { lean: -0.10, flame: true });
-    R.driftStars(ctx, 374, 550, 330, t);
+    at(ctx, 2, -0.40, 0.66, 76, { lean: -0.05 });      // Mochi
+    R.soupPool(ctx, 800, 516, 230);
+    R.shadow(ctx, 800, 522, 220);
+    R.spinRing(ctx, 800, 518, 228, t);
+    R.kart(ctx, K[1], 800, 508, 228, { spin: -0.42, flame: true });
+    stealChain(ctx);
+    R.shadow(ctx, 372, 574, 392);
+    R.kart(ctx, K[0], 372, 562, 392, { lean: -0.10, flame: true });
+    R.driftStars(ctx, 330, 556, 360, t);
     boostStairs(ctx, 26, 590);
     R.sign(ctx, 300, 190, 424, [
       { text: "WIN BY 0.01s", size: 52, colour: "#92400e" },
       { text: "STEAL-BACK +11 · 8TH→1ST", size: 29, colour: "#047857" }
     ], 48);
-    R.tower(ctx, 14, 150, 268, "LAP 3 · GAPS", [
+    R.standingsStrip(ctx, [
       { text: "1 YOU +0.01", colour: "#d97706", hot: true },
-      { text: "2 VEX · SPUN 2s", colour: "#c026d3" },
-      { text: "3 MOCHI · SOUP", colour: "#0891b2" }
+      { text: "2 VEX · SPUN 2s", colour: "#e879f9" },
+      { text: "3 MOCHI · SOUP", colour: "#22d3ee" }
     ], "REPAINT SPUN THE THIEF");
   }
 
@@ -244,11 +227,11 @@
     R.kart(ctx, K[1], 338, 442, 176, { lean: 0.05 });
     R.kart(ctx, K[0], 508, 394, 228, { flame: true });
     R.driftStars(ctx, 508, 326, 228, t);
-    R.tower(ctx, 730, 150, 282, "TOP 4 · RESULTS", [
+    R.standingsStrip(ctx, [
       { text: "1 YOU +0.01", colour: "#d97706", hot: true },
-      { text: "2 MADAME VEX", colour: "#c026d3" },
-      { text: "3 CAPTAIN MOCHI", colour: "#0891b2" },
-      { text: "4 SISTER CHILI", colour: "#dc2626" }
+      { text: "2 MADAME VEX", colour: "#e879f9" },
+      { text: "3 CAPTAIN MOCHI", colour: "#22d3ee" },
+      { text: "4 SISTER CHILI", colour: "#f87171" }
     ], "1536 RACE DAYS · 864 MEDALS");
   }
 

@@ -52,6 +52,7 @@
       countdownT: 0, gapSpread: 1.9, finishGap: null,
       karts: karts, place: 8, message: "", messageT: 0,
       driftCharge: 0, driftTier: 0, onOil: false,
+      driftHold: 0, lineDelta: 0,
       // oil-thief ledger: tiles stolen from you, stolen
       // back by you, and the last thief for the spin ring
       thief: { stolenFromYou: 0, stolenBack: 0, steals: 0,
@@ -264,8 +265,10 @@
       Math.abs(steer) > 0.55 && k.speed > 22;
     if (k.drifting) {
       k.driftCharge = Math.min(1, k.driftCharge + dt * 0.55);
+      if (isPlayer) race.driftHold += dt;   // hold seconds
       paintOil(k);
     } else {
+      if (isPlayer && wasDrifting) race.driftHold = 0;
       var tier = k.driftCharge >= 0.92 ? 3
         : k.driftCharge >= 0.66 ? 2
         : k.driftCharge >= 0.33 ? 1 : 0;
@@ -297,12 +300,16 @@
     if (k.shieldT > 0) k.shieldT -= dt;
     if (k.slickCooldown > 0) k.slickCooldown -= dt;
 
-    // OIL LANE: own colour boosts, rival colour drags.
+    // OIL LANE: own gold line pays +9, crossing onto a
+    // rival line is the line penalty, −8, shown in HUD.
     var tile = oilAt(k);
     var onOwnOil = tile && tile.owner === k.idx;
     if (onOwnOil) top += 9;
     else if (tile) top -= 8;
-    if (isPlayer) race.onOil = !!onOwnOil;
+    if (isPlayer) {
+      race.onOil = !!onOwnOil;
+      race.lineDelta = onOwnOil ? 9 : tile ? -8 : 0;
+    }
 
     // THE FORK: toll lane (left) vs free alley (right),
     // at each of the circuit's 12 priced toll cuts.
@@ -463,8 +470,9 @@
     });
     if (me.drifting || me.spinT > 0)
       R.driftStars(ctx, px - 30, 544, 300, t);
-    R.minimap(ctx, 14, 148, 152, 108);
-    var rows = standings().slice(0, 5).map(function (r, i) {
+    // one thin standings strip only — no minimap, no
+    // tower panel crowding the live track
+    var rows = standings().slice(0, 4).map(function (r, i) {
       return {
         text: (i + 1) + " " + r.name.replace("MADAME ", "") +
           (r.spinT > 0 ? " · SPUN " + Math.ceil(r.spinT) + "s"
@@ -472,9 +480,7 @@
         colour: K[r.idx].oil, hot: r.idx === 0
       };
     });
-    R.tower(ctx, 764, 148, 250,
-      "LAP " + Math.min(3, me.lap) + "/3 · STANDINGS", rows,
-      "96 LAYOUTS · 288 CUTS");
+    R.standingsStrip(ctx, rows, "96 · 288 · 24 · 1536");
     if (race.state === "finish")
       R.sign(ctx, 312, 210, 400, [
         { text: "FINISH — P" + race.place, size: 36, colour: "#fde68a" },
@@ -486,10 +492,10 @@
   function drawShot(n) {
     var S = window.GGP_SCENES;
     var stubs = {
-      1: { lap: 3, place: 1, coins: 9, item: 1, kmh: 161, drift: 0.97, oil: true, message: "" },
-      2: { lap: 1, place: 8, coins: 9, item: null, kmh: 96, drift: 0.3, oil: false, message: "" },
-      3: { lap: 3, place: 1, coins: 12, item: 17, kmh: 168, drift: 0.97, oil: true, message: "" },
-      4: { lap: 3, place: 1, coins: 14, item: 15, kmh: 161, drift: 0.5, oil: false, message: "" }
+      1: { lap: 3, place: 1, coins: 9, item: 1, kmh: 161, drift: 0.97, oil: true, hold: 1.8, line: -8, message: "" },
+      2: { lap: 1, place: 8, coins: 9, item: null, kmh: 96, drift: 0.3, oil: false, hold: 0.4, line: 0, message: "" },
+      3: { lap: 3, place: 1, coins: 12, item: 17, kmh: 168, drift: 0.97, oil: true, hold: 1.8, line: 9, message: "" },
+      4: { lap: 3, place: 1, coins: 14, item: 15, kmh: 161, drift: 0.5, oil: false, hold: 0.9, line: 9, message: "" }
     };
     var st = stubs[n];
     if (n === 1) S.cover(ctx, shotT);
@@ -504,6 +510,8 @@
     race.driftCharge = st.drift;
     race.driftTier = st.drift >= 0.92 ? 3 : st.drift >= 0.66 ? 2 : 0;
     race.onOil = st.oil;
+    race.driftHold = st.hold;
+    race.lineDelta = st.line;
     race.message = st.message;
     window.GGP_HUD.strip(ctx, race);
   }

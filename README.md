@@ -20,27 +20,34 @@ named with its metres and seconds), 288 named corners
 192 trophies (8 per circuit), 3 laps. Every count is
 enumerated in `game/js/track.js` / `karts.js` /
 `items.js` and shown in-world: the huge 3-2-1 countdown
-grid launching all 16 in 1.9s, the lap-3 standings tower
-naming each rival's item and spin timer beside a huge
-TIER 3 +27 road-paint feedback and thief +7/+11 splatter
-badges, the 12-cut minimap finder, the +9/+18/+27 boost
+grid launching all 16 in 1.9s beside the huge simple
+loop arc with its 12 gold toll cuts, one thin standings
+strip naming each rival's item and spin timer, the
+steal chain acted with fat arrows (gold lane → Vex
+steals +7 → repaint steal-back +11 → Vex spins in a
+splatter ring on the road), the +9/+18/+27 boost
 staircase at the photo finish, and the results podium
-under a bronze-to-gold medal arch with TOP 4 board.
+under a bronze-to-gold medal arch.
 
 A painterly dawn lantern-festival kart racer in plain
-HTML/CSS/JavaScript canvas: brush-stroke skies, layered
-papercraft hills and rooftops, striped market stalls,
-lantern strings and glow line every sunlit alley, karts
-detailed, shaded and large at a glance.
+HTML/CSS/JavaScript canvas: the dark perspective track
+fills the frame to its vanishing point under layered
+hills and rooftops in recession, glossy oil lanes run
+as perspective bands on the asphalt, hero kart huge and
+unoccluded, one sign and one thin strip — no panels
+crowding the road.
 
 ## The mechanic — drift tiers, contested toll, spin
 
-- **DRIFT TIERS PAINT YOUR OIL LANE** — hard steering
-  spills lantern oil in your colour (gold you, magenta
-  Vex) and charges three tiers: release tier 1/2/3 for
-  **+9 / +18 / +27 km/h**. A tier-3 release also **earns
-  an item by play**, no box needed. The lane persists all
-  race: riding your own oil boosts, rival oil drags.
+- **DRIFT-HOLD TIERS PAINT YOUR OIL LANE** — hard
+  steering spills lantern oil in your colour (gold you,
+  magenta Vex); the HUD drift-hold meter counts your
+  hold seconds and charges three tiers: release tier
+  1/2/3 for **+9 / +18 / +27 km/h**. A tier-3 release
+  also **earns an item by play**, no box needed. The
+  lane persists all race: riding your own gold line
+  pays **LINE +9**, crossing onto a rival line is the
+  **line penalty, LINE −8**, both read out in the HUD.
   Ownership is lane colour only.
 - **OIL THIEF +7 / STEAL-BACK +11** — drifting over a
   rival tile **steals** that stretch of lane and pays
@@ -51,8 +58,8 @@ detailed, shaded and large at a glance.
   acted in-scene on the cover and the photo finish.
 - **PAY 8 · CUT 84m · SAVE 6s** — each circuit's 12 toll
   cuts are named and measured in metres and seconds
-  (288 in all, shown as gold chords on the minimap
-  finder). Take the gold gate with 8 coins (or a Toll
+  (288 in all, shown as gold chords on the loop arc).
+  Take the gold gate with 8 coins (or a Toll
   Pass) and save its seconds; arrive short and the gate
   gives you nothing.
   The toll is **contested**: whoever painted the most oil
@@ -135,9 +142,9 @@ game/js/track.js  96 layouts, 24 circuits/cups, 288 toll
 game/js/karts.js  16 distinct named karts (pattern+lantern)
 game/js/items.js  24 items, comeback draw, earned by play
 game/js/audio.js  WebAudio sound effects, no audio files
-game/js/render.js painterly dawn, brush texture, splatter,
-                  spin ring, thief badges, 12-cut minimap
-game/js/hud.js    thin strip + tiered drift meter
+game/js/render.js painterly dawn, perspective track, oil
+                  bands, spin ring, chain arrows, loop arc
+game/js/hud.js    thin strip, drift-hold + line readout
 game/js/chase.js  cover, countdown grid, photo finish, podium
 game/js/main.js   drift tiers, contested toll, slicks, AI
 main.ts           dossier entrypoint — summary + screenshots
