@@ -227,8 +227,9 @@
     coverMinimap(ctx, W - 158, 50, 144, 92);
     drawStrip(ctx, race, W, H, {
       pos: "2ND", posSub: "OF 12",
-      centre: "PAY 8¢ SAVE 6s · GOLD 62% · 23 SLICKS",
-      coins: "¢9/8", item: "🌶 BOOST", speed: "98"
+      centre: "PAY 8 COINS · SAVE 6 SECONDS",
+      centreSub: "YOUR SOUP SLICKS STAY ON THE ROAD — 23 DOWN",
+      coins: "9 COINS", item: "CHILI BOOST", speed: "98", drift: 0.72
     });
     ctx.restore();
     return;
@@ -416,12 +417,34 @@
     ctx.font = "900 14px system-ui, sans-serif";
     ctx.fillText(v.posSub, 108, y + 40);
     ctx.fillStyle = "#ffd23f"; ctx.textAlign = "center";
-    ctx.font = "900 25px system-ui, sans-serif";
-    ctx.fillText(v.centre, 168 + (W - 468) / 2, y + 41);
+    ctx.font = "900 24px system-ui, sans-serif";
+    ctx.fillText(v.centre, 168 + (W - 468) / 2, v.centreSub ? y + 27 : y + 41);
+    if (v.centreSub) { // spelled-out persistence, never cryptic counters
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "900 15px system-ui, sans-serif";
+      ctx.fillText(v.centreSub, 168 + (W - 468) / 2, y + 50);
+    }
     ctx.fillStyle = "#3a2403"; ctx.textAlign = "center";
-    ctx.font = "900 22px system-ui, sans-serif";
-    ctx.fillText(v.coins + "  " + v.item + "  " + v.speed + " KM/H",
-      W - 150, y + 41);
+    ctx.font = "900 19px system-ui, sans-serif";
+    ctx.fillText(v.coins + " · " + v.item, W - 150, y + 27);
+    ctx.font = "900 21px system-ui, sans-serif";
+    ctx.fillText(v.speed + " KM/H", W - 150, y + 52);
+    if (v.drift > 0) { // segmented drift gauge: charge you can count
+      var gx = 186, gy = y - 38;
+      ctx.fillStyle = "rgba(10,14,34,0.92)";
+      Render.roundRect(ctx, gx, gy, 286, 30, 9); ctx.fill();
+      ctx.strokeStyle = "#9be7ff"; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = "#ffffff"; ctx.textAlign = "left";
+      ctx.font = "900 16px system-ui, sans-serif";
+      ctx.fillText("DRIFT", gx + 12, gy + 21);
+      for (var seg = 0; seg < 6; seg++) {
+        var lit = v.drift * 6 > seg;
+        ctx.fillStyle = lit ? (seg >= 4 ? "#ff8c42" : "#ffd23f")
+          : "rgba(255,255,255,0.22)";
+        Render.roundRect(ctx, gx + 76 + seg * 34, gy + 7, 28, 16, 4);
+        ctx.fill();
+      }
+    }
     ctx.restore();
   }
 
@@ -434,12 +457,8 @@
     // toll prompt and ownership all live in the ONE status line;
     // drift/boost feedback is smoke + flames in-scene (chase.js).
     Render.drawMinimap(ctx, race, W - 158, 12, 144, 92);
-    if (p.driftCharge > 0 || p.boost > 0) { // slim charge edge
-      ctx.fillStyle = p.boost > 0 ? "#ff8c42" : "#9be7ff";
-      var frac = p.boost > 0 ? Math.min(1, p.boost / 2)
-        : Math.min(1, p.driftCharge / 1.2);
-      ctx.fillRect(0, H - 68, W * frac, 6);
-    }
+    var driftFrac = p.boost > 0 ? Math.min(1, p.boost / 2)
+      : Math.min(1, p.driftCharge / 1.2);
     // Centre banner: one idea, huge.
     if (race.banner && race.banner.ttl > 0) {
       ctx.save();
@@ -456,21 +475,24 @@
     var youPct = Math.round(lane.you /
       Math.max(1, lane.you + lane.vex + lane.field) * 100);
     var toGate = Track.branchDist - p.d;
-    var centre = p.tollArmed ? "TOLL ARMED · PAY 8¢ SAVE 6s"
+    var centre = p.tollArmed ? "TOLL ARMED · PAY 8 COINS, SAVE 6 SECONDS"
       : race.state === "racing" && p.route === "main" &&
         toGate > -10 && toGate < 620
-        ? (canToll ? "E: PAY 8¢ SAVE 6s" : "FREE HAIRPIN +6s")
-        : youPct > 0 ? "GOLD YOU " + youPct + "% · " +
-            (race.slicks || []).length + " SLICKS"
-          : "PAY 8¢ SAVE 6s · GOLD LANE OPEN";
+        ? (canToll ? "PRESS E: PAY 8 COINS, SAVE 6 SECONDS"
+          : "FREE HAIRPIN LOSES 6 SECONDS")
+        : "PAY 8 COINS · SAVE 6 SECONDS";
+    var centreSub = youPct > 0
+      ? "GOLD LANE: YOU OWN " + youPct + "% · " +
+        (race.slicks || []).length + " SOUP SLICKS ON ROAD"
+      : "YOUR SOUP SLICKS STAY ON THE ROAD";
     drawStrip(ctx, race, W, H, {
       pos: ordinal(p.pos),
       posSub: "LAP " + Math.min(p.lap, Track.TOTAL_LAPS) + "/3",
-      centre: centre + " · " + fmtTime(race.time),
-      coins: "¢" + p.coins + "/" + Track.TOLL_COINS,
-      item: p.item ? Items.ITEMS[p.item].icon + " " +
-        Items.ITEMS[p.item].name.split(" ")[0] : "? BOX",
-      speed: String(Math.round(Math.abs(p.speed) * 0.62))
+      centre: centre, centreSub: centreSub,
+      coins: p.coins + " COINS",
+      item: p.item ? Items.ITEMS[p.item].name.toUpperCase() : "ITEM BOX",
+      speed: String(Math.round(Math.abs(p.speed) * 0.62)),
+      drift: driftFrac
     });
     ctx.restore();
   }

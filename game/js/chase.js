@@ -313,10 +313,10 @@
     if (k.spin > 0) { // soup splash + skid ring: causality you can see
       ctx.fillStyle = "rgba(255,150,30,0.97)";
       ctx.strokeStyle = "#7a3a00"; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.ellipse(0, 40, 96, 22, 0, 0, 6.29);
+      ctx.beginPath(); ctx.ellipse(0, 40, 118, 27, 0, 0, 6.29);
       ctx.fill(); ctx.stroke();
       ctx.fillStyle = "rgba(255,240,200,0.95)";
-      ctx.beginPath(); ctx.ellipse(-26, 34, 44, 10, -0.25, 0, 6.29); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(-30, 34, 54, 12, -0.25, 0, 6.29); ctx.fill();
       ctx.fillStyle = "rgba(255,176,64,0.98)";
       for (var spl = 0; spl < 16; spl++) {
         var sang2 = spl * 0.39 + time * 6;
@@ -389,7 +389,7 @@
     quad(ctx, [[-64, 30], [64, 30], [taper, -32], [-taper, -32]], k.color);
     // Dark ink outline: karts read as machines at sheet size, not blobs.
     ctx.strokeStyle = "#241536";
-    ctx.lineWidth = k.isPlayer ? 6 : 5;
+    ctx.lineWidth = k.isPlayer ? 7.5 : 6.5;
     ctx.beginPath();
     ctx.moveTo(-64, 30); ctx.lineTo(64, 30); ctx.lineTo(taper, -32);
     ctx.lineTo(-taper, -32); ctx.closePath(); ctx.stroke();
@@ -509,10 +509,10 @@
       ctx.fill(); ctx.stroke();
     }
     if (label) { // ONE pill per kart, counter-rotated so it stays level
-      var text = k.spin > 0 ? "💫 P" + k.pos + " VEX SPUN!" : label;
+      var text = k.spin > 0 ? "P" + k.pos + " VEX SPUN ON YOUR SOUP!" : label;
       ctx.save();
       ctx.rotate(-tilt);
-      ctx.font = "900 21px system-ui, sans-serif";
+      ctx.font = "900 " + (k.spin > 0 ? 19 : 21) + "px system-ui, sans-serif";
       var w = ctx.measureText(text).width + 26;
       ctx.fillStyle = k.spin > 0 ? "#e63946"
         : k.isPlayer ? "rgba(255,210,63,0.97)" : "rgba(181,23,158,0.97)";
@@ -622,7 +622,13 @@
     race.karts.forEach(function (k) {
       if (!k.isPlayer || race.camD !== undefined) add(k.x, k.y, "kart", k);
     });
-    actors.sort(function (a, b) { return b.pr.fwd - a.pr.fwd; });
+    actors.sort(function (a, b) {
+      // A spun kart is the consequence: never buried behind the pack.
+      var as = a.kind === "kart" && a.obj.spin > 0 ? 1 : 0;
+      var bs = b.kind === "kart" && b.obj.spin > 0 ? 1 : 0;
+      if (as !== bs) return as - bs;
+      return b.pr.fwd - a.pr.fwd;
+    });
     var slickFlagDrawn = false; // ONE lap flag per frame: declutter
 
     actors.forEach(function (a) {
@@ -668,7 +674,7 @@
         // Persistent soup slick: glossy pool, coin spill, lap flag.
         var ss = Math.min(s, 0.95);
         var mine = a.obj.owner === 0;
-        var sr = Math.max(4, (mine ? 58 : 34) * ss);
+        var sr = Math.max(4, (mine ? 72 : 40) * ss);
         ctx.fillStyle = mine ? "rgba(255,150,30,0.96)"
           : "rgba(255,190,90,0.55)";
         ctx.strokeStyle = "#7a3a00"; ctx.lineWidth = Math.max(2, 4 * s);
@@ -726,7 +732,7 @@
         var k = a.obj;
         var label = k.isVex ? "P" + k.pos + " MADAME VEX"
           : k.isPlayer ? "P" + k.pos + " YOU" : null;
-        kart3d(ctx, pr.x, pr.y, Math.min(1.12, s * 0.9), k, time,
+        kart3d(ctx, pr.x, pr.y, Math.min(1.28, s * 1.02), k, time,
           s > 0.42 ? label : null);
       }
     });
@@ -739,7 +745,7 @@
       var steer = (p.steerVis || 0) * 46;
       var cover = race.state === "cover";
       kart3d(ctx, (cover ? W / 2 - 232 : W / 2) + steer,
-        cover ? H - 186 : H - 192, cover ? 0.95 : 1.0, p, time,
+        cover ? H - 186 : H - 192, cover ? 1.08 : 1.12, p, time,
         cover ? "P2 YOU" : "P" + p.pos + " YOU");
     }
 

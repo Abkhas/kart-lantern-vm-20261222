@@ -428,7 +428,7 @@
       // Pack flanks the player in-frame (grid feel): rivals just
       // behind/beside you at the kerbs, Vex P1 at the gate, item
       // boxes + coin line ahead — cover camera is pulled back/up.
-      place(vex, "main", gate1 - 118, -40, 42, 2, 11, null);
+      place(vex, "main", gate1 - 230, 6, 42, 2, 11, null);
       vex.spin = 0.95; // spun on YOUR lap-1 slick, stars in-scene
       place(p, "main", gate1 - 300, -30, 148, 2, 9, "chili");
       p.tollArmed = true; p.boost = 0.9; p.driftCharge = 0.9;
@@ -437,7 +437,7 @@
       place(race.karts[4], "main", gate1 - 360, 54, 137, 2, 8, "firecracker");
       place(race.karts[5], "main", gate1 - 384, -52, 134, 2, 5, null);
       place(race.karts[6], "main", gate1 - 412, 50, 131, 2, 4, null);
-      place(race.karts[7], "main", gate1 - 440, -50, 128, 2, 3, null);
+      place(race.karts[7], "main", gate1 - 560, 54, 128, 2, 3, null);
       place(race.karts[8], "main", gate1 - 472, 46, 126, 2, 6, "magnet");
       place(race.karts[9], "main", gate1 - 504, -46, 124, 2, 2, null);
       place(race.karts[10], "main", gate1 - 540, 42, 122, 2, 7, "cat");
@@ -448,7 +448,7 @@
       race.cornerName = "LANTERN ELBOW";
       // 23 persistent slicks on the road: yours under Vex (lap 1),
       // the rest scattered lap-1/lap-2 toll spills through the pack.
-      Items.dropSlick(race, 0, "main", gate1 - 118, -40, 1);
+      Items.dropSlick(race, 0, "main", gate1 - 230, 6, 1);
       for (var si = 0; si < 22; si++) {
         Items.dropSlick(race, si % 12, "main",
           gate1 - 600 + si * 34, ((si * 37) % 81) - 40, si % 3 === 0 ? 2 : 1);
