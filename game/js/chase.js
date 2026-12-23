@@ -1,12 +1,11 @@
-// TRIFORM GP — live scenes. Your kart transforms:
-// WHEEL on the cliff road, WING over the sky gap, FIN in
-// the flooded causeway. Wrong form bleeds -18 km/h.
-// Cover: hero kart huge mid-transform, wings half out
-// over the gap, water below, road behind, lighthouse +
-// cranes cliff-harbour world, <=5 text blocks. Small row:
-// grid+shortcut/item proof -> transform gate, wrong-form
-// loss, lap-3 comeback item spins leader, 2P split ->
-// 1ST PLACE podium won by 1.4s.
+// SOUPBOUND GP (kart31 proof) — live scenes. Structure
+// proof first: complete loop grid -> shortcut discovery
+// -> lap-phased soup comeback spins leader -> item table
+// -> 2P -> 1ST PLACE win, in one bright cohesive
+// cliff-harbour world. Cover <=4 text blocks, hero kart
+// large and uncovered, checkered track edges, spacious
+// one-row HUD (hud.js). Transform wheel/wing/fin is a
+// supporting system, wrong form -18 km/h.
 (function () {
   "use strict";
   var R = window.GGP_RENDER;
@@ -189,27 +188,31 @@
     return h;
   }
 
-  // SHOT 1 COVER: hero mid-transform over the gap.
+  // SHOT 1 COVER: lap-3 moment — your soup spins the
+  // leader, you pass now. Hero uncovered, 3 text blocks.
   function cover(ctx, t) {
     harbour(ctx, t);
-    // rivals in their forms, distinct silhouettes
-    formGear(ctx, "wing", 806, 286, 178, "#ec4899");
-    at(ctx, 1, 806, 294, 178, { lean: 0.05 });
-    formGear(ctx, "fin", 178, 500, 200, "#0891b2");
-    at(ctx, 2, 178, 508, 200, { lean: -0.04 });
-    formGear(ctx, "wheel", 880, 486, 190, "#dc2626");
-    at(ctx, 4, 880, 494, 190, { lean: 0.03 });
-    // HERO: 340px wide, wings half-deployed over gap
-    formGear(ctx, "wing", 500, 438, 340, "#f97316");
-    R.shadow(ctx, 500, 548, 320);
-    R.kart(ctx, K[0], 500, 456, 340, { lean: -0.06, flame: true });
-    text(ctx, "WINGS OVER THE GAP · FINS IN THE FLOOD",
-      512, 40, 36, "#fffbeb");
-    text(ctx, "WRONG FORM −18", 470, 100, 68, "#fde047");
-    formIcons(ctx, 372, 168, "WING");
-    R.minimap(ctx, 836, 150, 172, 122);
+    // leader spun on your soup slick, left, in the flood
+    ctx.fillStyle = "#f59e0b";
+    ctx.beginPath(); ctx.ellipse(196, 536, 150, 34, 0, 0, 7);
+    ctx.fill();
+    ctx.strokeStyle = "#92400e"; ctx.lineWidth = 6; ctx.stroke();
+    formGear(ctx, "fin", 196, 478, 210, "#0891b2");
+    at(ctx, 2, 196, 486, 210, { spin: 0.85 });
+    R.driftStars(ctx, 196, 428, 210, t);
+    // rival winged behind right, distinct silhouette
+    formGear(ctx, "wing", 852, 330, 190, "#ec4899");
+    at(ctx, 1, 852, 338, 190, { lean: 0.05 });
+    // HERO centre, large, flame boost, nothing over it
+    formGear(ctx, "wing", 512, 430, 360, "#f97316");
+    R.shadow(ctx, 512, 548, 340);
+    R.kart(ctx, K[0], 512, 448, 360, { lean: -0.05, flame: true });
+    text(ctx, "SOUP SPINS THE LEADER", 512, 52, 64, "#fde047");
+    text(ctx, "LAP 1 SPILL · LAP 2 KEEPS · LAP 3 PASS NOW!",
+      512, 112, 34, "#ffffff");
+    R.minimap(ctx, 20, 140, 196, 138);
     text(ctx, "24 CIRCUITS · 72 SHORTCUTS · 288 CORNERS",
-      512, 566, 27, "#ffffff");
+      640, 566, 28, "#ffffff");
   }
 
   // SHOT 2 GRID + proof cells: shortcut found, item table.
@@ -229,13 +232,12 @@
       R.kart(ctx, K[idx], p.x, p.y, widths[row],
         { flame: row === 3, lean: (col - 1.5) * 0.02 });
     });
-    R.countdownLights(ctx, 412, 238, 2, 0.95);
-    text(ctx, "ALL 16 IN 1.9s", 512, 142, 46, "#fde047");
-    proofPanel(ctx, 14, 84, 300, "SHORTCUT 1/3 FOUND",
-      ["HIDDEN: SAVES 1.9s", "72 HIDDEN SHORTCUTS"], "#047857");
-    proofPanel(ctx, 710, 84, 300, "12 ITEMS · SPIN",
-      ["SOUP 2.0s · CHILI 1.8s", "ICE TEA 1.4s · BELL 1.2s"],
-      "#b45309");
+    R.countdownLights(ctx, 412, 252, 2, 0.95);
+    text(ctx, "GRID · ALL 16 IN", 512, 104, 52, "#fde047");
+    proofPanel(ctx, 14, 150, 320, "SHORTCUT 1/3 FOUND",
+      ["HIDDEN: SAVES 1.9s"], "#047857");
+    proofPanel(ctx, 690, 150, 320, "12 ITEMS · SPIN",
+      ["SOUP 2.0s · CHILI 1.8s"], "#b45309");
   }
 
   // SHOT 3 TRANSFORM GATE: Vex winged gains, you caught
@@ -252,10 +254,12 @@
     formGear(ctx, "fin", 196, 500, 200, "#0891b2");
     at(ctx, 2, 196, 508, 200, { spin: 0.8 });
     R.driftStars(ctx, 196, 470, 200, t);
-    text(ctx, "VEX WINGED −2.1s", 770, 196, 38, "#f9a8d4");
-    text(ctx, "WRONG FORM −18", 620, 118, 52, "#fde047");
-    proofPanel(ctx, 14, 76, 340, "LAP 3 COMEBACK ITEM",
-      ["LAP 2 SOUP HELD →", "LEADER SPUN · PASS NOW!"], "#dc2626");
+    text(ctx, "LEADER SPUN · PASS NOW!", 512, 64, 54, "#fde047");
+    proofPanel(ctx, 14, 110, 340, "LAP-PHASED SOUP",
+      ["LAP 1 SPILL · LAP 2 KEEPS", "LAP 3 SPINS LEADER"], "#dc2626");
+    proofPanel(ctx, 14, 300, 300, "ITEM TABLE · SPIN",
+      ["SOUP 2.0s · CHILI 1.8s", "ICE TEA 1.4s · BELL 1.2s"],
+      "#b45309");
     // 2P split-screen inset
     ctx.fillStyle = "#1c1917";
     R.rr(ctx, 700, 420, 306, 150, 12); ctx.fill();

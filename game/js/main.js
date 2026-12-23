@@ -712,9 +712,9 @@
   function drawShot(n) {
     var S = window.GGP_SCENES;
     var stubs = {
-      1: { lap: 2, place: 2, coins: 9, item: 2, kmh: 184, drift: 0.97, oil: true, form: "wing", need: "wing", wrong: false, gap: 0.3 },
+      1: { lap: 3, place: 2, coins: 9, item: 2, kmh: 184, drift: 0.97, oil: true, form: "wing", need: "wing", wrong: false, gap: 0.3 },
       2: { lap: 1, place: 8, coins: 9, item: 0, kmh: 96, drift: 0.3, oil: false, form: "wheel", need: "wheel", wrong: false, gap: 2.4 },
-      3: { lap: 3, place: 3, coins: 12, item: 0, kmh: 141, drift: 0.4, oil: false, form: "wheel", need: "wing", wrong: true, gap: 2.1 },
+      3: { lap: 3, place: 2, coins: 12, item: 0, kmh: 168, drift: 0.97, oil: false, form: "wing", need: "wing", wrong: false, gap: 0.3 },
       4: { lap: 3, place: 1, coins: 14, item: 10, kmh: 176, drift: 0.97, oil: false, form: "wing", need: "wing", wrong: false, gap: 0 }
     };
     var st = stubs[n];
