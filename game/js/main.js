@@ -5,11 +5,16 @@
 // The continuous mechanic: drifting spills lantern oil in
 // your colour (gold you, magenta Madame Vex). The lane
 // stays all race; riding your own oil boosts, rival oil
-// drags, repainting a rival tile contests it. Every lap
-// the fork asks again: PAY 8 COINS and the toll cut saves
-// 6 seconds, or run the FREE alley past the item boxes —
-// and your soup slicks, dropped laps ago, still spin
-// whoever leads into them.
+// drags, repainting a rival tile contests it. Drift has
+// three tiers — tier 1/2/3 release for +9/+18/+27 km/h,
+// and a tier-3 release EARNS an item by play. Every lap
+// the fork asks again: PAY 8 COINS and the toll cut cuts
+// 84m, saving 6 seconds, while every rival who painted
+// oil collects a +1 contested-toll dividend; or run the
+// FREE alley past the item boxes — and your soup slicks,
+// dropped laps ago, still spin whoever leads into them.
+// Grid countdown 3-2-1 launches all 16 inside 1.9s, and
+// the finish records the photo-finish gap in hundredths.
 (function () {
   "use strict";
   var D = window.GGP_DATA;
@@ -40,8 +45,9 @@
     });
     return {
       state: "cover", circuit: circuitIdx, time: 0,
+      countdownT: 0, gapSpread: 1.9, finishGap: null,
       karts: karts, place: 8, message: "", messageT: 0,
-      driftCharge: 0, onOil: false,
+      driftCharge: 0, driftTier: 0, onOil: false,
       oil: [],           // {s, lane, owner} painted tiles
       slicks: [          // soup left on the road, all race
         { s: 780, lane: 0.2, owner: 0 },
@@ -116,22 +122,42 @@
   function useItem(k) {
     if (k.item === null || k.spinT > 0) return;
     var it = I.ITEMS[k.item];
+    var power = it.power || 1;
     k.item = null;
     if (it.effect === "boost") {
-      k.boostT = 2.2;
+      k.boostT = 2.2 * power;
       if (k.idx === 0) { A.draft(); say(it.name.toUpperCase() + "!"); }
     } else if (it.effect === "coins") {
-      k.coins += 5;
-      if (k.idx === 0) { A.coin(); say("+5 COINS"); }
+      k.coins += 5 * power;
+      if (k.idx === 0) { A.coin(); say("+" + 5 * power + " COINS"); }
     } else if (it.effect === "shield") {
-      k.shieldT = 6;
+      k.shieldT = 6 * power;
       if (k.idx === 0) say(it.name.toUpperCase() + " UP");
     } else if (it.effect === "tollpass") {
       k.tollPass = true;
       if (k.idx === 0) say("TOLL PASS — NEXT GATE FREE");
     } else if (it.effect === "slick") {
       race.slicks.push({ s: k.s - 30, lane: k.lane, owner: k.idx });
+      if (power > 1) race.slicks.push(
+        { s: k.s - 90, lane: -k.lane, owner: k.idx });
       if (k.idx === 0) say("SOUP SLICK DROPPED — IT STAYS");
+    } else if (it.effect === "paint") {
+      // Oil Drum: burst-paint your lane colour under you.
+      for (var pi = 0; pi < 8; pi++) {
+        k.lastPaintS = -999; k.s += 0; paintOil(k);
+        race.oil.push({ s: k.s - pi * 26, lane: k.lane, owner: k.idx });
+      }
+      if (k.idx === 0) say("OIL DRUM — LANE PAINTED");
+    } else if (it.effect === "dividend") {
+      var paid = 0;
+      race.karts.forEach(function (o) {
+        if (o !== k && o.coins > 0) { o.coins -= 1; paid++; }
+      });
+      k.coins += paid;
+      if (k.idx === 0) { A.coin(); say("TOLL DIVIDEND +" + paid); }
+    } else if (it.effect === "tier") {
+      k.driftCharge = 1; k.boostT = Math.max(k.boostT, 2.6);
+      if (k.idx === 0) say("DRIFT RIBBON — TIER 3 +27 km/h");
     } else { // spin / decoy: hit the kart ahead
       var ahead = null;
       race.karts.forEach(function (o) {
@@ -139,7 +165,7 @@
             (!ahead || o.s < ahead.s)) ahead = o;
       });
       if (ahead && ahead.shieldT <= 0) {
-        ahead.spinT = 1.8; ahead.speed *= 0.3;
+        ahead.spinT = 1.8 * power; ahead.speed *= 0.3;
         if (k.idx === 0) { A.spin(); say(ahead.name + " SPUN!"); }
         if (ahead.idx === 0) { A.spin(); say("SPUN BY " + k.name); }
       } else if (k.idx === 0) say(it.name.toUpperCase() + " FIZZLES");
@@ -168,8 +194,10 @@
     }
     k.lane = Math.max(-1.05, Math.min(1.05, k.lane));
 
-    // DRIFT: hard steering at speed spills oil and charges
-    // the meter; releasing in the gold zone boosts.
+    // DRIFT TIERS: hard steering spills oil and charges the
+    // meter through tier 1 (+9 km/h), tier 2 (+18), tier 3
+    // (+27). Release pays the tier; a tier-3 release also
+    // EARNS an item by play, no box needed.
     var wasDrifting = k.drifting;
     k.drifting = race.state === "race" && k.spinT <= 0 &&
       Math.abs(steer) > 0.55 && k.speed > 22;
@@ -177,13 +205,31 @@
       k.driftCharge = Math.min(1, k.driftCharge + dt * 0.55);
       paintOil(k);
     } else {
-      if (wasDrifting && k.driftCharge >= 0.66) {
-        k.boostT = Math.max(k.boostT, 1.6);
-        if (isPlayer) { A.draft(); say("DRIFT BOOST!"); }
+      var tier = k.driftCharge >= 0.92 ? 3
+        : k.driftCharge >= 0.66 ? 2
+        : k.driftCharge >= 0.33 ? 1 : 0;
+      if (wasDrifting && tier > 0) {
+        k.boostT = Math.max(k.boostT, 0.8 + tier * 0.7);
+        k.speed += tier * 2.5;   // +9 / +18 / +27 km/h
+        if (tier === 3 && k.item === null) {
+          k.item = I.draw(computePlace().indexOf(k) + 1);
+          if (isPlayer) {
+            A.item();
+            say("TIER 3 +27 — EARNED " +
+              I.ITEMS[k.item].name.toUpperCase());
+          }
+        } else if (isPlayer) {
+          A.draft(); say("TIER " + tier + " +" + tier * 9 + " km/h");
+        }
       }
       k.driftCharge = Math.max(0, k.driftCharge - dt * 1.4);
     }
-    if (isPlayer) race.driftCharge = k.driftCharge;
+    if (isPlayer) {
+      race.driftCharge = k.driftCharge;
+      race.driftTier = k.driftCharge >= 0.92 ? 3
+        : k.driftCharge >= 0.66 ? 2
+        : k.driftCharge >= 0.33 ? 1 : 0;
+    }
 
     var top = 52 * (0.82 + k.skill * 0.24);
     if (k.boostT > 0) { top += 14; k.boostT -= dt; }
@@ -214,7 +260,24 @@
             if (isPlayer) say("TOLL PASS — SAVE 6 SECONDS");
           } else if (k.coins >= 8) {
             k.coins -= 8; k.boostT = Math.max(k.boostT, 2.4);
-            if (isPlayer) { A.coin(); say("PAID 8 COINS — SAVE 6s"); }
+            // CONTESTED TOLL: whoever painted the most oil
+            // on this circuit owns the gate and collects a
+            // +1 dividend from every rival who pays it.
+            var owner = null, ownerTiles = 0;
+            race.karts.forEach(function (o) {
+              if (o === k) return;
+              var tiles = race.oil.filter(function (t) {
+                return t.owner === o.idx; }).length;
+              if (tiles > ownerTiles) { owner = o; ownerTiles = tiles; }
+            });
+            if (owner) owner.coins += 1;
+            if (isPlayer) {
+              A.coin();
+              say("PAID 8 — CUT " + c.shortcuts[zone].cutMetres +
+                "m, SAVE 6s");
+            } else if (owner && owner.idx === 0) {
+              say("+1 DIVIDEND — " + k.name + " PAID YOUR GATE");
+            }
           } else if (isPlayer) say("NEED 8 COINS FOR THE TOLL");
         }
         if (k.coins >= 0 && k.boostT > 0) top += 8;
@@ -265,13 +328,28 @@
         if (k.lap > 3 && !k.finished) {
           k.finished = true; k.finishTime = race.time;
           race.state = "finish"; A.finish();
+          // photo-finish gap to the nearest rival, hundredths
+          var rival = race.karts[1];
+          race.finishGap = Math.abs(
+            (rival.s - k.s) / Math.max(1, k.speed));
         }
+      } else if (k.lap > 3 && !k.finished) {
+        k.finished = true; k.finishTime = race.time;
       }
     }
   }
 
   function step(dt) {
     if (!race) return;
+    if (race.state === "countdown") {
+      // 3-2-1 on the grid: all 16 launch inside 1.9s.
+      race.countdownT -= dt;
+      race.gapSpread = 1.9;
+      if (race.countdownT <= 0) {
+        race.state = "race"; say("GO — ALL 16 IN 1.9s");
+      }
+      return;
+    }
     if (race.state === "race" || race.state === "finish") {
       race.time += dt;
       race.karts.forEach(function (k) { stepKart(k, dt); });
@@ -331,9 +409,9 @@
         colour: K[r.idx].oil, hot: r.idx === 0
       };
     });
-    R.tower(ctx, 774, 148, 240,
+    R.tower(ctx, 764, 148, 250,
       "LAP " + Math.min(3, me.lap) + "/3 · STANDINGS", rows,
-      "24 CIRCUITS · 72 CUTS");
+      "72 LAYOUTS · 24 ITEMS");
     if (race.state === "finish")
       R.sign(ctx, 312, 210, 400, [
         { text: "FINISH — P" + race.place, size: 36, colour: "#fde68a" },
@@ -345,9 +423,9 @@
   function drawShot(n) {
     var S = window.GGP_SCENES;
     var stubs = {
-      1: { lap: 3, place: 1, coins: 9, item: 1, kmh: 152, drift: 0.83, oil: true, message: "" },
+      1: { lap: 3, place: 1, coins: 9, item: 1, kmh: 161, drift: 0.97, oil: true, message: "" },
       2: { lap: 1, place: 8, coins: 9, item: null, kmh: 96, drift: 0.3, oil: false, message: "" },
-      3: { lap: 3, place: 1, coins: 12, item: 2, kmh: 158, drift: 0.9, oil: true, message: "" },
+      3: { lap: 3, place: 1, coins: 12, item: 17, kmh: 168, drift: 0.97, oil: true, message: "" },
       4: { lap: 3, place: 1, coins: 14, item: 15, kmh: 161, drift: 0.5, oil: false, message: "" }
     };
     var st = stubs[n];
@@ -361,6 +439,7 @@
     race.karts[0].speedKmh = st.kmh;
     race.place = st.place;
     race.driftCharge = st.drift;
+    race.driftTier = st.drift >= 0.92 ? 3 : st.drift >= 0.66 ? 2 : 0;
     race.onOil = st.oil;
     race.message = st.message;
     window.GGP_HUD.strip(ctx, race);
@@ -376,7 +455,8 @@
 
   function start(circuitIdx) {
     race = newRace(circuitIdx || 0);
-    race.state = "race";
+    race.state = "countdown";
+    race.countdownT = 3.2;
     computePlace();
   }
 

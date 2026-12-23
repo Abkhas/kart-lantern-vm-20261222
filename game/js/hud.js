@@ -1,7 +1,8 @@
 // LANTERN ALLEY GP — one thin bottom strip only: lap,
-// place, coins, segmented drift meter with release cue,
-// held item, speed. No top strip, no banner; the toll
-// sign, oil lanes and standings tower carry the proof.
+// place, coins, segmented drift meter naming its tier
+// (TIER 3 +27 LET GO), held item, speed. No top strip,
+// no banner; the toll sign, oil lanes and standings
+// tower carry the proof.
 (function () {
   "use strict";
   var R = window.GGP_RENDER;
@@ -37,10 +38,14 @@
         : "rgba(255,255,255,0.18)";
       R.rr(ctx, 380 + i * 30, y + 13, 24, 22, 5); ctx.fill();
     }
-    if (drift >= 0.66) {
+    if (drift >= 0.92) {
       ctx.fillStyle = "#facc15";
+      ctx.font = "900 18px system-ui, sans-serif";
+      ctx.fillText("LET GO +27!", 562, y + 25);
+    } else if (drift >= 0.66) {
+      ctx.fillStyle = "#fb923c";
       ctx.font = "900 21px system-ui, sans-serif";
-      ctx.fillText("LET GO!", 568, y + 25);
+      ctx.fillText("TIER 2 +18", 568, y + 25);
     } else if (race.onOil) {
       ctx.fillStyle = "#fbbf24";
       ctx.font = "900 21px system-ui, sans-serif";
@@ -59,9 +64,9 @@
       ctx.fillStyle = it.hue;
       ctx.fillText(it.icon + " " + it.name, 1024 - 24, y + 25);
     }
-    ctx.font = "900 24px system-ui, sans-serif";
+    ctx.font = "900 23px system-ui, sans-serif";
     ctx.fillStyle = "#fffbeb";
-    ctx.fillText(Math.round(p.speedKmh || 0) + " km/h", 1024 - 238, y + 25);
+    ctx.fillText(Math.round(p.speedKmh || 0) + " km/h", 1024 - 230, y + 25);
   }
 
   window.GGP_HUD = { strip: strip };

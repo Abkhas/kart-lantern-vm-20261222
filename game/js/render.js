@@ -76,8 +76,24 @@
       [300, 222, 150, 108], [560, 190, 180, 140],
       [720, 226, 160, 104], [860, 182, 190, 148]];
     roofs.forEach(function (b, bi) {
+      // paper-cut drop shadow: offset dark silhouette first
+      ctx.fillStyle = "rgba(10,4,24,0.55)";
+      ctx.fillRect(b[0] + 10, b[1] + 12, b[2], b[3]);
+      ctx.beginPath();
+      ctx.moveTo(b[0] - 2, b[1] + 12);
+      ctx.lineTo(b[0] + b[2] / 2 + 10, b[1] - 30);
+      ctx.lineTo(b[0] + b[2] + 22, b[1] + 12);
+      ctx.closePath(); ctx.fill();
       ctx.fillStyle = ["#2b1245", "#35175a", "#24103e"][bi % 3];
       ctx.fillRect(b[0], b[1], b[2], b[3]);
+      // tiled-roof texture lines
+      ctx.strokeStyle = "rgba(251,191,36,0.16)"; ctx.lineWidth = 2;
+      for (var tl = 0; tl < 4; tl++) {
+        ctx.beginPath();
+        ctx.moveTo(b[0] + 6, b[1] + 14 + tl * 26);
+        ctx.lineTo(b[0] + b[2] - 6, b[1] + 14 + tl * 26);
+        ctx.stroke();
+      }
       ctx.fillStyle = "#170b33";
       ctx.beginPath();
       ctx.moveTo(b[0] - 12, b[1]); ctx.lineTo(b[0] + b[2] / 2, b[1] - 42);
@@ -686,7 +702,7 @@
 
   // Standings tower: rivals named with item / spin state.
   function tower(ctx, x, y, w, title, rows, footer) {
-    var rowH = 29, h = 42 + rows.length * rowH + (footer ? 30 : 10);
+    var rowH = 33, h = 46 + rows.length * rowH + (footer ? 34 : 10);
     ctx.fillStyle = "#451a03";
     ctx.fillRect(x + w / 2 - 8, y + h, 16, 80);
     ctx.fillStyle = "rgba(24,10,38,0.95)";
@@ -694,25 +710,25 @@
     ctx.strokeStyle = "#fbbf24"; ctx.lineWidth = 3;
     rr(ctx, x, y, w, h, 12); ctx.stroke();
     ctx.textAlign = "left"; ctx.textBaseline = "middle";
-    ctx.font = "900 19px system-ui, sans-serif";
+    ctx.font = "900 21px system-ui, sans-serif";
     ctx.fillStyle = "#fde68a";
-    ctx.fillText(title, x + 12, y + 22);
+    ctx.fillText(title, x + 12, y + 24);
     rows.forEach(function (row, i) {
-      var ry = y + 42 + i * rowH + rowH / 2;
+      var ry = y + 46 + i * rowH + rowH / 2;
       if (row.hot) {
         ctx.fillStyle = "rgba(251,191,36,0.30)";
         rr(ctx, x + 6, ry - rowH / 2 + 2, w - 12, rowH - 4, 7); ctx.fill();
       }
       ctx.fillStyle = row.colour || "#e2e8f0";
-      ctx.beginPath(); ctx.arc(x + 24, ry, 8, 0, 7); ctx.fill();
-      ctx.font = "800 17px system-ui, sans-serif";
+      ctx.beginPath(); ctx.arc(x + 24, ry, 9, 0, 7); ctx.fill();
+      ctx.font = "800 19px system-ui, sans-serif";
       ctx.fillStyle = row.hot ? "#ffffff" : "#e7e5e4";
-      ctx.fillText(row.text, x + 42, ry);
+      ctx.fillText(row.text, x + 44, ry);
     });
     if (footer) {
-      ctx.font = "900 17px system-ui, sans-serif";
+      ctx.font = "900 19px system-ui, sans-serif";
       ctx.fillStyle = "#fbbf24";
-      ctx.fillText(footer, x + 14, y + h - 16);
+      ctx.fillText(footer, x + 14, y + h - 18);
     }
     return h;
   }
@@ -774,11 +790,60 @@
 
   function lanterns(ctx, t) { strings(ctx, t); }
 
+  // Corner drift medal on a ribbon (gold/silver/bronze).
+  function medal(ctx, x, y, s, colour) {
+    ctx.save(); ctx.translate(x, y);
+    ctx.fillStyle = "#db2777";
+    ctx.beginPath();
+    ctx.moveTo(-s * 0.28, -s * 0.9); ctx.lineTo(0, -s * 0.25);
+    ctx.lineTo(s * 0.28, -s * 0.9); ctx.lineTo(s * 0.12, -s * 0.9);
+    ctx.lineTo(0, -s * 0.45); ctx.lineTo(-s * 0.12, -s * 0.9);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = colour;
+    ctx.beginPath(); ctx.arc(0, 0, s * 0.5, 0, 7); ctx.fill();
+    ctx.strokeStyle = "rgba(69,26,3,0.6)"; ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = "rgba(255,255,255,0.9)";
+    star(ctx, 0, 0, s * 0.3);
+    ctx.restore();
+  }
+
+  // Painted road lettering, laid along the lane direction.
+  function roadPaint(ctx, x, y, text, size, colour, angle) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(angle || -0.32);
+    ctx.scale(1, 0.62);
+    ctx.font = "900 " + size + "px system-ui, sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillStyle = "rgba(15,10,30,0.55)";
+    ctx.fillText(text, 3, 4);
+    ctx.fillStyle = colour;
+    ctx.fillText(text, 0, 0);
+    ctx.restore();
+  }
+
+  // Countdown gantry lights: 3 red, then green GO.
+  function countdownLights(ctx, x, y, lit) {
+    ctx.fillStyle = "rgba(24,10,38,0.95)";
+    rr(ctx, x - 152, y - 56, 304, 112, 18); ctx.fill();
+    ctx.strokeStyle = "#fbbf24"; ctx.lineWidth = 5;
+    rr(ctx, x - 152, y - 56, 304, 112, 18); ctx.stroke();
+    for (var i = 0; i < 3; i++) {
+      ctx.fillStyle = i < lit ? "#ef4444" : "rgba(255,255,255,0.16)";
+      ctx.beginPath(); ctx.arc(x - 86 + i * 86, y, 34, 0, 7); ctx.fill();
+      ctx.fillStyle = "#fffbeb";
+      ctx.font = "900 40px system-ui, sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(String(3 - i), x - 86 + i * 86, y + 1);
+    }
+  }
+
   window.GGP_RENDER = {
     rr: rr, project: project, sky: sky, road: road, stalls: stalls,
     oilBand: oilBand, soupPool: soupPool, shadow: shadow, kart: kart,
     star: star, driftStars: driftStars, itemBox: itemBox, coin: coin,
     gantry: gantry, sign: sign, tower: tower, minimap: minimap,
-    trophy: trophy, lantern: lantern, lanterns: lanterns
+    trophy: trophy, lantern: lantern, lanterns: lanterns,
+    medal: medal, roadPaint: roadPaint,
+    countdownLights: countdownLights
   };
 })();

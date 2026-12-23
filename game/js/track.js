@@ -1,8 +1,11 @@
 // LANTERN ALLEY GP — world data. Every advertised count is
-// enumerated here and shown in-world: 24 circuits in 8 cups,
-// 72 priced shortcuts (3 per circuit, toll 8 coins saves 6s),
-// 288 named corners (12 per circuit), 6 alley champions,
-// 192 trophies (8 per circuit).
+// enumerated here and shown in-world: 24 circuits in 8 grand
+// cups (24 circuit cups, one per circuit), 72 layouts (each
+// circuit in Dusk / Midnight / Dawn market dress, toll gates
+// rotated), 72 priced shortcuts (3 per circuit, toll 8 coins
+// cuts 84m and saves 6s), 288 named corners (12 per circuit)
+// each with gold/silver/bronze drift medals = 864 medals,
+// 6 alley champions, 192 trophies (8 per circuit).
 (function () {
   "use strict";
   var CUPS = [
@@ -48,6 +51,14 @@
   var TROPHY_KINDS = ["Gold Lantern", "Silver Oil", "Bronze Drift",
     "Clean Lane", "Toll Star", "Comeback Crown", "No-Spin Shield",
     "Champion's Cup"];
+  // 3 market-dress layouts per circuit: stall rows, lantern
+  // strings and toll-gate sides rotate, corner bends mirror.
+  var LAYOUT_VARIANTS = [
+    { name: "Dusk Market", sky: "#e8763a", gateSide: -1, mirror: 1 },
+    { name: "Midnight Market", sky: "#4c1d95", gateSide: 1, mirror: -1 },
+    { name: "Dawn Market", sky: "#f59e0b", gateSide: -1, mirror: -1 }
+  ];
+  var MEDAL_TIERS = ["Gold", "Silver", "Bronze"];
   function buildCircuit(i) {
     var cup = Math.floor(i / 3), corners = [], shortcuts = [], c, s;
     for (c = 0; c < 12; c++) corners.push({ n: c + 1,
@@ -56,12 +67,30 @@
     for (s = 0; s < 3; s++) shortcuts.push({ n: s + 1,
       name: CIRCUIT_NAMES[i].split(" ")[0] + " Toll Cut " + (s + 1),
       at: 0.18 + s * 0.31, side: s % 2 === 0 ? 1 : -1,
-      tollCoins: 8, savesSeconds: 6,
+      tollCoins: 8, savesSeconds: 6, cutMetres: 72 + ((i + s) % 4) * 12,
       gain: 0.9 + ((i + s) % 4) * 0.25 });
+    var layouts = LAYOUT_VARIANTS.map(function (v, vi) {
+      return { name: CIRCUIT_NAMES[i] + " — " + v.name,
+        variant: v.name, sky: v.sky, mirror: v.mirror,
+        gateSides: shortcuts.map(function (sc) {
+          return sc.side * v.gateSide; }),
+        cornerBends: corners.map(function (c) {
+          return c.bend * v.mirror; }),
+        seed: 1000 + i * 137 + vi * 31 };
+    });
+    var medals = [];
+    corners.forEach(function (c) {
+      MEDAL_TIERS.forEach(function (tier) {
+        medals.push({ tier: tier, corner: c.name,
+          circuit: CIRCUIT_NAMES[i],
+          driftTier: tier === "Gold" ? 3 : tier === "Silver" ? 2 : 1 });
+      });
+    });
     return { idx: i, name: CIRCUIT_NAMES[i], cup: CUPS[cup].name,
       cupIdx: cup, hue: CUPS[cup].hue, region: CUPS[cup].region,
+      circuitCup: CIRCUIT_NAMES[i] + " Cup",
       length: 2600 + (i % 6) * 220, laps: 3, corners: corners,
-      shortcuts: shortcuts,
+      shortcuts: shortcuts, layouts: layouts, medals: medals,
       trophies: TROPHY_KINDS.map(function (kind, t) {
         return { kind: kind, circuit: CIRCUIT_NAMES[i], slot: t + 1 };
       }), seed: 1000 + i * 137 };
@@ -69,14 +98,19 @@
   var CIRCUITS = CIRCUIT_NAMES.map(function (_, i) { return buildCircuit(i); });
   function counts() {
     var shortcuts = 0, corners = 0, trophies = 0;
+    var layouts = 0, medals = 0;
     CIRCUITS.forEach(function (c) {
       shortcuts += c.shortcuts.length; corners += c.corners.length;
-      trophies += c.trophies.length;
+      trophies += c.trophies.length; layouts += c.layouts.length;
+      medals += c.medals.length;
     });
     return { circuits: CIRCUITS.length, cups: CUPS.length,
-      shortcuts: shortcuts, corners: corners,
+      circuitCups: CIRCUITS.length, layouts: layouts,
+      shortcuts: shortcuts, corners: corners, medals: medals,
       champions: CHAMPIONS.length, trophies: trophies };
   }
   window.GGP_DATA = { CUPS: CUPS, CIRCUITS: CIRCUITS,
-    CHAMPIONS: CHAMPIONS, TROPHY_KINDS: TROPHY_KINDS, counts: counts };
+    CHAMPIONS: CHAMPIONS, TROPHY_KINDS: TROPHY_KINDS,
+    LAYOUT_VARIANTS: LAYOUT_VARIANTS, MEDAL_TIERS: MEDAL_TIERS,
+    counts: counts };
 })();

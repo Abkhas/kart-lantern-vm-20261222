@@ -1,13 +1,17 @@
-// LANTERN ALLEY GP — pay 8 coins for the toll cut and save 6
-// seconds, or run the free alley past the item boxes, while
+// LANTERN ALLEY GP — drift tier 3 for +27 km/h and earn an
+// item by play, pay 8 coins to cut 84m and save 6 seconds
+// while rivals who pay your contested gate hand you a +1
+// dividend, or run the free alley past the item boxes, while
 // your drift paints a gold lantern-oil lane and your soup
-// slicks wait to spin Madame Vex: 24 circuits, 8 cups, 72
-// priced shortcuts, 288 corners, 16 karts, 16 items, 6 alley
+// slicks wait to spin Madame Vex: 72 layouts, 24 circuits,
+// 24 circuit cups in 8 grand cups, 72 priced shortcuts, 288
+// corners, 864 medals, 16 karts, 24 items, 6 alley
 // champions, 192 trophies, 3 laps. Every count is enumerated
 // in game/js/track.js, karts.js and items.js and shown
-// in-world (cup banners + 16-kart grid, lap-3 standings tower
-// naming rival item/spin states, minimap toll chords, trophy
-// arch and TOP 6 results board).
+// in-world (countdown grid with 24-cup wall and 24-item row,
+// lap-3 standings tower naming rival item/spin states,
+// minimap toll chords, photo-finish gap, results podium
+// with medal wall and TOP 6 board).
 //
 // The game is the static game/ folder beside this file (game/index.html,
 // plain canvas JavaScript, no network). This entrypoint hands it in the
@@ -17,14 +21,18 @@
 // vendored file.
 //
 // The continuous mechanic that runs the race: drifting spills
-// lantern oil in your colour (gold you, magenta Madame Vex);
-// the lane persists all race, riding your own oil boosts,
-// rival oil drags, repainting a rival tile contests it. Each
-// fork asks again: pay 8 coins at the toll cut to save 6
-// seconds, or run the free alley (+6s) past the item boxes.
-// Soup slicks dropped laps ago stay on the road and spin
-// whoever leads into them — on the cover Vex is spun giant
-// on your soup while you drift past in P1 on lap 3.
+// lantern oil in your colour (gold you, magenta Madame Vex)
+// through three tiers (+9/+18/+27 km/h; tier 3 earns an
+// item); the lane persists all race, riding your own oil
+// boosts, rival oil drags, repainting a rival tile contests
+// it. Each fork asks again: pay 8 coins at the toll cut to
+// cut 84m and save 6 seconds — the gate's top painter
+// collects a +1 dividend — or run the free alley (+6s) past
+// the item boxes. Soup slicks dropped laps ago stay on the
+// road and spin whoever leads into them — on the cover Vex
+// is spun giant on your soup while you drift past in P1 on
+// lap 3, after a 3-2-1 grid that launched all 16 in 1.9s
+// and before a photo finish won by 0.01s.
 //
 // Run locally:  node serve.ts        then open the printed address.
 // Hand in:      MAKEFUN_OUTPUT_DIR=out node main.ts
