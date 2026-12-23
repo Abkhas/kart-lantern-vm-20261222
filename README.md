@@ -16,15 +16,17 @@ Dawn market dress) in 8 grand cups with 24 circuit cups,
 864 medals, 16 distinct named karts, 24 items, 6 alley
 champions, 192 trophies (8 per circuit), 3 laps. Every
 count is enumerated in `game/js/track.js` / `karts.js` /
-`items.js` and shown in-world: the countdown grid with
-its 24-cup wall and 24-item row, the lap-3 standings
-tower naming each rival's item and spin timer, the
-minimap's 3 gold toll chords, the photo-finish gap and
-the results podium with medal wall and TOP 6 board.
+`items.js` and shown in-world: the huge 3-2-1 countdown
+grid launching all 16 in 1.9s, the lap-3 standings tower
+naming each rival's item and spin timer beside a huge
+TIER 3 +27 road-paint feedback, the +9/+18/+27 boost
+staircase at the photo finish, and the results podium
+under a bronze-to-gold medal arch with TOP 4 board.
 
-A dense illustrated night-market kart racer in plain
-HTML/CSS/JavaScript canvas: striped market stalls, lantern
-strings, rooftops and crowd heads line every alley.
+A bright dawn lantern-festival kart racer in plain
+HTML/CSS/JavaScript canvas: papercraft rooftops and hills,
+striped market stalls and lantern strings line every
+sunlit alley, karts large and legible at a glance.
 
 ## The mechanic — drift tiers, contested toll, spin
 
@@ -53,7 +55,7 @@ strings, rooftops and crowd heads line every alley.
   held item and spin timer live through the lap-3
   8th-to-1st comeback; the finish records the
   **photo-finish gap** (win by 0.01s) onto the results
-  podium with its medal wall.
+  podium under its bronze-to-gold medal arch.
 
 ## How to play
 
@@ -114,7 +116,7 @@ game/js/track.js  72 layouts, 24 circuits/cups, 72 toll
 game/js/karts.js  16 distinct named karts (pattern+lantern)
 game/js/items.js  24 items, comeback draw, earned by play
 game/js/audio.js  WebAudio sound effects, no audio files
-game/js/render.js night market, oil lanes, soup, toll fork
+game/js/render.js dawn festival, oil lanes, soup, toll fork
 game/js/hud.js    thin strip + tiered drift meter
 game/js/chase.js  cover, countdown grid, photo finish, podium
 game/js/main.js   drift tiers, contested toll, slicks, AI

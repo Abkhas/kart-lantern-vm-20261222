@@ -5,7 +5,7 @@
 (function () {
   "use strict";
   var ROSTER = [
-    { name: "YOU", driver: "Lantern runner", body: "#f59e0b", trim: "#78350f", helmet: "#fff7ed", accessory: "plume", pattern: "flame", oil: "#fbbf24", skill: 0.92 },
+    { name: "YOU", driver: "Lantern runner", body: "#f97316", trim: "#78350f", helmet: "#fff7ed", accessory: "plume", pattern: "flame", oil: "#fbbf24", skill: 0.92 },
     { name: "MADAME VEX", driver: "Alley Champion", body: "#db2777", trim: "#500724", helmet: "#fdf2f8", accessory: "crown", pattern: "dots", oil: "#e879f9", skill: 0.99 },
     { name: "CAPTAIN MOCHI", driver: "Broth Quarter", body: "#0891b2", trim: "#164e63", helmet: "#ecfeff", accessory: "cap", pattern: "stripes", oil: "#22d3ee", skill: 0.95 },
     { name: "FOXGLOVE", driver: "Spice trickster", body: "#ea580c", trim: "#431407", helmet: "#fff7ed", accessory: "foxears", pattern: "zigzag", oil: "#fb923c", skill: 0.90 },

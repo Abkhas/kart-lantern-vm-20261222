@@ -1,5 +1,6 @@
-// LANTERN ALLEY GP — scene primitives: dense illustrated
-// night-market alley, low 3/4 chase road, drift-painted
+// LANTERN ALLEY GP — scene primitives: bright dawn
+// lantern-festival alley, papercraft rooftops and hills,
+// low 3/4 chase road, drift-painted
 // lantern-oil lanes (gold yours, magenta Vex, contested
 // where they cross), soup slick pools, toll fork, FINISH
 // gantry, standings tower, minimap, distinct named karts.
@@ -54,90 +55,98 @@
   }
 
   function sky(ctx, t) {
-    var g = ctx.createLinearGradient(0, 0, 0, 300);
-    g.addColorStop(0, "#170b33");
-    g.addColorStop(0.5, "#4c1d95");
-    g.addColorStop(0.82, "#9d2c5f");
-    g.addColorStop(1, "#e8763a");
+    // DAWN DAYLIGHT festival: bright blue-to-peach sky, sun,
+    // papercraft clouds, layered teal hills, pastel rooftops.
+    var g = ctx.createLinearGradient(0, 0, 0, 310);
+    g.addColorStop(0, "#38bdf8");
+    g.addColorStop(0.55, "#7dd3fc");
+    g.addColorStop(0.85, "#bae6fd");
+    g.addColorStop(1, "#fef3c7");
     ctx.fillStyle = g; ctx.fillRect(0, 0, 1024, 310);
-    // moon + stars
-    ctx.fillStyle = "#fef3c7";
-    ctx.beginPath(); ctx.arc(884, 62, 30, 0, 7); ctx.fill();
-    ctx.fillStyle = "#2a1454";
-    ctx.beginPath(); ctx.arc(898, 54, 26, 0, 7); ctx.fill();
-    ctx.fillStyle = "rgba(255,255,255,0.85)";
-    for (var i = 0; i < 60; i++) {
-      ctx.globalAlpha = 0.25 + ((i * 7) % 10) / 15;
-      ctx.fillRect((i * 173 + 41) % 1024, (i * 97 + 13) % 150, 2.4, 2.4);
-    }
-    ctx.globalAlpha = 1;
-    // rooftops + lit windows (the alley walls)
-    var roofs = [[-20, 210, 190, 120], [150, 176, 170, 154],
-      [300, 222, 150, 108], [560, 190, 180, 140],
-      [720, 226, 160, 104], [860, 182, 190, 148]];
-    roofs.forEach(function (b, bi) {
-      // paper-cut drop shadow: offset dark silhouette first
-      ctx.fillStyle = "rgba(10,4,24,0.55)";
-      ctx.fillRect(b[0] + 10, b[1] + 12, b[2], b[3]);
-      ctx.beginPath();
-      ctx.moveTo(b[0] - 2, b[1] + 12);
-      ctx.lineTo(b[0] + b[2] / 2 + 10, b[1] - 30);
-      ctx.lineTo(b[0] + b[2] + 22, b[1] + 12);
-      ctx.closePath(); ctx.fill();
-      ctx.fillStyle = ["#2b1245", "#35175a", "#24103e"][bi % 3];
-      ctx.fillRect(b[0], b[1], b[2], b[3]);
-      // tiled-roof texture lines
-      ctx.strokeStyle = "rgba(251,191,36,0.16)"; ctx.lineWidth = 2;
-      for (var tl = 0; tl < 4; tl++) {
+    // sun with halo, top right
+    ctx.fillStyle = "rgba(254,240,138,0.55)";
+    ctx.beginPath(); ctx.arc(892, 66, 52, 0, 7); ctx.fill();
+    ctx.fillStyle = "#fde047";
+    ctx.beginPath(); ctx.arc(892, 66, 34, 0, 7); ctx.fill();
+    ctx.fillStyle = "#fef9c3";
+    ctx.beginPath(); ctx.arc(892, 66, 25, 0, 7); ctx.fill();
+    // papercraft clouds: flat white ellipse clusters
+    [[150, 58, 1], [430, 40, 0.8], [700, 84, 0.9]].forEach(function (c) {
+      ctx.fillStyle = "rgba(255,255,255,0.95)";
+      [[0, 0, 52, 20], [-38, 6, 36, 15], [40, 7, 38, 16]].forEach(function (e) {
         ctx.beginPath();
-        ctx.moveTo(b[0] + 6, b[1] + 14 + tl * 26);
-        ctx.lineTo(b[0] + b[2] - 6, b[1] + 14 + tl * 26);
-        ctx.stroke();
-      }
-      ctx.fillStyle = "#170b33";
+        ctx.ellipse(c[0] + e[0] * c[2], c[1] + e[1] * c[2],
+          e[2] * c[2], e[3] * c[2], 0, 0, 7); ctx.fill();
+      });
+    });
+    // layered hills behind the rooftops (papercraft depth)
+    ctx.fillStyle = "#5eead4";
+    ctx.beginPath(); ctx.moveTo(0, 268);
+    ctx.quadraticCurveTo(180, 168, 380, 248);
+    ctx.quadraticCurveTo(560, 178, 760, 244);
+    ctx.quadraticCurveTo(900, 196, 1024, 252);
+    ctx.lineTo(1024, 310); ctx.lineTo(0, 310); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#34d399";
+    ctx.beginPath(); ctx.moveTo(0, 292);
+    ctx.quadraticCurveTo(240, 216, 480, 282);
+    ctx.quadraticCurveTo(720, 224, 1024, 288);
+    ctx.lineTo(1024, 310); ctx.lineTo(0, 310); ctx.closePath(); ctx.fill();
+    // pastel rooftops: cream/peach/mint walls, bright roofs
+    var roofs = [[-20, 216, 190, 114], [150, 186, 170, 144],
+      [300, 228, 150, 102], [560, 198, 180, 132],
+      [720, 232, 160, 98], [860, 190, 190, 140]];
+    var walls = ["#fff7ed", "#ffe4e6", "#d1fae5", "#fef3c7",
+      "#e0f2fe", "#fce7f3"];
+    var roofCols = ["#ea580c", "#0d9488", "#db2777", "#7c3aed",
+      "#0284c7", "#dc2626"];
+    roofs.forEach(function (b, bi) {
+      ctx.fillStyle = "rgba(120,53,15,0.20)";
+      ctx.fillRect(b[0] + 10, b[1] + 12, b[2], b[3]);
+      ctx.fillStyle = walls[bi % 6];
+      ctx.fillRect(b[0], b[1], b[2], b[3]);
+      ctx.strokeStyle = "rgba(120,53,15,0.25)"; ctx.lineWidth = 2;
+      ctx.strokeRect(b[0], b[1], b[2], b[3]);
+      ctx.fillStyle = roofCols[bi % 6];
       ctx.beginPath();
       ctx.moveTo(b[0] - 12, b[1]); ctx.lineTo(b[0] + b[2] / 2, b[1] - 42);
       ctx.lineTo(b[0] + b[2] + 12, b[1]); ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(b[0] - 12, b[1]); ctx.lineTo(b[0] + b[2] / 2, b[1] - 42);
-      ctx.lineTo(b[0] + b[2] + 12, b[1]); ctx.stroke();
       for (var wy = 0; wy < 3; wy++) for (var wx = 0; wx < 4; wx++) {
         if ((wx * 3 + wy * 5 + bi) % 3 === 0) continue;
-        ctx.fillStyle = (wx + wy + bi) % 2 ? "#fde68a" : "#fbbf24";
-        ctx.globalAlpha = 0.85;
+        ctx.fillStyle = "#7dd3fc";
         ctx.fillRect(b[0] + 18 + wx * (b[2] - 36) / 4,
           b[1] + 20 + wy * 34, 17, 23);
+        ctx.strokeStyle = "rgba(255,255,255,0.9)"; ctx.lineWidth = 2;
+        ctx.strokeRect(b[0] + 18 + wx * (b[2] - 36) / 4,
+          b[1] + 20 + wy * 34, 17, 23);
       }
-      ctx.globalAlpha = 1;
     });
-    // pagoda silhouette centre-far
-    ctx.fillStyle = "#1d0a3d";
+    // pagoda centre-far, teal papercraft
+    ctx.fillStyle = "#0f766e";
     [0, 1, 2].forEach(function (tier) {
       var w = 150 - tier * 34, y = 252 - tier * 44;
+      ctx.fillStyle = "#ccfbf1";
       ctx.fillRect(512 - w / 2 + 16, y - 30, w - 32, 34);
+      ctx.fillStyle = "#0f766e";
       ctx.beginPath();
       ctx.moveTo(512 - w / 2, y - 28); ctx.lineTo(512, y - 56);
       ctx.lineTo(512 + w / 2, y - 28); ctx.closePath(); ctx.fill();
     });
-    lantern(ctx, 512, 108, 13, "#fbbf24");
-    // plaza ground either side of the road
+    lantern(ctx, 512, 108, 13, "#f59e0b");
+    // plaza ground: pale warm sand either side of the road
     var pg = ctx.createLinearGradient(0, 270, 0, 640);
-    pg.addColorStop(0, "#4a2545"); pg.addColorStop(1, "#2a1530");
+    pg.addColorStop(0, "#ffedd5"); pg.addColorStop(1, "#fed7aa");
     ctx.fillStyle = pg; ctx.fillRect(0, 270, 1024, 370);
-    ctx.strokeStyle = "rgba(251,191,36,0.13)"; ctx.lineWidth = 2;
+    ctx.strokeStyle = "rgba(146,64,14,0.12)"; ctx.lineWidth = 2;
     for (var p = 0; p < 9; p++) {
       ctx.beginPath(); ctx.moveTo(0, 300 + p * 42);
       ctx.lineTo(1024, 300 + p * 42); ctx.stroke();
     }
-    // lantern strings across the alley (foreground framing)
     strings(ctx, t);
   }
 
   function strings(ctx, t) {
-    [[-30, 26, 1054, 66, 15, 15], [-30, 104, 1054, 138, 13, 11]
-    ].forEach(function (s, si) {
-      ctx.strokeStyle = "rgba(15,10,30,0.8)"; ctx.lineWidth = 2.5;
+    [[-30, 22, 1054, 58, 11, 17]].forEach(function (s, si) {
+      ctx.strokeStyle = "rgba(120,53,15,0.65)"; ctx.lineWidth = 2.5;
       ctx.beginPath();
       for (var i = 0; i <= 40; i++) {
         var f = i / 40;
@@ -214,8 +223,8 @@
 
   function stalls(ctx, t) {
     var hues = ["#db2777", "#059669", "#d97706", "#7c3aed", "#0891b2"];
-    for (var i = 4; i >= 0; i--) {
-      var d = 0.08 + i * 0.19;
+    for (var i = 2; i >= 0; i--) {
+      var d = 0.10 + i * 0.30;
       var pl = project(-1.22, d), pr = project(1.22, d);
       stall(ctx, pl.x - 40 * pl.scale, pl.y + 8, pl.scale * 1.15, -1,
         hues[i % 5], i * 2 + 1);
@@ -278,7 +287,7 @@
       });
     }
     var ag = ctx.createLinearGradient(0, 246, 0, 648);
-    ag.addColorStop(0, "#4b3a52"); ag.addColorStop(1, "#2e2238");
+    ag.addColorStop(0, "#e8dcc8"); ag.addColorStop(1, "#d9c3a5");
     ctx.fillStyle = ag;
     ctx.beginPath();
     ptsL.forEach(function (q, j) {
@@ -287,7 +296,7 @@
     for (i = 20; i >= 0; i--) ctx.lineTo(ptsR[i].x, ptsR[i].y);
     ctx.closePath(); ctx.fill();
     // cobble arcs
-    ctx.strokeStyle = "rgba(255,255,255,0.07)"; ctx.lineWidth = 2;
+    ctx.strokeStyle = "rgba(146,64,14,0.16)"; ctx.lineWidth = 2;
     for (i = 0; i < 12; i++) {
       var d = i / 12, a2 = project(-1, d), b2 = project(1, d);
       ctx.beginPath(); ctx.moveTo(a2.x, a2.y);
@@ -297,12 +306,12 @@
     // THE OIL LANES: gold yours (left), magenta Vex (right),
     // contested overlap where they cross mid-alley.
     if (opts.oil !== false) {
-      oilBand(ctx, 0.60, 0.70, "#d946ef", 0.80, 2.2);
-      oilBand(ctx, -0.42, 0.78, "#f59e0b", 0.82, 0.4);
-      oilBand(ctx, 0.08, 0.26, "#fde68a", 0.45, 1.3);
+      oilBand(ctx, 0.60, 0.70, "#c026d3", 0.88, 2.2);
+      oilBand(ctx, -0.42, 0.78, "#d97706", 0.90, 0.4);
+      oilBand(ctx, 0.08, 0.26, "#fef3c7", 0.55, 1.3);
     }
     // centre dashes scrolling toward camera
-    ctx.fillStyle = "rgba(248,250,252,0.8)";
+    ctx.fillStyle = "rgba(146,64,14,0.55)";
     for (i = 0; i < 12; i++) {
       var dd = ((i / 12) + (t * 0.14 % (1 / 12))) % 1;
       p = project(0.02, dd);
@@ -355,7 +364,7 @@
   }
 
   function shadow(ctx, x, y, w) {
-    ctx.fillStyle = "rgba(10,4,20,0.5)";
+    ctx.fillStyle = "rgba(120,53,15,0.35)";
     ctx.beginPath(); ctx.ellipse(x, y, w * 0.52, w * 0.13, 0, 0, 7);
     ctx.fill();
   }
@@ -588,7 +597,7 @@
     } else if (kind === "moon") {
       ctx.fillStyle = "#fde68a";
       ctx.beginPath(); ctx.arc(0, y - r * 1.5, r * 0.7, 0, 7); ctx.fill();
-      ctx.fillStyle = "#4c1d95";
+      ctx.fillStyle = "#7dd3fc";
       ctx.beginPath(); ctx.arc(r * 0.42, y - r * 1.68, r * 0.58, 0, 7); ctx.fill();
     }
     ctx.restore();
@@ -675,15 +684,15 @@
 
   // Painted wooden sign (the one diegetic legend).
   function sign(ctx, x, y, w, lines, postH) {
-    var h = 24 + lines.length * 36;
+    var h = 28 + lines.length * 42;
     ctx.fillStyle = "#451a03";
     ctx.fillRect(x + 26, y + h, 12, postH || 60);
     ctx.fillRect(x + w - 38, y + h, 12, postH || 60);
     var g = ctx.createLinearGradient(0, y, 0, y + h);
-    g.addColorStop(0, "#92400e"); g.addColorStop(1, "#5b2c0c");
+    g.addColorStop(0, "#fffbeb"); g.addColorStop(1, "#fef3c7");
     ctx.fillStyle = g;
     rr(ctx, x, y, w, h, 12); ctx.fill();
-    ctx.strokeStyle = "#fbbf24"; ctx.lineWidth = 4;
+    ctx.strokeStyle = "#d97706"; ctx.lineWidth = 5;
     rr(ctx, x, y, w, h, 12); ctx.stroke();
     lantern(ctx, x + 4, y + 6, 13, "#fbbf24");
     lantern(ctx, x + w - 4, y + 6, 13, "#f472b6");
@@ -695,56 +704,60 @@
         size -= 2; ctx.font = "900 " + size + "px system-ui, sans-serif";
       }
       ctx.fillStyle = ln.colour || "#fffbeb";
-      ctx.fillText(ln.text, x + w / 2, y + 30 + i * 36);
+      ctx.fillText(ln.text, x + w / 2, y + 35 + i * 42);
     });
     return h;
   }
 
   // Standings tower: rivals named with item / spin state.
   function tower(ctx, x, y, w, title, rows, footer) {
-    var rowH = 33, h = 46 + rows.length * rowH + (footer ? 34 : 10);
+    var rowH = 40, h = 52 + rows.length * rowH + (footer ? 40 : 12);
     ctx.fillStyle = "#451a03";
     ctx.fillRect(x + w / 2 - 8, y + h, 16, 80);
-    ctx.fillStyle = "rgba(24,10,38,0.95)";
+    ctx.fillStyle = "rgba(255,251,235,0.97)";
     rr(ctx, x, y, w, h, 12); ctx.fill();
-    ctx.strokeStyle = "#fbbf24"; ctx.lineWidth = 3;
+    ctx.strokeStyle = "#d97706"; ctx.lineWidth = 4;
     rr(ctx, x, y, w, h, 12); ctx.stroke();
     ctx.textAlign = "left"; ctx.textBaseline = "middle";
-    ctx.font = "900 21px system-ui, sans-serif";
-    ctx.fillStyle = "#fde68a";
-    ctx.fillText(title, x + 12, y + 24);
+    ctx.font = "900 22px system-ui, sans-serif";
+    ctx.fillStyle = "#92400e";
+    ctx.fillText(title, x + 14, y + 27);
     rows.forEach(function (row, i) {
-      var ry = y + 46 + i * rowH + rowH / 2;
+      var ry = y + 52 + i * rowH + rowH / 2;
       if (row.hot) {
-        ctx.fillStyle = "rgba(251,191,36,0.30)";
+        ctx.fillStyle = "rgba(245,158,11,0.35)";
         rr(ctx, x + 6, ry - rowH / 2 + 2, w - 12, rowH - 4, 7); ctx.fill();
       }
       ctx.fillStyle = row.colour || "#e2e8f0";
-      ctx.beginPath(); ctx.arc(x + 24, ry, 9, 0, 7); ctx.fill();
-      ctx.font = "800 19px system-ui, sans-serif";
-      ctx.fillStyle = row.hot ? "#ffffff" : "#e7e5e4";
-      ctx.fillText(row.text, x + 44, ry);
+      ctx.beginPath(); ctx.arc(x + 26, ry, 11, 0, 7); ctx.fill();
+      ctx.font = "900 23px system-ui, sans-serif";
+      ctx.fillStyle = "#292524";
+      ctx.fillText(row.text, x + 48, ry);
     });
     if (footer) {
-      ctx.font = "900 19px system-ui, sans-serif";
-      ctx.fillStyle = "#fbbf24";
-      ctx.fillText(footer, x + 14, y + h - 18);
+      var fs = 21;
+      ctx.font = "900 " + fs + "px system-ui, sans-serif";
+      while (ctx.measureText(footer).width > w - 24 && fs > 13) {
+        fs -= 1; ctx.font = "900 " + fs + "px system-ui, sans-serif";
+      }
+      ctx.fillStyle = "#b45309";
+      ctx.fillText(footer, x + 14, y + h - 21);
     }
     return h;
   }
 
   // Minimap: alley loop, 3 gold toll-shortcut chords, dots.
   function minimap(ctx, x, y, w, h) {
-    ctx.fillStyle = "rgba(24,10,38,0.92)";
+    ctx.fillStyle = "rgba(255,251,235,0.95)";
     rr(ctx, x, y, w, h, 14); ctx.fill();
-    ctx.strokeStyle = "#fbbf24"; ctx.lineWidth = 3;
+    ctx.strokeStyle = "#d97706"; ctx.lineWidth = 3;
     rr(ctx, x, y, w, h, 14); ctx.stroke();
     var cx = x + w / 2, cy = y + h / 2;
     function pt(a, rad) {
       return [cx + Math.cos(a) * w * 0.38 * rad,
               cy + Math.sin(a) * h * 0.36 * rad];
     }
-    ctx.strokeStyle = "#e7e5e4"; ctx.lineWidth = 6; ctx.lineCap = "round";
+    ctx.strokeStyle = "#a8a29e"; ctx.lineWidth = 6; ctx.lineCap = "round";
     ctx.beginPath();
     for (var i = 0; i <= 40; i++) {
       var a = i / 40 * Math.PI * 2;
@@ -814,27 +827,31 @@
     ctx.scale(1, 0.62);
     ctx.font = "900 " + size + "px system-ui, sans-serif";
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.fillStyle = "rgba(15,10,30,0.55)";
-    ctx.fillText(text, 3, 4);
+    ctx.strokeStyle = "rgba(69,26,3,0.90)";
+    ctx.lineWidth = Math.max(3, size / 6); ctx.lineJoin = "round";
+    ctx.strokeText(text, 0, 0);
     ctx.fillStyle = colour;
     ctx.fillText(text, 0, 0);
     ctx.restore();
   }
 
   // Countdown gantry lights: 3 red, then green GO.
-  function countdownLights(ctx, x, y, lit) {
-    ctx.fillStyle = "rgba(24,10,38,0.95)";
-    rr(ctx, x - 152, y - 56, 304, 112, 18); ctx.fill();
-    ctx.strokeStyle = "#fbbf24"; ctx.lineWidth = 5;
-    rr(ctx, x - 152, y - 56, 304, 112, 18); ctx.stroke();
+  function countdownLights(ctx, x, y, lit, scale) {
+    var k = scale || 1;
+    ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+    ctx.fillStyle = "rgba(255,251,235,0.97)";
+    rr(ctx, -152, -56, 304, 112, 18); ctx.fill();
+    ctx.strokeStyle = "#d97706"; ctx.lineWidth = 5;
+    rr(ctx, -152, -56, 304, 112, 18); ctx.stroke();
     for (var i = 0; i < 3; i++) {
-      ctx.fillStyle = i < lit ? "#ef4444" : "rgba(255,255,255,0.16)";
-      ctx.beginPath(); ctx.arc(x - 86 + i * 86, y, 34, 0, 7); ctx.fill();
-      ctx.fillStyle = "#fffbeb";
+      ctx.fillStyle = i < lit ? "#ef4444" : "#d6d3d1";
+      ctx.beginPath(); ctx.arc(-86 + i * 86, 0, 34, 0, 7); ctx.fill();
+      ctx.fillStyle = i < lit ? "#ffffff" : "#78716c";
       ctx.font = "900 40px system-ui, sans-serif";
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.fillText(String(3 - i), x - 86 + i * 86, y + 1);
+      ctx.fillText(String(3 - i), -86 + i * 86, 1);
     }
+    ctx.restore();
   }
 
   window.GGP_RENDER = {

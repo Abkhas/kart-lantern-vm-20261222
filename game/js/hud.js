@@ -36,24 +36,24 @@
       ctx.fillStyle = lit
         ? (i >= 4 ? "#facc15" : i >= 2 ? "#fb923c" : "#f472b6")
         : "rgba(255,255,255,0.18)";
-      R.rr(ctx, 380 + i * 30, y + 13, 24, 22, 5); ctx.fill();
+      R.rr(ctx, 372 + i * 28, y + 13, 23, 22, 5); ctx.fill();
     }
     if (drift >= 0.92) {
       ctx.fillStyle = "#facc15";
-      ctx.font = "900 18px system-ui, sans-serif";
-      ctx.fillText("LET GO +27!", 562, y + 25);
+      ctx.font = "900 22px system-ui, sans-serif";
+      ctx.fillText("TIER 3 +27", 548, y + 25);
     } else if (drift >= 0.66) {
       ctx.fillStyle = "#fb923c";
       ctx.font = "900 21px system-ui, sans-serif";
-      ctx.fillText("TIER 2 +18", 568, y + 25);
+      ctx.fillText("TIER 2 +18", 548, y + 25);
     } else if (race.onOil) {
       ctx.fillStyle = "#fbbf24";
       ctx.font = "900 21px system-ui, sans-serif";
-      ctx.fillText("OIL BOOST", 568, y + 25);
+      ctx.fillText("OIL BOOST", 548, y + 25);
     } else if (race.message) {
       ctx.fillStyle = "#f9a8d4";
       ctx.font = "900 20px system-ui, sans-serif";
-      ctx.fillText(race.message, 568, y + 25);
+      ctx.fillText(race.message, 548, y + 25);
     }
     ctx.textAlign = "right";
     if (p.item !== null && p.item !== undefined) {
@@ -64,7 +64,7 @@
       ctx.fillStyle = it.hue;
       ctx.fillText(it.icon + " " + it.name, 1024 - 24, y + 25);
     }
-    ctx.font = "900 23px system-ui, sans-serif";
+    ctx.font = "900 26px system-ui, sans-serif";
     ctx.fillStyle = "#fffbeb";
     ctx.fillText(Math.round(p.speedKmh || 0) + " km/h", 1024 - 230, y + 25);
   }
