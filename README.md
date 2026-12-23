@@ -1,4 +1,4 @@
-# SOUPBOUND GP
+# LANTERN ALLEY GP
 
 [![make.fun · best-kart-racer-game-20261222-1600](https://make.fun/badge/best-kart-racer-game-20261222-1600.svg)](https://make.fun/bounty/best-kart-racer-game-20261222-1600?utm_source=github&utm_medium=readme&utm_campaign=best-kart-racer-game-20261222-1600)
 [![rank](https://make.fun/badge/best-kart-racer-game-20261222-1600/Abkhas/kart-lantern-vm-20261222/rank.svg)](https://make.fun/bounty/best-kart-racer-game-20261222-1600/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-kart-racer-game-20261222-1600)
@@ -22,10 +22,11 @@ with gold/silver/bronze medals = **864 medals**, **16
 distinct karts**, **12 items** with spin seconds on the
 table, **192 trophies**, **2 players** split-screen,
 3 laps. Every count is enumerated in `game/js/track.js` /
-`karts.js` / `items.js` and shown in-world: hero kart
-mid-transform over the gap, grid all 16 in 1.9s with
-shortcut/item proof cells, wrong-form loss + comeback
-item + 2P split cell, 1ST PLACE podium.
+`karts.js` / `items.js`. Every screenshot is a live
+gameplay frame on the road: lap-3 pack racing with the
+shortcut mouth glowing at the kerb and the leader spun
+on your soup, start grid all 16 in, the live pass past
+the spun leader, and the 1ST PLACE finish crossing.
 
 A bright cliff-harbour kart racer in plain
 HTML/CSS/JavaScript canvas: lighthouse, cranes, flooded
