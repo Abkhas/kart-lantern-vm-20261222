@@ -1,4 +1,4 @@
-// LANTERN ALLEY GP — true perspective chase-cam renderer, rich dusk.
+// LANTERN ALLEY GP — true perspective chase-cam renderer, bright dusk.
 // Every road strip, stall, coin and kart is projected from the real
 // race state: camera sits behind the player, world points are rotated
 // into camera space and divided by depth. No flat rear sprites, no
@@ -59,14 +59,14 @@
   }
 
   function skyAndTown(ctx, race, W, H, horizon) {
-    // Rich dusk: violet-teal sky melting to peach at the rooftops,
-    // low sun glow behind the market, first stars, lit windows.
+    // Bright clean dusk: clear blue-violet sky melting to peach at
+    // the rooftops, low sun glow behind the market, lit windows.
     var sky = ctx.createLinearGradient(0, 0, 0, horizon + 60);
-    sky.addColorStop(0, "#2b2a6e");
-    sky.addColorStop(0.38, "#6d4a9e");
-    sky.addColorStop(0.68, "#d96c7b");
-    sky.addColorStop(0.9, "#ffb37a");
-    sky.addColorStop(1, "#ffd9a0");
+    sky.addColorStop(0, "#4a5fc1");
+    sky.addColorStop(0.38, "#8e7cc3");
+    sky.addColorStop(0.68, "#f2a65a");
+    sky.addColorStop(0.9, "#ffc98a");
+    sky.addColorStop(1, "#ffe3b3");
     ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
     var sun = ctx.createRadialGradient(512, horizon - 6, 10, 512, horizon - 6, 430);
     sun.addColorStop(0, "rgba(255,236,180,0.95)");
@@ -75,16 +75,9 @@
     ctx.fillStyle = sun; ctx.fillRect(0, 0, W, horizon + 90);
     ctx.fillStyle = "#fff3cf";
     ctx.beginPath(); ctx.arc(512, horizon - 4, 46, Math.PI, 0); ctx.fill();
-    // Stars + dusk cloud bands (dark violet, peach-lit undersides).
-    ctx.fillStyle = "rgba(255,255,255,0.85)";
-    for (var st = 0; st < 46; st++) {
-      var stx = (st * 173) % W, sty = 58 + (st * 37) % 92;
-      ctx.globalAlpha = 0.25 + (st % 5) * 0.14;
-      ctx.fillRect(stx, sty, 2.4, 2.4);
-    }
-    ctx.globalAlpha = 1;
-    [[300, 92, 120], [660, 78, 140], [880, 112, 92]].forEach(function (cl) {
-      ctx.fillStyle = "rgba(64,42,110,0.72)";
+    // Two soft cloud bands only — clean sky, no star noise.
+    [[300, 92, 120], [700, 78, 140]].forEach(function (cl) {
+      ctx.fillStyle = "rgba(255,235,220,0.55)";
       ctx.beginPath();
       ctx.ellipse(cl[0], cl[1], cl[2], cl[2] * 0.2, 0, 0, 6.29); ctx.fill();
       ctx.fillStyle = "rgba(255,170,130,0.5)";
@@ -113,8 +106,8 @@
         x += bw + 8; i++;
       }
     }
-    skyline(horizon + 34, "rgba(58,38,96,0.88)", 29, "rgba(255,205,130,0.75)");
-    skyline(horizon + 58, "#3d2b5c", 97, "rgba(255,214,150,0.95)");
+    skyline(horizon + 34, "rgba(112,86,150,0.75)", 29, "rgba(255,225,170,0.8)");
+    skyline(horizon + 58, "#6b4a7a", 97, "rgba(255,230,180,0.95)");
     // Pagoda + rooftops on the horizon: dusk walls, glowing windows.
     ctx.fillStyle = "#7a4a72";
     ctx.fillRect(806, 150, 104, 112); ctx.fillRect(822, 96, 72, 58);
@@ -138,8 +131,8 @@
     // Ground plane: dusk market paving, plum-brown with warm lantern
     // reflections — the road and gold lane pop against it.
     var gnd = ctx.createLinearGradient(0, horizon, 0, H);
-    gnd.addColorStop(0, "#8a5a63"); gnd.addColorStop(0.35, "#6e4557");
-    gnd.addColorStop(1, "#4a2f47");
+    gnd.addColorStop(0, "#c98a7a"); gnd.addColorStop(0.35, "#a96a72");
+    gnd.addColorStop(1, "#7a4a63");
     ctx.fillStyle = gnd; ctx.fillRect(0, horizon, W, H - horizon);
     for (var pb = 0; pb < 7; pb++) {
       var py = horizon + 26 + pb * pb * 9 + (race.time * 90 % 34);
@@ -224,7 +217,7 @@
         band ? "#f7f3e8" : "#e63946");
       // Asphalt with depth banding so speed reads.
       quad(ctx, [[a.l.x, a.l.y], [a.r.x, a.r.y], [b.r.x, b.r.y], [b.l.x, b.l.y]],
-        band ? "#7787ad" : "#8494b8");
+        band ? "#93a5c9" : "#a3b4d4");
       // Golden owned lane: left half, from the fork sector onward.
       var dd = ((a.d % route.length) + route.length) % route.length;
       var laneHere = inAlley ||
@@ -508,11 +501,13 @@
       ctx.beginPath(); ctx.arc(0, -26, 72 + Math.sin(time * 6) * 3, 0, 6.29);
       ctx.fill(); ctx.stroke();
     }
-    if (label) { // ONE pill per kart, counter-rotated so it stays level
-      var text = k.spin > 0 ? "P" + k.pos + " VEX SPUN ON YOUR SOUP!" : label;
+    if (label) { // ONE short pill per kart, counter-rotated, level.
+      // Spun pill stays short: the soup pool + sideways kart prove
+      // causality in-scene; no centre banner sentence over the pack.
+      var text = k.spin > 0 ? "P" + k.pos + " VEX SPUN!" : label;
       ctx.save();
       ctx.rotate(-tilt);
-      ctx.font = "900 " + (k.spin > 0 ? 19 : 21) + "px system-ui, sans-serif";
+      ctx.font = "900 21px system-ui, sans-serif";
       var w = ctx.measureText(text).width + 26;
       ctx.fillStyle = k.spin > 0 ? "#e63946"
         : k.isPlayer ? "rgba(255,210,63,0.97)" : "rgba(181,23,158,0.97)";

@@ -1,6 +1,7 @@
 // LANTERN ALLEY GP — pay 8 coins for the toll-alley cut or lose 6s to
-// Madame Vex on the hairpin: 16 circuits, 4 cups, 48 priced shortcuts,
-// 192 named corners, 12 karts, 12 items, 3 laps, 24 item boxes, 72
+// Madame Vex on the hairpin: 16 circuits, 8 cups, 64 route lines, 48
+// priced shortcuts, 192 named corners, 12 karts, 12 items, 104
+// trophies, local 2P, 3 laps, 24 item boxes, 72
 // coins, 36 daylight-market stalls, drift boost and comeback items.
 // Every toll paid paints the gold lane and drops a persistent,
 // lap-flagged soup slick that stays all race and can spin anyone.

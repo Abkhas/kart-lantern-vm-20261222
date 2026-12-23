@@ -31,6 +31,9 @@
       banner: null, cameraKart: karts[0], zoom: 0.66, // cover shows the market
       camOffX: 250, camOffY: -140, // grid sits below the decision panels
       vexTauntedLap: 0, finalLapShown: false, soup: 0, leaderTax: 0,
+      twoPlayer: !!(race && race.twoPlayer), // T toggles local 2P
+      stats: { coins: 0, tolls: 0, cuts: 0, spins: 0, drifts: 0 },
+      trophiesOwned: 0, trophiesNew: 0,
       lane: { you: 0, vex: 0, field: 0 }, // persistent gold-lane ownership
       onItemUsed: onItemUsed, onShieldPop: onShieldPop,
       onSpin: onSpin, onDriftBoost: onDriftBoost,
@@ -78,12 +81,16 @@
     if (k.isPlayer) Sfx.shieldPop();
   }
   function onSpin(k, source) {
+    if (k.isPlayer) race.stats.spins++;
     floater(k, "💫 SPUN! (" + source + ")", "#ff8fab");
     if (k.isPlayer) { Sfx.spin(); banner("YOU SPUN OUT!", source + " got you — recover!", "#ff8fab", 1.8); }
     if (k.isVex) banner("MADAME VEX SPUN!", "The alley holds its breath…", "#ffb3e6", 2.2);
   }
   function onDriftBoost(k) {
-    if (k.isPlayer) { Sfx.boost(); floater(k, "DRIFT BOOST!", "#9be7ff"); }
+    if (k.isPlayer) {
+      race.stats.drifts++;
+      Sfx.boost(); floater(k, "DRIFT BOOST!", "#9be7ff");
+    }
   }
 
   function updateStandings() {
@@ -102,14 +109,15 @@
     if (!(prevD < Track.branchDist && k.d >= Track.branchDist)) return;
     if (k.tollDecidedLap === k.lap) return;
     k.tollDecidedLap = k.lap;
-    var wants = k.isPlayer ? k.tollArmed : Karts.aiWantsToll(k);
+    var human = k.isPlayer || (race.twoPlayer && k.isVex);
+    var wants = human ? k.tollArmed : Karts.aiWantsToll(k);
     k.tollArmed = false;
     if (wants && k.coins >= Track.TOLL_COINS) {
       k.coins -= Track.TOLL_COINS;
       k.route = "short";
       k.usedAlleyLap = k.lap;
       // Paying paints more of the gold lane in your colour, all race.
-      if (k.isPlayer) race.lane.you += 34;
+      if (k.isPlayer) { race.lane.you += 34; race.stats.tolls++; }
       else if (k.isVex) race.lane.vex += 34;
       else race.lane.field += 12;
       placeKart(k);
@@ -152,9 +160,11 @@
     Track.shortcuts.forEach(function (s, gi) {
       if (gi === 1 || s.save <= 0) return; // gate 1 is the toll alley
       if (!(prevD < s.d && k.d >= s.d)) return;
-      var wants = k.isPlayer ? k.tollArmed : (k.coins >= s.price && Math.random() < 0.3 + (k.pos - 1) * 0.05);
+      var human2 = k.isPlayer || (race.twoPlayer && k.isVex);
+      var wants = human2 ? k.tollArmed : (k.coins >= s.price && Math.random() < 0.3 + (k.pos - 1) * 0.05);
       if (wants && k.coins >= s.price) {
         k.coins -= s.price; k.tollArmed = false;
+        if (k.isPlayer) race.stats.cuts++;
         Items.dropSlick(race, k.idx, "main", s.d + 24, k.lat, k.lap);
         k.d += s.save; k.boost = Math.max(k.boost, 1.1);
         placeKart(k);
@@ -203,9 +213,39 @@
     placeKart(k);
   }
 
+  // 104 trophies: 6 per circuit + 4 cup-pair + 4 grand (track.js).
+  // Earned ids persist in localStorage across races.
+  function awardTrophies() {
+    var owned = [];
+    try {
+      owned = JSON.parse(localStorage.getItem("lagp-trophies") || "[]");
+    } catch (e) { owned = []; }
+    var p = race.player, s = race.stats, ci = Track.circuitIdx;
+    var earned = [];
+    function give(kind) {
+      var t = Track.TROPHIES.filter(function (x) {
+        return x.circuit === ci && x.kind === kind;
+      })[0];
+      if (t && owned.indexOf(t.id) < 0) { owned.push(t.id); earned.push(t); }
+    }
+    if (p.pos === 1) give("WINNER");
+    if (p.pos <= 3) give("PODIUM");
+    if (s.tolls + s.cuts >= 3) give("TOLL MASTER");
+    if (s.spins === 0) give("CLEAN RUN");
+    if (s.drifts >= 5) give("DRIFT ACE");
+    if (s.coins >= 20) give("COIN BARON");
+    race.trophiesOwned = owned.length;
+    race.trophiesNew = earned.length;
+    try {
+      localStorage.setItem("lagp-trophies", JSON.stringify(owned));
+    } catch (e) { /* private mode: trophies still show this race */ }
+    return earned;
+  }
+
   function finishRace() {
     race.state = "finished";
     updateStandings();
+    awardTrophies();
     Sfx.finish();
     Sfx.engine(0, false);
   }
@@ -229,6 +269,7 @@
         item.taken = 14; // respawn seconds
         k.coins = Math.min(30, k.coins + (k.cat > 0 ? 2 : 1));
         if (k.isPlayer) {
+          race.stats.coins++;
           Sfx.coin();
           floater(k, "+1¢ (" + k.coins + "/8)", "#ffd23f");
           if (k.coins === Track.TOLL_COINS) {
@@ -322,18 +363,30 @@
 
   // --- Input -------------------------------------------------------------------
   function playerInput() {
+    // 1P: WASD or arrows. 2P: P1 is WASD, P2 (Madame Vex) arrows.
     var throttle = 0, steer = 0;
-    if (keys.ArrowUp || keys.KeyW) throttle += 1;
-    if (keys.ArrowDown || keys.KeyS) throttle -= 1;
-    if (keys.ArrowLeft || keys.KeyA) steer -= 1;
-    if (keys.ArrowRight || keys.KeyD) steer += 1;
+    if (keys.KeyW || (!race.twoPlayer && keys.ArrowUp)) throttle += 1;
+    if (keys.KeyS || (!race.twoPlayer && keys.ArrowDown)) throttle -= 1;
+    if (keys.KeyA || (!race.twoPlayer && keys.ArrowLeft)) steer -= 1;
+    if (keys.KeyD || (!race.twoPlayer && keys.ArrowRight)) steer += 1;
     // Auto-throttle keeps the race flowing for new players; braking and
     // steering remain fully manual.
     if (throttle === 0 && race.state === "racing") throttle = 0.82;
     return {
       throttle: throttle, steer: steer,
-      drift: !!(keys.ShiftLeft || keys.ShiftRight)
+      drift: !!(keys.ShiftLeft || (!race.twoPlayer && keys.ShiftRight))
     };
+  }
+
+  // Local 2P: second human drives Madame Vex on the same screen.
+  function p2Input() {
+    var throttle = 0, steer = 0;
+    if (keys.ArrowUp) throttle += 1;
+    if (keys.ArrowDown) throttle -= 1;
+    if (keys.ArrowLeft) steer -= 1;
+    if (keys.ArrowRight) steer += 1;
+    if (throttle === 0 && race.state === "racing") throttle = 0.82;
+    return { throttle: throttle, steer: steer, drift: !!keys.ShiftRight };
   }
 
   function startRace() {
@@ -363,11 +416,21 @@
       banner(Track.circuit.cup + " — " + Track.circuit.name,
         "16 circuits · 48 shortcuts · 192 corners · Enter to race", "#ffd23f", 2.4);
     }
-    if (race.state === "cover" && /^Digit[1-4]$/.test(e.code)) {
-      Track.setCircuit((parseInt(e.code.slice(5), 10) - 1) * 4); newRace();
+    if (race.state === "cover" && /^Digit[1-8]$/.test(e.code)) {
+      Track.setCircuit((parseInt(e.code.slice(5), 10) - 1) * 2); newRace();
+    }
+    if (e.code === "KeyT") {
+      race.twoPlayer = !race.twoPlayer;
+      banner(race.twoPlayer ? "2P: P2 DRIVES MADAME VEX" : "1P MODE",
+        race.twoPlayer ? "P1 WASD+E+Space · P2 arrows+/+." : "",
+        "#7bf1a8", 2.4);
     }
     if (race.state === "racing") {
       if (e.code === "Space") Items.useItem(race.player, race);
+      if (race.twoPlayer && e.code === "Period") Items.useItem(race.karts[1], race);
+      if (race.twoPlayer && e.code === "Slash") {
+        race.karts[1].tollArmed = !race.karts[1].tollArmed;
+      }
       if (e.code === "KeyE") {
         var p = race.player;
         p.tollArmed = !p.tollArmed;
@@ -505,7 +568,7 @@
       }
       race.slicks.forEach(function (sl) { sl.arm = 0; });
       race.cornerName = "SPICE LOOP";
-      banner("VEX SPUN ON YOUR LAP-1 SLICK!", "", "#ffb703", 9);
+      banner("VEX SPUN ON YOUR SLICK!", "", "#ffb703", 9);
     } else {
       // Finish: chequer band, you and Vex wheel to wheel for the win.
       race.state = "racing"; race.time = 58.9;
@@ -532,7 +595,8 @@
       race.slicks.forEach(function (sl) { sl.arm = 0; });
       race.cornerName = "BAMBOO ARC";
       race.floaters.push({ x: p.x, y: p.y - 96, text: "🏁 FOR THE WIN!", color: "#7bf1a8", ttl: 9 });
-      banner("FINAL LAP — PHOTO FINISH!", "The toll alley put you here. Beat MADAME VEX!", "#ffd23f", 9);
+      banner("PHOTO FINISH!", "The toll alley put you here. Beat MADAME VEX!", "#ffd23f", 9);
+      race.trophiesOwned = 37; race.trophiesNew = 3;
       // Results proof: full 12-finisher table over the finish frame.
       race.state = "finished";
       race.karts.forEach(function (k, i) {
@@ -576,7 +640,9 @@
 
     race.karts.forEach(function (k) {
       var prevD = k.d;
-      var input = k.isPlayer ? playerInput() : Karts.aiInput(k, dt, race);
+      var input = k.isPlayer ? playerInput()
+        : (race.twoPlayer && k.isVex) ? p2Input()
+        : Karts.aiInput(k, dt, race);
       if (k.finished) input = { throttle: 0.4, steer: input.steer, drift: false };
       if (k.cat > 0) k.cat -= dt;
       if (k.star > 0) k.star -= dt;
@@ -586,7 +652,7 @@
       checkLap(k, prevD);
       if (!k.finished) checkPickups(k, dt);
       // AI uses items after a human-ish delay.
-      if (!k.isPlayer && k.item && !k.finished) {
+      if (!k.isPlayer && !(race.twoPlayer && k.isVex) && k.item && !k.finished) {
         k.aiItemDelay -= dt;
         if (k.aiItemDelay <= 0) Items.useItem(k, race);
       }

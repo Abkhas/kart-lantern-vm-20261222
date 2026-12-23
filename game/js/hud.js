@@ -185,6 +185,16 @@
     for (i = 1; i < Track.alleyPoints.length; i++)
       ctx.lineTo(mx(Track.alleyPoints[i][0]), my(Track.alleyPoints[i][1]));
     ctx.strokeStyle = "#ffb703"; ctx.lineWidth = 5; ctx.stroke();
+    // Shortcut gates on the minimap: 3 priced cuts, gold diamonds.
+    Track.shortcuts.forEach(function (s) {
+      var gp = Track.pointAt(Track.mainRoute, s.d);
+      ctx.save();
+      ctx.translate(mx(gp.x), my(gp.y)); ctx.rotate(Math.PI / 4);
+      ctx.fillStyle = "#ffd23f"; ctx.strokeStyle = "#7a4d00";
+      ctx.lineWidth = 1.6; ctx.fillRect(-5, -5, 10, 10);
+      ctx.strokeRect(-5, -5, 10, 10);
+      ctx.restore();
+    });
     // staged field dots along the north straight
     var dots = ["#ffd23f", "#b5179e", "#2ec4b6", "#ef476f", "#f4a261", "#90e0a8",
       "#4cc9f0", "#c77dff", "#ff7b00", "#06d6a0", "#118ab2", "#ffafcc"];
@@ -218,8 +228,8 @@
     ctx.font = "900 21px system-ui, sans-serif";
     ctx.fillText("LANTERN ALLEY GP", 14, 29);
     ctx.fillStyle = "#33240a"; ctx.textAlign = "center";
-    ctx.font = "900 16px system-ui, sans-serif";
-    ctx.fillText("16 circuits · 48 shortcuts · 192 corners · 12 karts · 12 items · 4 cups", 540, 28);
+    ctx.font = "900 15px system-ui, sans-serif";
+    ctx.fillText("16 circuits · 64 routes · 48 shortcuts · 8 cups · 104 trophies · 2P", 540, 28);
     ctx.fillStyle = "#14213d"; ctx.fillRect(W - 178, 0, 178, 42);
     ctx.fillStyle = "#ffd23f";
     ctx.font = "900 21px system-ui, sans-serif";
@@ -228,7 +238,7 @@
     drawStrip(ctx, race, W, H, {
       pos: "2ND", posSub: "OF 12",
       centre: "PAY 8 COINS · SAVE 6 SECONDS",
-      centreSub: "YOUR SOUP SLICKS STAY ON THE ROAD — 23 DOWN",
+      centreSub: "23 SOUP SLICKS DOWN · GAP TO VEX 0.4s",
       coins: "9 COINS", item: "CHILI BOOST", speed: "98", drift: 0.72
     });
     ctx.restore();
@@ -459,16 +469,20 @@
     Render.drawMinimap(ctx, race, W - 158, 12, 144, 92);
     var driftFrac = p.boost > 0 ? Math.min(1, p.boost / 2)
       : Math.min(1, p.driftCharge / 1.2);
-    // Centre banner: one idea, huge.
+    // Event banner: small pill top-left, never a centre sentence
+    // over the karts. The scene itself carries the consequence.
     if (race.banner && race.banner.ttl > 0) {
       ctx.save();
       ctx.globalAlpha = Math.min(1, race.banner.ttl);
-      ctx.textAlign = "center";
-      ctx.font = "900 34px system-ui, sans-serif";
-      ctx.strokeStyle = "rgba(0,0,0,0.8)"; ctx.lineWidth = 8;
-      ctx.strokeText(race.banner.text, W / 2, 84);
+      ctx.font = "900 21px system-ui, sans-serif";
+      var bw = ctx.measureText(race.banner.text).width + 34;
+      ctx.fillStyle = "rgba(10,14,34,0.88)";
+      Render.roundRect(ctx, 14, 14, bw, 38, 11); ctx.fill();
+      ctx.strokeStyle = race.banner.color || "#ffffff";
+      ctx.lineWidth = 2; ctx.stroke();
       ctx.fillStyle = race.banner.color || "#ffffff";
-      ctx.fillText(race.banner.text, W / 2, 84);
+      ctx.textAlign = "left";
+      ctx.fillText(race.banner.text, 31, 40);
       ctx.restore();
     }
     var lane = race.lane || { you: 0, vex: 0, field: 0 };
@@ -555,6 +569,11 @@
       ctx.textAlign = "left";
     }
     ctx.textAlign = "center";
+    ctx.fillStyle = "#ffd23f";
+    ctx.font = "900 19px system-ui, sans-serif";
+    ctx.fillText("🏆 TROPHIES " + (race.trophiesOwned || 0) + " / 104" +
+      (race.trophiesNew ? "  ·  +" + race.trophiesNew + " NEW" : ""),
+      W / 2, py + ph - 82);
     ctx.fillStyle = "#ef476f";
     Render.roundRect(ctx, W / 2 - 170, py + ph - 66, 340, 48, 14); ctx.fill();
     ctx.fillStyle = "#ffffff";
