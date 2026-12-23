@@ -1,118 +1,79 @@
-/* LANTERN ALLEY GP — page shell. The game itself is one 1024×640 canvas;
-   this file only frames it, scales it, and shows touch controls. */
+/* MAGNET PIER GP — page shell. The game itself is one
+   1024x640 canvas; this file only frames it, scales it,
+   and shows touch controls. */
 :root {
-  --night: #bfe8f7;
-  --gold: #ffb703;
-  --ink: #fff3d6;
+  --harbour: #0e2c47;
+  --gold: #ffd166;
 }
-
 * { box-sizing: border-box; }
-
 html, body {
   margin: 0;
   padding: 0;
-  min-height: 100%;
-  background:
-    radial-gradient(1100px 620px at 50% 18%, #fff3d6 0%, var(--night) 62%),
-    var(--night);
-  color: var(--ink);
+  background: linear-gradient(180deg, #7fd1e8, #14607e);
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-}
-
-#stage {
   min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  padding: 14px;
 }
-
-canvas#game {
-  width: min(1024px, 98vw, calc((100vh - 90px) * 1.6));
+#stage {
+  max-width: 1024px;
+  margin: 0 auto;
+  padding: 10px;
+}
+#game {
+  display: block;
+  width: 100%;
   height: auto;
   aspect-ratio: 1024 / 640;
-  border: 3px solid rgba(255, 183, 71, 0.65);
-  border-radius: 16px;
-  box-shadow:
-    0 24px 70px rgba(0, 0, 0, 0.65),
-    0 0 44px rgba(255, 150, 60, 0.22);
-  background: #141a33;
+  background: #7fd1e8;
+  border-radius: 14px;
+  box-shadow: 0 18px 48px rgba(10, 32, 52, 0.45);
   touch-action: none;
-  cursor: pointer;
 }
-
 #fallback {
-  max-width: 1024px;
-  margin: 0;
-  text-align: center;
-  font-size: 14px;
+  color: #ffffff;
+  background: rgba(10, 32, 52, 0.82);
+  border-radius: 10px;
+  padding: 12px 16px;
   line-height: 1.5;
-  color: #c9d4f5;
+  font-size: 15px;
 }
-
-#fallback strong { color: var(--gold); }
-
-kbd {
-  background: #1d2440;
-  border: 1px solid #4a5685;
-  border-bottom-width: 3px;
-  border-radius: 5px;
-  padding: 0 6px;
-  font-family: inherit;
-  font-weight: 700;
-  color: #fff;
+#fallback kbd {
+  background: #ffffff;
+  color: var(--harbour);
+  border-radius: 4px;
+  padding: 1px 6px;
+  font-weight: 800;
 }
-
-/* Touch controls: hidden on desktop, shown on coarse pointers. */
 #touch {
   display: none;
-  width: min(1024px, 98vw);
   justify-content: space-between;
   gap: 12px;
+  margin-top: 10px;
 }
-
-#touch .cluster { display: flex; gap: 8px; flex-wrap: wrap; }
-#touch .cluster.right { justify-content: flex-end; }
-
+#touch .cluster {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
 #touch button {
-  min-width: 58px;
-  min-height: 52px;
-  padding: 8px 12px;
-  border-radius: 14px;
-  border: 2px solid rgba(255, 214, 150, 0.6);
-  background: rgba(18, 24, 52, 0.92);
-  color: #fff3d6;
-  font: 800 15px system-ui, sans-serif;
+  border: 0;
+  border-radius: 12px;
+  padding: 16px 20px;
+  font-size: 17px;
+  font-weight: 900;
+  color: var(--harbour);
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 6px 18px rgba(10, 32, 52, 0.35);
+  cursor: pointer;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
 }
-
-#touch button:active { background: #2c3768; }
-#touch button.toll {
+#touch button.latch {
   background: var(--gold);
-  border-color: #fff0c2;
-  color: #3a2403;
 }
-
-/* Staged screenshot mode (?shot=1..4): canvas fills the frame exactly,
-   so a 1024×640 capture is pixel-for-pixel the game. */
-body.shot #stage { padding: 0; gap: 0; min-height: 100vh; }
-body.shot #fallback, body.shot #touch { display: none; }
-body.shot canvas#game {
-  position: fixed;
-  inset: 0;
-  width: 100vw;
-  height: 100vh;
-  aspect-ratio: auto;
-  border: none;
-  border-radius: 0;
-  box-shadow: none;
+#touch button:active {
+  transform: translateY(2px);
 }
-
 @media (pointer: coarse) {
   #touch { display: flex; }
-  #fallback { font-size: 12px; }
 }

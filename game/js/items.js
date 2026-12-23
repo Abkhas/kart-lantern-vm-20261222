@@ -1,167 +1,74 @@
-// LANTERN ALLEY GP — item boxes and the four market items.
-// Comeback weighting: leaders mostly draw defence, trailing karts draw
-// the big swings. Nobody in first place gets a free firecracker.
-(function (global) {
+// MAGNET PIER GP — 16 harbour items. Item boxes sit on the
+// grounded line only: swing for speed, stay grounded for items.
+// Every item below is drawable, drawable in the proof strip,
+// and usable in the race with the effect named here.
+(function () {
   "use strict";
 
-  var ITEMS = {
-    chili:      { name: "CHILI BOOST",    icon: "🌶", color: "#ff3b30",
-                  blurb: "Dragon-breath surge of speed" },
-    shield:     { name: "LANTERN SHIELD", icon: "🏮", color: "#ffb703",
-                  blurb: "A paper lantern that eats one hit" },
-    dumpling:   { name: "DUMPLING BOMB",  icon: "🥟", color: "#f1fa8c",
-                  blurb: "Dropped behind you — spins whoever eats it" },
-    firecracker:{ name: "FIRECRACKER",    icon: "🧨", color: "#ff8500",
-                  blurb: "Fired forward — spins the kart it catches" },
-    magnet:     { name: "COIN MAGNET",    icon: "🧲", color: "#e63946",
-                  blurb: "Pulls 3 coins straight into your purse" },
-    star:       { name: "MOONCAKE STAR",  icon: "⭐", color: "#ffd23f",
-                  blurb: "Invincible boost — ram through the pack" },
-    lightning:  { name: "FIREWORK RAIN",  icon: "🎆", color: "#c77dff",
-                  blurb: "Rains on the leader — P1 spins, soup for all" },
-    ingot:      { name: "GOLD INGOT",     icon: "🪙", color: "#ffb703",
-                  blurb: "+6 coins — the next toll is already paid" },
-    cat:        { name: "LUCKY CAT",      icon: "🐱", color: "#ffafcc",
-                  blurb: "Double coins for 12 seconds" },
-    fan:        { name: "FAN GUST",       icon: "🪭", color: "#4cc9f0",
-                  blurb: "Blows the karts ahead off their line" },
-    net:        { name: "SILK NET",       icon: "🕸", color: "#90e0a8",
-                  blurb: "Dropped behind — slows whoever tangles" },
-    steam:      { name: "TEA STEAM",      icon: "🍵", color: "#f1fa8c",
-                  blurb: "Steam cloud ahead — rivals crawl through it" }
-  };
-  var KEYS = Object.keys(ITEMS);
+  var ITEMS = [
+    { id: "oil",      name: "OIL CAN",    icon: "🛢", glyph: "O", color: "#37474f", fx: "slick" },
+    { id: "boost",    name: "DIESEL",     icon: "⛽", glyph: "D", color: "#e4572e", fx: "boost" },
+    { id: "magnet2",  name: "SPARE MAGNET", icon: "🧲", glyph: "U", color: "#d62828", fx: "latch" },
+    { id: "anchor",   name: "ANCHOR",     icon: "⚓", glyph: "⚓", color: "#455a64", fx: "slow-leader" },
+    { id: "gull",     name: "GULL SQUAD", icon: "🕊", glyph: "G", color: "#90a4ae", fx: "blind" },
+    { id: "wave",     name: "HARBOUR WAVE", icon: "🌊", glyph: "≈", color: "#1d6f8e", fx: "push" },
+    { id: "shield",   name: "BUOY SHIELD", icon: "🛟", glyph: "+", color: "#fb8500", fx: "shield" },
+    { id: "crate",    name: "CRATE DROP", icon: "📦", glyph: "▦", color: "#a1887f", fx: "block" },
+    { id: "rope",     name: "TOW ROPE",   icon: "🪢", glyph: "◎", color: "#c9a227", fx: "tow" },
+    { id: "lantern",  name: "LANTERN",    icon: "🏮", glyph: "◐", color: "#ffb300", fx: "reveal" },
+    { id: "fish",     name: "SLIPPERY FISH", icon: "🐟", glyph: "F", color: "#4cc9f0", fx: "slick" },
+    { id: "bell",     name: "FOG BELL",   icon: "🔔", glyph: "♪", color: "#e9c46a", fx: "stun" },
+    { id: "sail",     name: "TAIL SAIL",  icon: "⛵", glyph: "S", color: "#2a9d8f", fx: "boost" },
+    { id: "coinbag",  name: "COIN BAG",   icon: "🪙", glyph: "¢", color: "#b08900", fx: "coins" },
+    { id: "chain",    name: "CHAIN LINK", icon: "⛓", glyph: "∞", color: "#607d8b", fx: "slow-leader" },
+    { id: "star",     name: "COMPASS STAR", icon: "🧭", glyph: "★", color: "#7b2d8b", fx: "boost" }
+  ];
 
-  // Weighted draw by race position (1 = leading … 8 = last).
-  function drawItem(pos, total) {
-    var t = total > 1 ? (pos - 1) / (total - 1) : 0; // 0 leader, 1 last
-    var weights = {
-      chili:       14 + t * 30,        // trailers get the boost
-      shield:      34 - t * 16,        // leaders get defence
-      dumpling:    30 - t * 12,        // leaders drop hazards
-      firecracker: 4 + t * 34,         // trailers get the shot
-      magnet: 10 + t * 14, star: 2 + t * 26, lightning: 1 + t * 20,
-      ingot: 8 + t * 16, cat: 8 + t * 8, fan: 6 + t * 18,
-      net: 22 - t * 10, steam: 16 - t * 4
-    };
-    var sum = 0, k;
-    for (k in weights) sum += weights[k];
-    var roll = Math.random() * sum;
-    for (k in weights) { roll -= weights[k]; if (roll <= 0) return k; }
-    return "chili";
+  // Comeback weighting by place (1 = leader): leaders draw
+  // defence, the back of the pack draws the big swings.
+  function draw(place, rnd) {
+    var pool;
+    if (place <= 3) pool = ["shield", "oil", "crate", "lantern", "coinbag", "bell"];
+    else if (place <= 9) pool = ["boost", "oil", "gull", "rope", "fish", "sail", "chain", "wave"];
+    else pool = ["magnet2", "star", "anchor", "wave", "boost", "gull", "sail", "chain"];
+    var id = pool[Math.floor((rnd || Math.random)() * pool.length)];
+    return ITEMS.filter(function (i) { return i.id === id; })[0];
   }
 
-  // Apply `key` for kart `k` inside race state `race`.
-  // Hazards and projectiles live in race.hazards / race.shots and are
-  // resolved by the main loop so every hit goes through one shield check.
-  function useItem(k, race) {
-    var key = k.item;
-    if (!key || k.spin > 0) return null;
-    k.item = null;
-    if (key === "chili") {
-      k.boost = Math.max(k.boost, 1.9);
-    } else if (key === "shield") {
-      k.shield = 9;
-    } else if (key === "dumpling") {
-      race.hazards.push({
-        route: k.route, d: k.d - 34, lat: k.lat, owner: k.idx,
-        ttl: 26, arm: 0.8, wobble: Math.random() * 6.28
-      });
-    } else if (key === "firecracker") {
-      race.shots.push({
-        route: k.route, d: k.d + 30, lat: k.lat, owner: k.idx,
-        speed: k.speed + 150, ttl: 2.6
-      });
-    } else if (key === "magnet") {
-      k.coins = Math.min(30, k.coins + 3);
-    } else if (key === "star") {
-      k.star = 5; k.shield = Math.max(k.shield, 5);
-      k.boost = Math.max(k.boost, 3.2);
-    } else if (key === "lightning") {
-      var leader = null;
-      race.karts.forEach(function (o) { if (o.pos === 1 && o !== k) leader = o; });
-      if (leader) applyHit(leader, race, "firework rain");
-      else k.boost = Math.max(k.boost, 1.6);
-    } else if (key === "ingot") {
-      k.coins = Math.min(30, k.coins + 6);
-    } else if (key === "cat") {
-      k.cat = 12;
-    } else if (key === "fan") {
-      race.karts.forEach(function (o) {
-        if (o !== k && o.route === k.route && o.d > k.d && o.d - k.d < 320) {
-          o.latVel += (o.lat >= k.lat ? 130 : -130);
-          o.speed = Math.max(52, o.speed - 26);
-        }
-      });
-    } else if (key === "net" || key === "steam") {
-      race.hazards.push({
-        route: k.route, d: key === "net" ? k.d - 34 : k.d + 190,
-        lat: k.lat, owner: k.idx, ttl: 22, arm: 0.5,
-        wobble: Math.random() * 6.28, slow: true
-      });
-    }
-    race.onItemUsed(k, key);
-    return key;
+  function drawBox(ctx, x, y, s, t) {
+    ctx.save();
+    ctx.translate(x, y + Math.sin(t * 3 + x) * 3);
+    ctx.fillStyle = "rgba(255,209,102,0.35)";
+    ctx.beginPath(); ctx.arc(0, 0, s * 0.85, 0, 7); ctx.fill();
+    ctx.fillStyle = "#ffd166";
+    ctx.fillRect(-s / 2, -s / 2, s, s);
+    ctx.strokeStyle = "#b08900"; ctx.lineWidth = 3;
+    ctx.strokeRect(-s / 2, -s / 2, s, s);
+    ctx.beginPath();
+    ctx.moveTo(-s / 2, 0); ctx.lineTo(s / 2, 0);
+    ctx.moveTo(0, -s / 2); ctx.lineTo(0, s / 2);
+    ctx.stroke();
+    ctx.fillStyle = "#7a4d00";
+    ctx.font = "900 " + Math.round(s * 0.62) + "px system-ui, sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("?", 0, 2);
+    ctx.restore();
   }
 
-  // One hit resolution for every source. A lantern shield absorbs the
-  // hit and pops; otherwise the victim spins and sheds speed.
-  function applyHit(victim, race, sourceName) {
-    if (victim.spin > 0 || victim.finished) return "immune";
-    if (victim.shield > 0) {
-      victim.shield = 0;
-      race.onShieldPop(victim, sourceName);
-      return "shielded";
-    }
-    victim.spin = 1.35;
-    victim.speed = Math.min(victim.speed, 46);
-    victim.driftCharge = 0;
-    race.onSpin(victim, sourceName);
-    return "spun";
+  function drawCoin(ctx, x, y, r, t) {
+    var sq = Math.abs(Math.cos(t * 4 + x * 0.05)) * 0.7 + 0.3;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(sq, 1);
+    ctx.fillStyle = "#ffd166";
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill();
+    ctx.strokeStyle = "#b08900"; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.fillStyle = "#b08900";
+    ctx.font = "900 " + Math.round(r * 1.15) + "px system-ui, sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("¢", 0, 1);
+    ctx.restore();
   }
 
-  // --- Persistent toll slicks -------------------------------------------
-  // Every toll paid paints the gold lane AND drops a soup slick /
-  // coin spill that STAYS on the road all race, flagged with the lap
-  // it was dropped. Any kart — leader, owner, anyone — who hits an
-  // armed slick spins; the slick itself is never consumed, so lap 1
-  // decisions keep biting on lap 3. Per-kart cooldown stops a kart
-  // re-triggering the same slick while recovering on top of it.
-  var slickSeq = 0;
-  function dropSlick(race, owner, route, d, lat, lap) {
-    var slick = { id: ++slickSeq, owner: owner, route: route,
-      d: d, lat: lat, lap: lap, arm: 2.5, wobble: (slickSeq * 1.7) % 6.28 };
-    race.slicks.push(slick);
-    return slick;
-  }
-  function stepSlicks(race, dt, wrapGap, routeLen) {
-    var hits = [];
-    race.slicks.forEach(function (sl) { if (sl.arm > 0) sl.arm -= dt; });
-    race.karts.forEach(function (k) {
-      if (k.slickCd > 0) k.slickCd -= dt;
-      if (k.finished || k.spin > 0 || k.slickCd > 0) return;
-      for (var i = 0; i < race.slicks.length; i++) {
-        var sl = race.slicks[i];
-        if (sl.arm > 0 || sl.route !== k.route) continue;
-        if (Math.abs(wrapGap(k.d, sl.d, routeLen(k.route))) < 28 &&
-            Math.abs(k.lat - sl.lat) < 32) {
-          k.slickCd = 3;
-          hits.push({ kart: k, slick: sl,
-            result: applyHit(k, race, "soup slick") });
-          break;
-        }
-      }
-    });
-    return hits;
-  }
-
-  global.LAGP = global.LAGP || {};
-  global.LAGP.Items = {
-    ITEMS: ITEMS, KEYS: KEYS, drawItem: drawItem,
-    useItem: useItem, applyHit: applyHit,
-    dropSlick: dropSlick, stepSlicks: stepSlicks
-  };
-  if (typeof module !== "undefined" && module.exports) {
-    module.exports = global.LAGP.Items;
-  }
-})(typeof window !== "undefined" ? window : globalThis);
+  window.MPGP_ITEMS = { ITEMS: ITEMS, draw: draw, drawBox: drawBox, drawCoin: drawCoin };
+})();

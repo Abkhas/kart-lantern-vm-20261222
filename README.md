@@ -1,108 +1,97 @@
-# LANTERN ALLEY GP
+# MAGNET PIER GP
 
 [![make.fun · best-kart-racer-game-20261222-1600](https://make.fun/badge/best-kart-racer-game-20261222-1600.svg)](https://make.fun/bounty/best-kart-racer-game-20261222-1600?utm_source=github&utm_medium=readme&utm_campaign=best-kart-racer-game-20261222-1600)
 [![rank](https://make.fun/badge/best-kart-racer-game-20261222-1600/Abkhas/kart-lantern-vm-20261222/rank.svg)](https://make.fun/bounty/best-kart-racer-game-20261222-1600/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-kart-racer-game-20261222-1600)
 [![reward](https://make.fun/badge/best-kart-racer-game-20261222-1600/Abkhas/kart-lantern-vm-20261222/reward.svg)](https://make.fun/bounty/best-kart-racer-game-20261222-1600?utm_source=github&utm_medium=readme&utm_campaign=best-kart-racer-game-20261222-1600)
 
-**Pay 8 coins for the toll-alley cut or lose 6s to Madame Vex on the hairpin** —
-16 circuits in 4 cups, 48 priced shortcuts, 192 named corners, 12 karts,
-12 comeback items, 3 laps, 24 item boxes, 72 coins, 36 daylight-market
-stalls and drift boost. Press `C` on the cover to cycle circuits, `1`–`4`
-to jump cups. Trailing fills your comeback-soup bowl; the leader pays a
-coin tax — P1 meets every consequence first.
+**Latch the harbour crane, swing two-wheels-up over the water and cut
+in the green for the slingshot — cut late and eat the crate stack.**
+24 circuits in 8 cups, 72 crane swings (3 per circuit), 16 karts,
+16 items, 6 crane captains, 3 laps. Every count is enumerated in
+`game/js/track.js` / `karts.js` / `items.js` and shown on a screen:
+cup-select wall with 24 circuit thumbnails, 16-kart grid, 16-item
+strip, 16-kart results.
 
-A bright daylight market street-circuit kart racer in plain
-HTML/CSS/JavaScript canvas, rendered in a true perspective chase-cam:
-road, kerbs, stalls, crowd and distinct driver karts are projected from
-live race state. Drifting spills glowing lantern oil onto the asphalt,
-painting a wide lane in your colour (gold for you, magenta for Madame
-Vex) that stays on the road all race: ride your own oil lane to boost,
-rival oil drags you down, and drifting over a rival's paint repaints it
-yours — the contested ownership % is painted on the road itself and the
-roadside lanterns light up in proportion. Every toll anyone pays also
-drops a soup slick / coin spill that stays on the road all race,
-lap-flagged — any kart, leader included, can spin on a lap-1 toll on
-lap 3. No build step, no dependencies: open `game/index.html` and race.
+A bright harbour kart racer in plain HTML/CSS/JavaScript canvas.
+Gantry cranes span three corners of every circuit. The magnet shadow
+arc is painted on the road off the safe line: committing wide to it
+is the racing-line decision, every lap, three times a lap.
 
-## The decision
+## The mechanic — latch, swing, cut
 
-Every lap the street forks at the toll gate:
-
-- **PAY 8 COINS** — the golden toll alley cuts straight through the market,
-  saving about **6 seconds**. Press `E` to arm the toll before the gate;
-  the 8 coins are deducted as you cross. With fewer than 8 coins the gate
-  stays shut.
-- **FREE HAIRPIN** — loop around the lantern tower and lose about
-  **6 seconds**, but the hairpin is seeded with coins, so the free route
-  pays you back toward next lap's toll.
-
-You start with **4 coins**, so lap 1 is already a scramble: grab 4 more
-before the gate, or eat the hairpin while **MADAME VEX** — the fastest AI
-kart, crowned in lanterns — pays the toll every single lap.
+- **LATCH** — drive through the yellow magnet shadow and press
+  `Space`. The magnet drops onto your roof plate, sparks fly, and
+  the cable lifts your kart two-wheels-up.
+- **SWING** — the crane trolley hauls you on a pendulum arc over
+  the harbour water inside the corner, visibly shorter than the
+  grounded pier road below, where **Captain Brine** loses the
+  place by geometry. Tension builds on the gauge painted on the
+  crane leg — needle sweeping green to red, never a HUD bar.
+- **CUT GREEN → BOOST** — release in the green zone for a
+  slingshot landing. **CUT RED → CRATES** — release late and you
+  overswing into the crate stack, spin, and lose the place.
+  Refuse the latch and you stay safe and slow on the grounded
+  line — where the item boxes and coins are.
+- **One magnet per crane.** First kart in the shadow takes it;
+  the rival behind gets the grounded line. The leader's trolley
+  runs slower, so P1's swing is visibly shorter.
 
 ## How to play
 
 | Key | Action |
 | --- | --- |
-| `↑ ↓ ← →` / `W A S D` | Drive (gentle auto-throttle; brake and steer manually) |
-| `E` | Arm / disarm the 8-coin toll alley |
-| `Space` | Use held item |
-| `Shift` | Drift through corners — paints your oil lane; release for a boost |
+| `↑ ↓ ← →` / `W A S D` | Drive (gentle auto-throttle; steer your lane) |
+| `Space` / `E` | Latch the magnet — press again to cut the cable |
+| `Shift` | Use held item |
+| `Enter` | Cup select / start |
+| `C` | Cycle circuit on the cover |
+| `1`–`8` | Jump to a cup |
 | `R` | Restart race |
-| `Enter` / click | Start |
 
 Touch buttons appear automatically on phones and tablets.
 
 ## What's in the race
 
-- **16 circuits / 4 cups / 48 priced shortcuts / 192 named corners** —
-  every circuit has a stall-lane cut, the 8-coin toll alley and a rooftop
-  ramp, each with a posted coin price; arm with `E` and pay to skip the
-  section. The HUD names each corner as you pass it.
-- **Lantern-oil lanes** — drifting paints a persistent glowing lane on
-  the asphalt in your colour. Your own lane boosts you, a rival's lane
-  drags, and drifting across rival paint repaints it yours, so the
-  YOU/VEX ownership shares painted on the road move all race.
-- **Persistent toll slicks** — every toll paid drops a lap-flagged soup
-  slick that never expires; anyone hitting it spins, leader included.
-- **12 karts** — you plus 11 AI rivals led by Madame Vex. AI follows a
-  racing line, avoids traffic, drifts the hairpin, uses items, and decides
-  on the toll by purse and position (trailing karts gamble on the cut).
-- **3 laps** with live standings, lap timer, best lap, minimap (gold alley
-  marked `8¢`), and a results panel with every finisher's time.
-- **72 coins** in racing-line strings, a rich seam through the hairpin, and
-  crumbs inside the alley. Coins respawn, so the toll economy never dries up.
-- **24 item boxes** granting comeback-weighted items — leaders draw defence,
-  trailers draw the big swings:
-  - 🌶 **Chili boost** — dragon-breath surge of speed
-  - 🏮 **Lantern shield** — absorbs one hit, then pops
-  - 🥟 **Dumpling bomb** — dropped behind you; spins whoever eats it
-  - 🧨 **Firecracker** — homing shot fired forward; spins the kart it catches
-- **36 named daylight-market stalls** (Dumpling, Noodle, Tea … Charm) with
-  striped awnings and swinging lanterns, plus lantern strings and a bobbing
-  crowd around the whole circuit.
-- **Drift boost** with charge meter, kart-to-kart bumping, off-street
-  slowdown, spin-outs, floating event text, Madame Vex taunts, and a tiny
-  WebAudio synth for coins, tolls, boosts and the finish fanfare.
+- **24 circuits / 8 cups / 72 crane swings** — Brine, Gull, Anchor,
+  Lantern, Tide, Crate, Harbour and Magnet cups, 3 named circuits
+  each, every circuit with 3 defined cranes (shadow-arc position,
+  swing length, green cut window, captain on the gantry).
+- **6 crane captains** — Brine, Gull, Anchor, Lantern, Tide and
+  Crate, each in the booth on their gantry. Captain Brine is the
+  fastest rival and the sharpest cutter.
+- **16 karts** — you plus 15 rivals, every silhouette different:
+  captain hat, barrel, lantern, anchor, sail, buoy, gull, crate,
+  rope coil, lighthouse, fish, shell, ship wheel, flag, bell, net.
+  No numbered capsules.
+- **16 items** — oil can, diesel, spare magnet, anchor, gull squad,
+  harbour wave, buoy shield, crate drop, tow rope, lantern,
+  slippery fish, fog bell, tail sail, coin bag, chain link and
+  compass star. Comeback-weighted by place; oil slicks stay on
+  the pier all race.
+- **3 laps** with live place, lap, coins, held item and speed in
+  one thin bottom strip; results list all 16 finishers.
+- Item boxes and coins sit on the **grounded line only** — swing
+  for speed or stay grounded for items, never both.
 
 ## Layout
 
 ```
 game/index.html   page shell + touch controls
 game/style.css    framing and scaling (canvas is 1024×640)
-game/js/track.js  circuit, toll alley vs hairpin, 36 stalls, 72 coins, 24 boxes
-game/js/karts.js  roster (Madame Vex), physics, corner caps, AI drivers
-game/js/items.js  comeback-weighted item draw and hit resolution
+game/js/track.js  24 circuits, 8 cups, 72 crane definitions, 6 captains
+game/js/karts.js  16 distinct karts (silhouette + accessory)
+game/js/items.js  16 items, comeback draw, boxes and coins
 game/js/audio.js  WebAudio sound effects, no audio files
-game/js/render.js daylight scene helpers, karts, pickups, minimap
-game/js/hud.js    cover decision scene, HUD, standings, results
-game/js/main.js   race state, toll/lap/pickup logic, input, main loop
+game/js/render.js harbour, pier, crane, gauge, crates, signs
+game/js/hud.js    thin strip, cup-select wall, grid, results, items
+game/js/chase.js  cover swing, magnet contest, finish scenes
+game/js/main.js   latch/swing/cut physics, AI, input, main loop
 main.ts           dossier entrypoint — summary + embedded screenshots
-screenshots/      01 cover decision · 02 toll chase · 03 shield alley · 04 final lap
+screenshots/      01 cover swing · 02 cups+grid · 03 contest · 04 finish
 ```
 
-Staged screenshot scenes are built in: open `game/index.html?shot=1` …
-`?shot=4` for the four frames above.
+Staged screenshot scenes are built in: open `game/index.html?shot=1`
+… `?shot=4` for the four frames above.
 
 ## License
 

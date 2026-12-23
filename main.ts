@@ -1,9 +1,9 @@
-// LANTERN ALLEY GP — pay 8 coins for the toll-alley cut or lose 6s to
-// Madame Vex on the hairpin: 16 circuits, 4 cups, 48 priced shortcuts,
-// 192 named corners, 12 karts, 12 items, 3 laps, 24 item boxes, 72
-// coins, 36 daylight-market stalls, drift boost and comeback items.
-// Every toll paid paints the gold lane and drops a persistent,
-// lap-flagged soup slick that stays all race and can spin anyone.
+// MAGNET PIER GP — latch the harbour crane, swing two-wheels-up
+// over the water and cut in the green for the slingshot; cut late
+// and eat the crate stack: 24 circuits, 8 cups, 72 crane swings,
+// 16 karts, 16 items, 6 crane captains, 3 laps. Every count is
+// enumerated in game/js/track.js, karts.js and items.js and shown
+// on a screen (cup wall, grid, item strip, results).
 //
 // The game is the static game/ folder beside this file (game/index.html,
 // plain canvas JavaScript, no network). This entrypoint hands it in the
@@ -12,17 +12,17 @@
 // byte as the library writes it. Nothing here edits or reimplements the
 // vendored file.
 //
-// The decision that runs the race: every lap the street forks at the
-// golden toll gate. Pay 8 coins (press E to arm before the gate) and cut
-// through Lantern Alley, saving about six seconds; or take the free
-// hairpin around the lantern tower, lose about six seconds, and scoop
-// the rich coin seam inside it to fund next lap's toll. Madame Vex, the
-// fastest of the eleven AI karts, pays the toll every lap she can afford
-// it, so going free is a real, visible loss against a named rival.
-// Comeback items (chili boost, lantern shield, dumpling bomb, homing
-// firecracker) are weighted by position, drifting charges a boost, and
-// the HUD keeps the purse-versus-toll meter, standings with every kart's
-// coins, held item, drift charge and minimap on screen.
+// The continuous mechanic that runs the race: gantry cranes span
+// three corners of every circuit. The magnet shadow arc is painted
+// on the road off the safe line; drive through it and latch, and
+// the cable lifts your kart two-wheels-up while the trolley swings
+// you over the water inside the corner — shorter than the grounded
+// pier road where Captain Brine loses the place by geometry.
+// Tension builds on the gauge painted on the crane leg. Cut in
+// the green for the slingshot boost; cut late/red and overswing
+// into the crate stack, spin, and lose the place. One magnet per
+// crane, so the rival behind stays grounded where the item boxes
+// and coins are. The leader's trolley runs slower.
 //
 // Run locally:  node serve.ts        then open the printed address.
 // Hand in:      MAKEFUN_OUTPUT_DIR=out node main.ts
@@ -64,7 +64,7 @@ const caps: DossierCaps = {
 try {
   writeFileSync(join(out, "dossier.json"), buildDossier(out, caps));
   console.log(
-    "LANTERN ALLEY GP: game/ + screenshots/ copied, dossier.json written.",
+    "MAGNET PIER GP: game/ + screenshots/ copied, dossier.json written.",
   );
 } catch (err) {
   if (!(err instanceof DossierError)) throw err;

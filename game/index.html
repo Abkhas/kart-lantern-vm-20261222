@@ -3,34 +3,35 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>LANTERN ALLEY GP — pay 8 coins or lose 6s to Madame Vex</title>
-<meta name="description" content="Daylight market kart racer: 16 circuits, 48 shortcuts, 192 named corners, 12 karts, 12 items, 4 cups. Pay 8 coins for the toll-alley cut (−6s) or take the free hairpin (+6s) against Madame Vex; every toll drops a persistent soup slick.">
+<title>MAGNET PIER GP — latch, swing, cut green</title>
+<meta name="description" content="Harbour crane kart racer: latch the gantry magnet, swing two-wheels-up over the water and cut in the green for the slingshot — cut late and eat the crate stack. 24 circuits, 8 cups, 72 crane swings, 16 karts, 16 items, 6 crane captains.">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <main id="stage">
-  <canvas id="game" width="1024" height="640" aria-label="Lantern Alley GP game canvas"></canvas>
+  <canvas id="game" width="1024" height="640" aria-label="Magnet Pier GP game canvas"></canvas>
 
   <div id="touch" aria-hidden="false">
     <div class="cluster left">
       <button data-key="ArrowLeft" aria-label="Steer left">◀</button>
       <button data-key="ArrowRight" aria-label="Steer right">▶</button>
-      <button data-key="ShiftLeft" aria-label="Drift">DRIFT</button>
+      <button data-key="ShiftLeft" aria-label="Use item">ITEM</button>
     </div>
     <div class="cluster right">
-      <button data-key="KeyE" class="toll" aria-label="Arm toll alley">¢ TOLL 8</button>
-      <button data-key="Space" aria-label="Use item">ITEM</button>
+      <button data-key="Space" class="latch" aria-label="Latch or cut">🧲 LATCH / CUT</button>
       <button data-key="ArrowUp" aria-label="Accelerate">▲</button>
       <button data-key="ArrowDown" aria-label="Brake">▼</button>
     </div>
   </div>
 
   <p id="fallback">
-    LANTERN ALLEY GP — pay <strong>8 coins</strong> for the toll-alley cut (−6s)
-    or take the free hairpin (+6s) against <strong>MADAME VEX</strong>.
-    16 circuits · 48 shortcuts · 192 corners · 12 karts · 12 items · 4 cups · 3 laps.
-    Drive with arrow keys / WASD, <kbd>E</kbd> arms the toll, <kbd>Space</kbd> uses
-    an item, <kbd>Shift</kbd> drifts. If the canvas stays blank, enable JavaScript.
+    MAGNET PIER GP — latch the harbour crane, swing two-wheels-up over
+    the water and <strong>cut in the green</strong> for the slingshot;
+    cut late and eat the <strong>crate stack</strong>.
+    24 circuits · 8 cups · 72 crane swings · 16 karts · 16 items ·
+    6 crane captains · 3 laps. Drive with arrow keys / WASD,
+    <kbd>Space</kbd> latches and cuts, <kbd>Shift</kbd> uses an item.
+    If the canvas stays blank, enable JavaScript.
   </p>
 </main>
 
@@ -39,8 +40,8 @@
 <script src="js/items.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/render.js"></script>
-<script src="js/chase.js"></script>
 <script src="js/hud.js"></script>
+<script src="js/chase.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

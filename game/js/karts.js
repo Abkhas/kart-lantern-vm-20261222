@@ -1,175 +1,299 @@
-// LANTERN ALLEY GP — kart roster, physics and AI drivers.
-(function (global) {
+// MAGNET PIER GP — 16 distinct karts. Identity is silhouette
+// + accessory + colour, never a number on a capsule: captain
+// hat, barrel, lantern, anchor, sail, buoy, gull, crate, rope
+// coil, lighthouse, fish, shell, ship wheel, flag, bell, net.
+(function () {
   "use strict";
-  global.LAGP = global.LAGP || {};
-  if (!global.LAGP.Track && typeof require !== "undefined") {
-    global.LAGP.Track = require("./track.js");
-  }
-  var Track = global.LAGP.Track;
 
-  // Eight racers. MADAME VEX is the named rival: fastest AI, tolls the
-  // alley every lap she can afford it, and taunts you on the HUD.
-  // Distinct drivers: body colour, trim, skin, hair/hat style per racer
-  // (hat: cap|bun|mohawk|band|chef|ears|crown|hood) — no kart blobs.
   var ROSTER = [
-    { name: "YOU",          color: "#e63946", trim: "#ffffff", skin: "#f2c49b", hair: "#2b2118", hat: "cap",    skill: 1.00, player: true },
-    { name: "MADAME VEX",   color: "#b5179e", trim: "#ffe5fa", skin: "#ffe8c9", hair: "#3a0a52", hat: "crown",  skill: 1.02, vex: true },
-    { name: "OLD BAO",      color: "#2ec4b6", trim: "#073b3a", skin: "#e8b08a", hair: "#e8e8e8", hat: "bun",    skill: 0.995 },
-    { name: "PEPPER LIN",   color: "#ff8fab", trim: "#7f1d3d", skin: "#ffd9b3", hair: "#c1121f", hat: "mohawk", skill: 0.985 },
-    { name: "UNCLE MOCHI",  color: "#f4a261", trim: "#5f370e", skin: "#d99a68", hair: "#4a2c14", hat: "chef",   skill: 0.975 },
-    { name: "SISTER TEA",   color: "#90e0a8", trim: "#14532d", skin: "#f7d7b0", hair: "#14532d", hat: "band",   skill: 0.965 },
-    { name: "CAPTAIN SKEWER", color: "#4cc9f0", trim: "#0b2a4a", skin: "#c68642", hair: "#10121c", hat: "cap",  skill: 0.955 },
-    { name: "LITTLE PLUM",  color: "#c77dff", trim: "#2d0a4e", skin: "#ffe0bd", hair: "#5c0a52", hat: "bun",    skill: 0.945 },
-    { name: "GINGER FOX",   color: "#ff7b00", trim: "#3d1c00", skin: "#ffd9b3", hair: "#e85d04", hat: "ears",   skill: 0.940 },
-    { name: "MINT BANDIT",  color: "#06d6a0", trim: "#04382a", skin: "#a9714b", hair: "#04382a", hat: "hood",   skill: 0.935 },
-    { name: "BARON BROTH",  color: "#118ab2", trim: "#06283d", skin: "#f2c49b", hair: "#6b4d16", hat: "chef",   skill: 0.930 },
-    { name: "PEACH PIRATE", color: "#ffb703", trim: "#5c1031", skin: "#8d5524", hair: "#10121c", hat: "band",   skill: 0.925 }
+    { name: "YOU",          body: "#e63946", trim: "#ffd166", skin: "#f2c29b", acc: "flag",       skill: 1.0 },
+    { name: "CAPT. BRINE",  body: "#1d6f8e", trim: "#f4f1de", skin: "#c68642", acc: "captain",    skill: 1.04 },
+    { name: "BARREL BEX",   body: "#8d5a2b", trim: "#e9c46a", skin: "#8d5524", acc: "barrel",     skill: 0.99 },
+    { name: "LANTERN LOU",  body: "#7b2d8b", trim: "#ffb300", skin: "#ffdbac", acc: "lantern",    skill: 1.0 },
+    { name: "ANCHOR ASH",   body: "#37474f", trim: "#90a4ae", skin: "#e0ac69", acc: "anchor",     skill: 0.98 },
+    { name: "SAILOR SUE",   body: "#f4f1de", trim: "#e4572e", skin: "#f2c29b", acc: "sail",       skill: 1.01 },
+    { name: "BUOY BO",      body: "#fb8500", trim: "#ffffff", skin: "#c68642", acc: "buoy",       skill: 0.97 },
+    { name: "GULL GIA",     body: "#eef6f9", trim: "#ffb703", skin: "#ffdbac", acc: "gull",       skill: 1.0 },
+    { name: "CRATE KAI",    body: "#a1887f", trim: "#5d4037", skin: "#8d5524", acc: "crate",      skill: 0.98 },
+    { name: "ROPE ROSA",    body: "#2a9d8f", trim: "#e9c46a", skin: "#e0ac69", acc: "rope",       skill: 1.0 },
+    { name: "LIGHT LENA",   body: "#d62828", trim: "#ffffff", skin: "#f2c29b", acc: "lighthouse", skill: 0.99 },
+    { name: "FISH FINN",    body: "#4361ee", trim: "#4cc9f0", skin: "#ffdbac", acc: "fish",       skill: 0.98 },
+    { name: "SHELL SHAY",   body: "#f7a8b8", trim: "#fff1f2", skin: "#c68642", acc: "shell",      skill: 0.97 },
+    { name: "WHEEL WREN",   body: "#6a4c93", trim: "#ffd166", skin: "#f2c29b", acc: "wheel",      skill: 1.0 },
+    { name: "BELL BORIS",   body: "#bc6c25", trim: "#ffe6a7", skin: "#e0ac69", acc: "bell",       skill: 0.98 },
+    { name: "NET NIA",      body: "#386641", trim: "#a7c957", skin: "#8d5524", acc: "net",        skill: 0.99 }
   ];
 
-  var BASE_TOP = 150;      // units/s on a straight (~24s main-route lap)
-  var ACCEL = 104;
-  var BRAKE = 190;
-
-  function makeKarts() {
-    return ROSTER.map(function (r, i) {
-      // Staggered grid just behind the start line (distance 0).
-      var row = Math.floor(i / 2), col = i % 2;
-      return {
-        idx: i, name: r.name, color: r.color, trim: r.trim,
-        skin: r.skin, hair: r.hair, hat: r.hat, slickCd: 0,
-        skill: r.skill, isPlayer: !!r.player, isVex: !!r.vex,
-        route: "main",
-        d: -30 - row * 46,            // arc distance along current route
-        lat: col === 0 ? -26 : 26,    // lateral offset from centreline
-        latVel: 0, speed: 0, steerVis: 0,
-        lap: 1, finished: false, finishTime: 0,
-        coins: r.player ? 4 : 6,      // you start 4 short of the toll
-        item: null, itemTimer: 0,
-        boost: 0, shield: 0, spin: 0, driftCharge: 0, drifting: false,
-        tollArmed: false, tollDecidedLap: 0, usedAlleyLap: 0,
-        aiPhase: Math.random() * 6.28, aiItemDelay: 2 + Math.random() * 4,
-        pos: 12, bestLap: 0, lapStart: 0, lastLapTime: 0, cat: 0, star: 0,
-        x: 0, y: 0, ang: 0, wobble: Math.random() * 6.28
-      };
-    });
+  function rr(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
   }
 
-  // Corner speed cap from curvature: the tight hairpin forces ~76-95,
-  // sweepers allow near top speed. This is what makes the alley worth 8:
-  // measured solo, the main lap is ~24s and the alley lap ~18s (−6s).
-  function cornerCap(turn) {
-    var t = Math.abs(turn);
-    if (t < 0.12) return BASE_TOP;
-    return Math.max(76, BASE_TOP - (t - 0.12) * 255);
-  }
-
-  function progressScore(k) {
-    var route = Track.routeFor(k.route);
-    var frac = Math.max(0, k.d) / route.length;
-    return (k.lap - 1) * 10000 + frac * 10000 + (k.finished ? 50000 - k.finishTime : 0);
-  }
-
-  // One physics step. `input` = {throttle:-1..1, steer:-1..1, drift:bool}
-  // for the player; AI builds its own input in aiInput().
-  function stepKart(k, input, dt, race) {
-    var route = Track.routeFor(k.route);
-    var here = Track.pointAt(route, k.d);
-    var ahead = Track.pointAt(route, k.d + 90 + k.speed * 0.35);
-    var cap = Math.min(cornerCap(here.turn), cornerCap(ahead.turn) + 26);
-    cap *= k.skill;
-    if (race && race.rubberBand && !k.isPlayer) cap *= race.rubberBand(k);
-    if (k.boost > 0) { cap += 68; k.boost -= dt; }
-    if (k.shield > 0) k.shield -= dt;
-    if (k.spin > 0) {
-      k.spin -= dt;
-      cap = Math.min(cap, 28);
-      k.latVel += Math.sin(race.time * 22 + k.idx) * 160 * dt;
+  // Draw one kart facing right, centred at (x, y) = ground
+  // contact centre, w = body width. opts: lean (rad), lift
+  // (two wheels up: rear down, nose up), spin (rad), lookUp,
+  // boost (flames), shadow (bool).
+  function drawKart(ctx, kart, x, y, w, opts) {
+    opts = opts || {};
+    var h = w * 0.6;
+    ctx.save();
+    if (opts.shadow !== false) {
+      ctx.fillStyle = "rgba(10,30,45,0.30)";
+      ctx.beginPath();
+      ctx.ellipse(x, y + h * 0.06, w * 0.52, h * 0.13, 0, 0, 7);
+      ctx.fill();
     }
-    var offRoad = Math.abs(k.lat) > Track.ROAD_HALF;
-    if (offRoad) cap = Math.min(cap, 72);
+    ctx.translate(x, y - h * 0.32);
+    ctx.rotate((opts.lean || 0) + (opts.spin || 0));
+    if (opts.lift) ctx.rotate(-0.16);
 
-    if (input.throttle > 0) {
-      k.speed += ACCEL * input.throttle * dt * (k.speed < cap ? 1 : 0.25);
-    } else if (input.throttle < 0) {
-      k.speed += (k.speed > 4 ? -BRAKE : -70) * dt;
-    } else {
-      k.speed -= 34 * dt; // coast drag
-    }
-    // Ease toward the corner cap instead of slamming into it.
-    if (k.speed > cap) k.speed = Math.max(cap, k.speed - 190 * dt);
-    k.speed = Math.max(-34, Math.min(BASE_TOP + 76, k.speed));
-
-    // Steering moves you across the street; faster = wider, drifting
-    // holds a tighter line and banks charge in real corners.
-    var cornering = Math.abs(here.turn) > 0.16 && k.speed > 62;
-    k.drifting = !!(input.drift && cornering && Math.abs(input.steer) > 0.1 && k.spin <= 0);
-    if (k.drifting) {
-      k.driftCharge = Math.min(1.6, k.driftCharge + dt * 0.85);
-      k.speed = Math.max(k.speed - 14 * dt, cap * 0.94);
-    } else if (k.driftCharge > 0) {
-      if (k.driftCharge > 0.45) {
-        k.boost = Math.max(k.boost, 0.55 + k.driftCharge * 0.55);
-        if (race) race.onDriftBoost(k);
-      }
-      k.driftCharge = 0;
-    }
-    var steerPower = 86 + Math.min(56, Math.abs(k.speed) * 0.42);
-    if (k.drifting) steerPower *= 1.35;
-    k.latVel += input.steer * steerPower * 3.1 * dt;
-    k.latVel *= Math.pow(0.0018, dt); // lateral grip
-    k.lat += k.latVel * dt;
-    var latLimit = Track.ROAD_HALF + 34;
-    if (k.lat > latLimit) { k.lat = latLimit; k.latVel = Math.min(k.latVel, 0); }
-    if (k.lat < -latLimit) { k.lat = -latLimit; k.latVel = Math.max(k.latVel, 0); }
-    k.steerVis += ((input.steer || 0) - k.steerVis) * Math.min(1, dt * 9);
-
-    k.d += k.speed * dt;
-    var p = Track.kartPos(route, k.d, k.lat);
-    k.x = p.x; k.y = p.y; k.ang = p.ang;
-    k.offRoad = offRoad;
-    return here;
-  }
-
-  // AI driver: follows a wandering racing line, brakes for corners via
-  // the shared corner cap, drifts the hairpin, and decides on the toll.
-  function aiInput(k, dt, race) {
-    var route = Track.routeFor(k.route);
-    var ahead = Track.pointAt(route, k.d + 130);
-    // Racing line: lean to the inside of the coming corner, plus a
-    // personal wander so the pack does not stack into one file.
-    var targetLat = Math.max(-38, Math.min(38, -ahead.turn * 150))
-      + Math.sin(race.time * 0.55 + k.aiPhase) * 13;
-    // Avoid the kart directly ahead by slipping to the other side.
-    for (var i = 0; i < race.karts.length; i++) {
-      var o = race.karts[i];
-      if (o === k || o.route !== k.route) continue;
-      var gap = o.d - k.d;
-      if (gap > 0 && gap < 64 && Math.abs(o.lat - k.lat) < 26) {
-        targetLat = o.lat + (k.lat >= o.lat ? 34 : -34);
+    var bw = w, bh = h * 0.5;
+    // boost flames behind
+    if (opts.boost) {
+      for (var f = 0; f < 3; f++) {
+        var fl = w * (0.34 - f * 0.08);
+        ctx.fillStyle = ["#ff8500", "#ffb703", "#fff3b0"][f];
+        ctx.beginPath();
+        ctx.moveTo(-bw * 0.48, bh * 0.1 + f * bh * 0.16);
+        ctx.lineTo(-bw * 0.48 - fl, bh * 0.24 + f * bh * 0.1);
+        ctx.lineTo(-bw * 0.48, bh * 0.42 + f * bh * 0.08);
+        ctx.closePath(); ctx.fill();
       }
     }
-    var steer = Math.max(-1, Math.min(1, (targetLat - k.lat) / 30));
-    // AI drifts through real corners, spilling its oil lane as it goes.
-    var drift = Math.abs(ahead.turn) > 0.2 && k.speed > 68;
-    return { throttle: 1, steer: steer, drift: drift };
+    // wheels (rear big, front small; lifted pair leaves ground)
+    function wheel(wx, wy, r) {
+      ctx.fillStyle = "#17202a";
+      ctx.beginPath(); ctx.arc(wx, wy, r, 0, 7); ctx.fill();
+      ctx.fillStyle = "#cfd8dc";
+      ctx.beginPath(); ctx.arc(wx, wy, r * 0.45, 0, 7); ctx.fill();
+      ctx.fillStyle = "#37474f";
+      ctx.beginPath(); ctx.arc(wx, wy, r * 0.18, 0, 7); ctx.fill();
+    }
+    var liftY = opts.lift ? -h * 0.14 : 0;
+    wheel(-bw * 0.34, bh * 0.55, w * 0.135);
+    wheel(bw * 0.36, bh * 0.55 + liftY, w * 0.11);
+    // body: boat-hull kart with bow
+    ctx.fillStyle = kart.body;
+    ctx.beginPath();
+    ctx.moveTo(-bw * 0.52, -bh * 0.1);
+    ctx.lineTo(bw * 0.34, -bh * 0.16);
+    ctx.quadraticCurveTo(bw * 0.58, -bh * 0.05, bw * 0.52, bh * 0.34);
+    ctx.lineTo(bw * 0.3, bh * 0.55);
+    ctx.lineTo(-bw * 0.42, bh * 0.55);
+    ctx.quadraticCurveTo(-bw * 0.56, bh * 0.25, -bw * 0.52, -bh * 0.1);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = kart.trim;
+    ctx.fillRect(-bw * 0.5, bh * 0.3, bw * 0.98, bh * 0.13);
+    // rear spoiler + nose cone: reads kart, not boat
+    ctx.fillStyle = kart.trim;
+    ctx.fillRect(-bw * 0.56, -bh * 0.62, bw * 0.2, bh * 0.13);
+    ctx.fillRect(-bw * 0.47, -bh * 0.5, bw * 0.05, bh * 0.42);
+    ctx.beginPath();
+    ctx.moveTo(bw * 0.34, -bh * 0.16);
+    ctx.lineTo(bw * 0.55, bh * 0.1);
+    ctx.lineTo(bw * 0.34, bh * 0.3);
+    ctx.closePath(); ctx.fill();
+    // roof plate the magnet latches onto
+    ctx.fillStyle = "#455a64";
+    rr(ctx, -bw * 0.08, -bh * 0.78, bw * 0.3, bh * 0.16, bh * 0.06);
+    ctx.fill();
+    ctx.fillStyle = "#90a4ae";
+    ctx.fillRect(-bw * 0.02, -bh * 0.62, bw * 0.05, bh * 0.3);
+    ctx.fillRect(bw * 0.14, -bh * 0.62, bw * 0.05, bh * 0.3);
+    // seat + driver torso
+    ctx.fillStyle = kart.trim;
+    rr(ctx, -bw * 0.3, -bh * 0.55, bw * 0.34, bh * 0.5, bh * 0.12); ctx.fill();
+    ctx.fillStyle = kart.body;
+    rr(ctx, -bw * 0.18, -bh * 0.72, bw * 0.26, bh * 0.62, bh * 0.14); ctx.fill();
+    // head
+    var hx = bw * 0.02, hy = -bh * 0.98, hr = w * 0.092;
+    ctx.fillStyle = kart.skin;
+    ctx.beginPath(); ctx.arc(hx, hy, hr, 0, 7); ctx.fill();
+    // eyes (look up at the swinger when beaten to the magnet)
+    var ey = opts.lookUp ? -hr * 0.28 : 0;
+    ctx.fillStyle = "#17202a";
+    ctx.beginPath(); ctx.arc(hx + hr * 0.42, hy + ey, hr * 0.13, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(hx + hr * 0.78, hy + ey, hr * 0.13, 0, 7); ctx.fill();
+    ctx.strokeStyle = "#17202a"; ctx.lineWidth = Math.max(1.4, w * 0.008);
+    ctx.beginPath();
+    if (opts.lookUp) ctx.arc(hx + hr * 0.55, hy + hr * 0.62, hr * 0.3, 0.2, 2.6);
+    else ctx.arc(hx + hr * 0.5, hy + hr * 0.25, hr * 0.42, 0.15, 1.5);
+    ctx.stroke();
+    // steering arm to wheel
+    ctx.strokeStyle = kart.skin; ctx.lineWidth = w * 0.045; ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(bw * 0.02, -bh * 0.45);
+    ctx.lineTo(bw * 0.3, -bh * 0.28);
+    ctx.stroke();
+    ctx.strokeStyle = "#263238"; ctx.lineWidth = w * 0.02;
+    ctx.beginPath(); ctx.arc(bw * 0.33, -bh * 0.3, w * 0.055, 0, 7); ctx.stroke();
+
+    drawAccessory(ctx, kart, bw, bh, hx, hy, hr, w);
+    ctx.restore();
   }
 
-  // Toll decision for an AI kart reaching the gate approach.
-  // Madame Vex tolls every lap she can afford; others weigh coins and
-  // position — trailing karts gamble on the cut more often.
-  function aiWantsToll(k) {
-    if (k.coins < Track.TOLL_COINS) return false;
-    if (k.isVex) return true;
-    var gamble = 0.34 + (k.pos - 1) * 0.07; // comeback pressure
-    return Math.random() < gamble;
+  function drawAccessory(ctx, kart, bw, bh, hx, hy, hr, w) {
+    var ax = -bw * 0.42, ay = -bh * 0.55, s = w * 0.16;
+    ctx.save();
+    switch (kart.acc) {
+      case "captain":
+        ctx.fillStyle = "#123a5e";
+        ctx.beginPath(); ctx.arc(hx, hy - hr * 0.35, hr * 1.02, Math.PI, 0); ctx.fill();
+        ctx.fillRect(hx - hr * 1.15, hy - hr * 0.42, hr * 2.3, hr * 0.3);
+        ctx.fillStyle = "#ffd166";
+        ctx.beginPath(); ctx.arc(hx, hy - hr * 0.95, hr * 0.22, 0, 7); ctx.fill();
+        break;
+      case "flag":
+        ctx.strokeStyle = "#5d4037"; ctx.lineWidth = w * 0.018;
+        ctx.beginPath(); ctx.moveTo(ax, ay + s * 0.6); ctx.lineTo(ax, ay - s * 1.5); ctx.stroke();
+        ctx.fillStyle = "#ffd166";
+        ctx.beginPath();
+        ctx.moveTo(ax, ay - s * 1.5); ctx.lineTo(ax + s * 1.15, ay - s * 1.18);
+        ctx.lineTo(ax, ay - s * 0.85); ctx.closePath(); ctx.fill();
+        break;
+      case "barrel":
+        ctx.fillStyle = "#8d5a2b";
+        rr(ctx, ax - s * 0.42, ay - s * 0.75, s * 0.84, s * 1.25, s * 0.2); ctx.fill();
+        ctx.strokeStyle = "#5d4037"; ctx.lineWidth = w * 0.014;
+        [-0.4, 0, 0.4].forEach(function (o) {
+          ctx.beginPath(); ctx.moveTo(ax - s * 0.42, ay + o * s);
+          ctx.lineTo(ax + s * 0.42, ay + o * s); ctx.stroke();
+        });
+        break;
+      case "lantern":
+        ctx.strokeStyle = "#37474f"; ctx.lineWidth = w * 0.014;
+        ctx.beginPath(); ctx.moveTo(ax, ay + s * 0.5); ctx.lineTo(ax, ay - s * 0.9); ctx.stroke();
+        ctx.fillStyle = "#ffb300";
+        rr(ctx, ax - s * 0.34, ay - s * 0.9, s * 0.68, s * 0.85, s * 0.16); ctx.fill();
+        ctx.fillStyle = "#fff3b0";
+        ctx.beginPath(); ctx.arc(ax, ay - s * 0.48, s * 0.2, 0, 7); ctx.fill();
+        break;
+      case "anchor":
+        ctx.strokeStyle = "#263238"; ctx.lineWidth = w * 0.03; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(ax, ay - s * 0.9); ctx.lineTo(ax, ay + s * 0.55); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(ax - s * 0.45, ay - s * 0.55);
+        ctx.lineTo(ax + s * 0.45, ay - s * 0.55); ctx.stroke();
+        ctx.beginPath(); ctx.arc(ax, ay + s * 0.05, s * 0.52, 0.25, Math.PI - 0.25); ctx.stroke();
+        ctx.beginPath(); ctx.arc(ax, ay - s * 1.02, s * 0.17, 0, 7); ctx.stroke();
+        break;
+      case "sail":
+        ctx.strokeStyle = "#5d4037"; ctx.lineWidth = w * 0.016;
+        ctx.beginPath(); ctx.moveTo(ax, ay + s * 0.6); ctx.lineTo(ax, ay - s * 1.6); ctx.stroke();
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.moveTo(ax + s * 0.06, ay - s * 1.55);
+        ctx.quadraticCurveTo(ax + s * 1.05, ay - s * 0.8, ax + s * 0.06, ay - s * 0.1);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#e4572e";
+        ctx.fillRect(ax + s * 0.06, ay - s * 0.95, s * 0.55, s * 0.2);
+        break;
+      case "buoy":
+        ctx.fillStyle = "#fb8500";
+        ctx.beginPath(); ctx.arc(ax, ay - s * 0.25, s * 0.52, 0, 7); ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(ax - s * 0.52, ay - s * 0.38, s * 1.04, s * 0.26);
+        break;
+      case "gull":
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath(); ctx.ellipse(ax, ay - s * 0.55, s * 0.55, s * 0.34, -0.25, 0, 7); ctx.fill();
+        ctx.beginPath(); ctx.arc(ax + s * 0.48, ay - s * 0.85, s * 0.26, 0, 7); ctx.fill();
+        ctx.fillStyle = "#ffb703";
+        ctx.beginPath();
+        ctx.moveTo(ax + s * 0.7, ay - s * 0.85);
+        ctx.lineTo(ax + s * 1.05, ay - s * 0.72);
+        ctx.lineTo(ax + s * 0.68, ay - s * 0.62);
+        ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = "#b0bec5"; ctx.lineWidth = w * 0.016;
+        ctx.beginPath(); ctx.arc(ax - s * 0.1, ay - s * 0.7, s * 0.42, 3.4, 5.6); ctx.stroke();
+        break;
+      case "crate":
+        ctx.fillStyle = "#b08968";
+        ctx.fillRect(ax - s * 0.5, ay - s * 0.85, s, s);
+        ctx.strokeStyle = "#5d4037"; ctx.lineWidth = w * 0.016;
+        ctx.strokeRect(ax - s * 0.5, ay - s * 0.85, s, s);
+        ctx.beginPath();
+        ctx.moveTo(ax - s * 0.5, ay - s * 0.85); ctx.lineTo(ax + s * 0.5, ay + s * 0.15);
+        ctx.moveTo(ax + s * 0.5, ay - s * 0.85); ctx.lineTo(ax - s * 0.5, ay + s * 0.15);
+        ctx.stroke();
+        break;
+      case "rope":
+        ctx.strokeStyle = "#c9a227"; ctx.lineWidth = w * 0.035;
+        [0.5, 0.36, 0.22].forEach(function (r) {
+          ctx.beginPath(); ctx.arc(ax, ay - s * 0.3, s * r, 0, 7); ctx.stroke();
+        });
+        break;
+      case "lighthouse":
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.moveTo(ax - s * 0.34, ay + s * 0.55); ctx.lineTo(ax - s * 0.22, ay - s * 1.0);
+        ctx.lineTo(ax + s * 0.22, ay - s * 1.0); ctx.lineTo(ax + s * 0.34, ay + s * 0.55);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#d62828";
+        ctx.fillRect(ax - s * 0.28, ay - s * 0.45, s * 0.56, s * 0.3);
+        ctx.fillRect(ax - s * 0.32, ay + s * 0.12, s * 0.64, s * 0.3);
+        ctx.fillStyle = "#ffd166";
+        ctx.beginPath(); ctx.arc(ax, ay - s * 1.12, s * 0.2, 0, 7); ctx.fill();
+        break;
+      case "fish":
+        ctx.fillStyle = "#4cc9f0";
+        ctx.beginPath(); ctx.ellipse(ax, ay - s * 0.45, s * 0.62, s * 0.34, -0.35, 0, 7); ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(ax - s * 0.5, ay - s * 0.25);
+        ctx.lineTo(ax - s * 0.95, ay - s * 0.75);
+        ctx.lineTo(ax - s * 0.85, ay + s * 0.05);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#17202a";
+        ctx.beginPath(); ctx.arc(ax + s * 0.35, ay - s * 0.6, s * 0.08, 0, 7); ctx.fill();
+        break;
+      case "shell":
+        ctx.fillStyle = "#f7a8b8";
+        ctx.beginPath(); ctx.arc(ax, ay - s * 0.1, s * 0.58, Math.PI, 0); ctx.fill();
+        ctx.strokeStyle = "#e56b8c"; ctx.lineWidth = w * 0.014;
+        for (var i = -2; i <= 2; i++) {
+          ctx.beginPath(); ctx.moveTo(ax, ay - s * 0.1);
+          ctx.lineTo(ax + i * s * 0.26, ay - s * 0.62); ctx.stroke();
+        }
+        break;
+      case "wheel":
+        ctx.strokeStyle = "#5d4037"; ctx.lineWidth = w * 0.022;
+        ctx.beginPath(); ctx.arc(ax, ay - s * 0.45, s * 0.5, 0, 7); ctx.stroke();
+        for (var j = 0; j < 6; j++) {
+          var a = j * Math.PI / 3;
+          ctx.beginPath();
+          ctx.moveTo(ax - Math.cos(a) * s * 0.62, ay - s * 0.45 - Math.sin(a) * s * 0.62);
+          ctx.lineTo(ax + Math.cos(a) * s * 0.62, ay - s * 0.45 + Math.sin(a) * s * 0.62);
+          ctx.stroke();
+        }
+        break;
+      case "bell":
+        ctx.fillStyle = "#e9c46a";
+        ctx.beginPath();
+        ctx.arc(ax, ay - s * 0.35, s * 0.46, Math.PI, 0);
+        ctx.lineTo(ax + s * 0.58, ay + s * 0.28);
+        ctx.lineTo(ax - s * 0.58, ay + s * 0.28);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#bc6c25";
+        ctx.beginPath(); ctx.arc(ax, ay + s * 0.42, s * 0.16, 0, 7); ctx.fill();
+        break;
+      case "net":
+        ctx.strokeStyle = "#a7c957"; ctx.lineWidth = w * 0.012;
+        for (var n = -2; n <= 2; n++) {
+          ctx.beginPath();
+          ctx.moveTo(ax + n * s * 0.24, ay - s * 0.95);
+          ctx.lineTo(ax + n * s * 0.34, ay + s * 0.45); ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(ax - s * 0.62, ay - s * 0.3 + n * s * 0.24);
+          ctx.lineTo(ax + s * 0.62, ay - s * 0.3 + n * s * 0.24); ctx.stroke();
+        }
+        break;
+    }
+    ctx.restore();
   }
 
-  global.LAGP.Karts = {
-    ROSTER: ROSTER, BASE_TOP: BASE_TOP,
-    makeKarts: makeKarts, stepKart: stepKart, aiInput: aiInput,
-    aiWantsToll: aiWantsToll, progressScore: progressScore, cornerCap: cornerCap
-  };
-  if (typeof module !== "undefined" && module.exports) {
-    module.exports = global.LAGP.Karts;
-  }
-})(typeof window !== "undefined" ? window : globalThis);
+  window.MPGP_KARTS = { ROSTER: ROSTER, drawKart: drawKart, rr: rr };
+})();
