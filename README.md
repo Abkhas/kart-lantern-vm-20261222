@@ -32,10 +32,23 @@ shortcut mouth glowing at the kerb and the leader spun
 on your soup, start grid all 16 in, the live pass past
 the spun leader, and the 1ST PLACE finish crossing.
 
-A bright cliff-harbour kart racer in plain
-HTML/CSS/JavaScript canvas: lighthouse, cranes, flooded
-causeway, checkered track edges, karts large and distinct
-by colour and silhouette in all three forms.
+A lantern **night-market** kart racer in plain
+HTML/CSS/JavaScript canvas: a giant festival dragon
+arches over the track holding the great lantern, glowing
+stalls and banners line the alley, and every kart is a
+distinct silhouette with a named driver and trait — broth
+pot, fox tail, cape, teapot, chili, leaf sail, sting,
+giant lantern, shark fin, moon wing — never colour-only.
+
+**Depth systems, all live in-world:** glowing **item
+boxes** on the free alley (pick up **CHILI-OIL**, hold it
+in the HUD, fire it for a spin); the **hidden shortcut**
+branching gold off the road (**found 2/3, saves 1.9s**,
+or pay **8 coins** at the toll fork vs the free item
+alley); the comeback rule **lap 1 spill · lap 2 stays ·
+lap 3 spins the leader +6s**; drift **LET GO 1.1s** for
+**+27 km/h**; **24 circuits · 72 shortcuts · 12 items ·
+16 karts** on the dragon's counts banner.
 
 ## The mechanic — hot line, transform, lap soup
 

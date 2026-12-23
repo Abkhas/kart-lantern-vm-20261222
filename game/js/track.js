@@ -3,7 +3,7 @@
 // cups (24 circuit cups, one per circuit), 72 layouts (each
 // circuit in Dusk / Midnight / Dawn market dress, toll gates
 // rotated), 72 hidden-alley shortcuts (3 per circuit, toll
-// 8 coins cuts 84m and saves 6s; each alley mouth glows
+// 8 coins cuts 84m and saves 1.9s; each alley mouth glows
 // until discovered by driving it), 288 named corners —
 // Lantern Bend, Soup Hairpin and Market Chicane signposted
 // on the home circuit and dotted on the minimap — each with
@@ -97,8 +97,8 @@
         "Flood Causeway"][s],          // corner the mouth hides at
       glowUntilFound: true,
       at: 0.18 + s * 0.31, side: s % 2 === 0 ? 1 : -1,
-      tollCoins: 8, savesSeconds: 6, cutMetres: 72 + ((i + s) % 4) * 12,
-      parSeconds: 13.2,                // free-alley par; clean cut beats it by ~6s
+      tollCoins: 8, savesSeconds: 1.9, cutMetres: 72 + ((i + s) % 4) * 12,
+      parSeconds: 13.2,                // free-alley par; clean cut saves 1.9s
       gain: 0.9 + ((i + s) % 4) * 0.25 });
     var layouts = LAYOUT_VARIANTS.map(function (v, vi) {
       return { name: CIRCUIT_NAMES[i] + " — " + v.name,

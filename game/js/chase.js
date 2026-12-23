@@ -1,9 +1,11 @@
-// LANTERN ALLEY GP (kart34 declutter) — radical clean:
-// track dominant, karts spread and distinct, standings
-// a TINY corner chip, HUD edges only, HOT LINE painted
-// on the road, one item box, minimap named small.
-// Cover: lap-3 leader spun left, hero on hot line.
-// Small row: grid -> leader spun pass -> 1ST finish.
+// LANTERN ALLEY GP (kart35n depth) — night-market world,
+// track dominant, distinct silhouette karts, standings a
+// TINY corner chip, HUD edges only, HOT LINE on the road.
+// Cover: dragon arch + counts banner, item boxes live,
+// hidden shortcut branching right, priced fork signs,
+// leader spun left, hero on hot line, spill/stays/spins.
+// Small row: grid countdown -> item pickup + shortcut
+// found 2/3 saves 1.9s -> 1ST finish.
 (function () {
   "use strict";
   var R = window.GGP_RENDER;
@@ -74,7 +76,41 @@
         i * 1.3);
     });
   }
-  // Tiny corner standings chip (kart34): gaps still
+  // Gold branch path peeling off the road into the
+  // hidden shortcut mouth — discovery you can see.
+  function branchPath(ctx, lane, depth) {
+    var a = R.project(0.25, 0.10), b = R.project(lane, depth);
+    ctx.save();
+    ctx.fillStyle = "rgba(245,158,11,0.85)";
+    ctx.beginPath();
+    ctx.moveTo(a.x - 90, a.y + 30);
+    ctx.quadraticCurveTo(760, 470, b.x - 40, b.y + 6);
+    ctx.lineTo(b.x + 70, b.y + 6);
+    ctx.quadraticCurveTo(860, 500, a.x + 120, a.y + 42);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "#fff7ed"; ctx.lineWidth = 6; ctx.lineCap = "round";
+    for (var i = 0; i < 3; i++) {
+      var cx = 700 + i * 72, cy = 492 - i * 34;
+      ctx.beginPath();
+      ctx.moveTo(cx - 16, cy - 18); ctx.lineTo(cx + 14, cy);
+      ctx.lineTo(cx - 16, cy + 18); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  // Priced fork sign: the decision, with its price.
+  function forkSign(ctx, x, y, line1, line2, colour) {
+    ctx.save();
+    ctx.fillStyle = "#451a03";
+    ctx.fillRect(x - 5, y + 26, 10, 44);
+    ctx.fillStyle = "rgba(12,20,44,0.92)";
+    R.rr(ctx, x - 104, y - 30, 208, 60, 10); ctx.fill();
+    ctx.strokeStyle = colour; ctx.lineWidth = 3.5;
+    R.rr(ctx, x - 104, y - 30, 208, 60, 10); ctx.stroke();
+    text(ctx, line1, x, y - 13, 21, "#ffffff");
+    text(ctx, line2, x, y + 14, 20, colour);
+    ctx.restore();
+  }
+  // Tiny corner standings chip: gaps still
   // readable, track centre stays clear.
   function standings(ctx, x, y, title, rows, footer) {
     R.miniTower(ctx, x, y, title, rows.map(function (r) {
@@ -82,30 +118,35 @@
     }), footer);
   }
 
-  // SHOT 1 COVER — clean lap-3: five karts spread wide,
-  // leader spun far left, hero low-centre on hot line.
+  // SHOT 1 COVER — lap-3 night market: dragon + counts
+  // banner, item boxes live centre, shortcut branching
+  // right with priced fork, leader spun left, hero hot.
   function cover(ctx, t) {
     R.sky(ctx, t); R.road(ctx, t, { oil: false }); R.stalls(ctx, t);
+    branchPath(ctx, 1.08, 0.62);
     R.hotLine(ctx, 0.12);
     shortcutMouth(ctx, 1.08, 0.62);
-    roadKart(ctx, 7, 0.55, 0.86, {});
-    roadKart(ctx, 4, -0.15, 0.78, {});
+    roadKart(ctx, 7, 0.45, 0.86, {});
+    roadKart(ctx, 4, -0.20, 0.78, {});
     var lp = R.project(-0.72, 0.52);
     R.soupPool(ctx, lp.x, lp.y + 6, 170);
     roadKart(ctx, 2, -0.72, 0.52, { spin: 0.85 });
     R.driftStars(ctx, lp.x, lp.y - 96, 150, t);
-    var vp = roadKart(ctx, 1, 0.85, 0.58, { lean: 0.04, flame: true });
+    var vp = roadKart(ctx, 1, 0.68, 0.44, { lean: 0.04, flame: true });
     dust(ctx, vp.x, vp.y, 170);
+    itemRow(ctx, 0.40);
     var hp = roadKart(ctx, 0, R.idealLane(0.16, 0.12), 0.16,
       { lean: -0.06, flame: true });
     dust(ctx, hp.x, hp.y, 260);
-    R.roadPaint(ctx, 330, 556, "HOT LINE −6 OFF IT", 34,
+    forkSign(ctx, 150, 478, "FREE ALLEY", "ITEM BOXES →", "#f472b6");
+    forkSign(ctx, 884, 478, "PAY 8 COINS", "SHORTCUT −1.9s", "#fbbf24");
+    R.roadPaint(ctx, 320, 556, "HOT LINE −6 OFF IT", 34,
       "#fff7ed", -0.04);
-    standings(ctx, 14, 84, "LAP 3/3", [
+    standings(ctx, 14, 84, "LAP 3/3 · 16 KARTS", [
       ["1 MOCHI SPUN +6s", 2],
       ["2 YOU +0.3", 0, true],
       ["3 VEX +1.1", 1]
-    ], "24 CIRCUITS · 72 CUTS");
+    ], "LAP1 SPILL · 2 STAYS · 3 SPINS");
     R.minimap(ctx, 862, 84, 148, 104);
   }
 
@@ -129,25 +170,35 @@
       "#ffffff");
   }
 
-  // SHOT 3 LEADER SPUN — pass now, clean frame.
+  // SHOT 3 ITEM PICKUP + SHORTCUT FOUND — boxes live,
+  // hero just grabbed CHILI-OIL, gold branch peeling
+  // right, leader spun on the lap-1 spill.
   function comeback(ctx, t) {
     R.sky(ctx, t); R.road(ctx, t, { oil: false }); R.stalls(ctx, t);
+    branchPath(ctx, 1.08, 0.58);
     R.hotLine(ctx, 0.30);
-    roadKart(ctx, 4, 0.45, 0.84, {});
-    var lp = R.project(-0.55, 0.50);
+    shortcutMouth(ctx, 1.08, 0.58);
+    roadKart(ctx, 4, 0.40, 0.84, {});
+    itemRow(ctx, 0.40);
+    var lp = R.project(-0.62, 0.48);
     R.soupPool(ctx, lp.x, lp.y + 6, 180);
-    roadKart(ctx, 2, -0.55, 0.50, { spin: 0.9 });
+    roadKart(ctx, 2, -0.62, 0.48, { spin: 0.9 });
     R.driftStars(ctx, lp.x, lp.y - 100, 150, t);
-    roadKart(ctx, 1, 0.78, 0.34, { lean: 0.05 });
+    roadKart(ctx, 1, 0.72, 0.34, { lean: 0.05 });
     var hp = roadKart(ctx, 0, R.idealLane(0.16, 0.30), 0.16,
       { lean: -0.05, flame: true });
     dust(ctx, hp.x, hp.y, 260);
-    text(ctx, "LEADER SPUN — PASS NOW", 512, 120, 40, "#fde047");
-    standings(ctx, 14, 84, "LAP 3/3", [
+    // pickup burst + held-item pill beside the hero
+    R.driftStars(ctx, hp.x + 150, hp.y - 150, 120, t);
+    forkSign(ctx, 210, 478, "ITEM GET ✺", "CHILI-OIL HELD", "#fb7185");
+    text(ctx, "SHORTCUT FOUND 2/3", 536, 104, 38, "#fde047");
+    text(ctx, "SAVES 1.9s · PASS NOW", 536, 146, 30,
+      "#ffffff");
+    standings(ctx, 14, 84, "LAP 3/3 · 16 KARTS", [
       ["1 MOCHI SPUN +6s", 2],
       ["2 YOU +0.3", 0, true],
       ["3 VEX +1.4", 1]
-    ], "LAP1 SPILL · LAP3 SPINS");
+    ], "LAP1 SPILL · 2 STAYS · 3 SPINS");
   }
 
   // SHOT 4 FINISH — crossing + final gaps tower.
@@ -177,7 +228,7 @@
       ["1 YOU 1ST", 0, true],
       ["2 VEX +1.4", 1],
       ["3 MOCHI +2.9", 2]
-    ], "864 MEDALS · 12 ITEMS");
+    ], "864 MEDALS · 72 SHORTCUTS");
     text(ctx, "★ 1ST PLACE ★", 600, 248, 64, "#fde047");
     text(ctx, "WON BY 1.4s", 600, 306, 38, "#ffffff");
   }

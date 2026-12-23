@@ -1,13 +1,14 @@
 // TRIFORM GP — 12 items, each with a spin penalty in
 // seconds shown on the item table. Earned by play: a
-// tier-3 drift release earns one; boxes sit on the free
+// tier-3 drift release earns one; glowing item boxes sit
+// on the free alley and are picked up live in-world;
 // line. The lap-2 soup you hold spins the leader on
 // lap 3 — the comeback item.
 (function () {
   "use strict";
   var ITEMS = [
-    { name: "Soup Slick", icon: "◉", hue: "#fde68a", effect: "slick", spin: 2.0 },
-    { name: "Chili Bomb", icon: "✺", hue: "#fb7185", effect: "spin", spin: 1.8 },
+    { name: "Chili-Oil Slick", icon: "◉", hue: "#fde68a", effect: "slick", spin: 2.0 },
+    { name: "Chili-Oil Bomb", icon: "✺", hue: "#fb7185", effect: "spin", spin: 1.8 },
     { name: "Wing Gust", icon: "≫", hue: "#fbbf24", effect: "boost", spin: 0 },
     { name: "Fin Current", icon: "≋", hue: "#38bdf8", effect: "boost", spin: 0 },
     { name: "Wok Shield", icon: "⬡", hue: "#93c5fd", effect: "shield", spin: 0 },

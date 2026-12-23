@@ -9,7 +9,7 @@
 // three tiers — tier 1/2/3 release for +9/+18/+27 km/h,
 // and a tier-3 release EARNS an item by play. Every lap
 // the fork asks again: PAY 8 COINS and the toll cut cuts
-// 84m, saving 6 seconds, while every rival who painted
+// 84m, saving 1.9 seconds, while every rival who painted
 // oil collects a +1 contested-toll dividend; or run the
 // FREE alley past the item boxes — and your soup slicks,
 // dropped laps ago, still spin whoever leads into them.
@@ -448,12 +448,12 @@
             var fresh = race.cutsFound[sc0.id] === undefined;
             race.cutTimer = { id: sc0.id, zone: zone, lap: k.lap,
               start: race.time, par: sc0.parSeconds };
-            if (fresh) say("HIDDEN ALLEY FOUND — " +
+            if (fresh) say("HIDDEN SHORTCUT FOUND — " +
               sc0.name.toUpperCase());
           }
           if (k.tollPass) {
             k.tollPass = false; k.boostT = Math.max(k.boostT, 2.4);
-            if (isPlayer) say("TOLL PASS — SAVE 6 SECONDS");
+            if (isPlayer) say("TOLL PASS — SAVE 1.9s");
           } else if (k.coins >= 8) {
             k.coins -= 8; k.boostT = Math.max(k.boostT, 2.4);
             // CONTESTED TOLL: whoever painted the most oil
@@ -470,7 +470,7 @@
             if (isPlayer) {
               A.coin();
               say("ALLEY FOUND · PAID 8 — " +
-                c.shortcuts[zone].cutMetres + "m, SAVE 6s");
+                c.shortcuts[zone].cutMetres + "m, SAVE 1.9s");
             } else if (owner && owner.idx === 0) {
               say("+1 DIVIDEND — " + k.name + " PAID YOUR GATE");
             }
@@ -484,7 +484,7 @@
           k.item = I.draw(computePlace().indexOf(k) + 1);
           k.coins += 2;
           if (isPlayer) {
-            A.item(); say("FREE ALLEY — " + I.ITEMS[k.item].name);
+            A.item(); say("ITEM GET: " + I.ITEMS[k.item].name.toUpperCase());
           }
         }
       }
@@ -662,6 +662,23 @@
     var me = race.karts[0];
     if (lapFrac(me) < 0.08 || lapFrac(me) > 0.94)
       R.gantry(ctx, [{ text: "★ FINISH ★", size: 27, colour: "#fde68a" }]);
+    // live item boxes + glowing shortcut mouth at the
+    // fork zones ahead — pickup and discovery in-world
+    circ().shortcuts.forEach(function (sc) {
+      var fracNow = lapFrac(me);
+      var ahead = (sc.at - fracNow + 1) % 1;
+      if (ahead < 0.16) {
+        var depth = 0.16 + ahead * 3.4;
+        [-0.55, 0, 0.55].forEach(function (lane, bi) {
+          var bp = R.project(lane, depth);
+          R.itemBox(ctx, bp.x, bp.y - 60 * bp.scale,
+            54 * bp.scale + 14, t + bi * 1.3);
+        });
+        var mp = R.project(1.08, depth + 0.08);
+        R.lantern(ctx, mp.x, mp.y - 90 * mp.scale,
+          26 * mp.scale + 8, "#f59e0b");
+      }
+    });
     // soup slicks ahead, in-world
     race.slicks.forEach(function (sl) {
       var ds = sl.s - me.s;
@@ -747,9 +764,9 @@
   function drawShot(n) {
     var S = window.GGP_SCENES;
     var stubs = {
-      1: { lap: 3, place: 2, coins: 9, item: 0, kmh: 184, drift: 0.97, oil: false, form: "wheel", need: "wheel", wrong: false, gap: 0.3 },
+      1: { lap: 3, place: 2, coins: 9, item: 1, kmh: 184, drift: 0.97, oil: false, form: "wheel", need: "wheel", wrong: false, gap: 0.3 },
       2: { lap: 1, place: 8, coins: 9, item: 0, kmh: 96, drift: 0.3, oil: false, form: "wheel", need: "wheel", wrong: false, gap: 2.4 },
-      3: { lap: 3, place: 2, coins: 12, item: 0, kmh: 168, drift: 0.97, oil: false, form: "wheel", need: "wheel", wrong: false, gap: 0.3 },
+      3: { lap: 3, place: 2, coins: 12, item: 1, kmh: 168, drift: 0.97, oil: false, form: "wheel", need: "wheel", wrong: false, gap: 0.3 },
       4: { lap: 3, place: 1, coins: 14, item: 10, kmh: 176, drift: 0.97, oil: false, form: "wheel", need: "wheel", wrong: false, gap: 0 }
     };
     var st = stubs[n];
@@ -768,7 +785,7 @@
     race.message = "";
     race.karts[0].form = st.form;
     race.karts[0].wrongForm = st.wrong;
-    race.karts[0].lastItem = "SOUP";
+    race.karts[0].lastItem = "CHILI";
     race.neededForm = st.need;
     race.comeback.gapToLeader = st.gap;
     race.hotline.onLine = true;
